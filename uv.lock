@@ -209,6 +209,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "duckdb-server" },
     { name = "pyright" },
     { name = "ruff" },
     { name = "ty" },
@@ -230,6 +231,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "duckdb-server", editable = "packages/server/duckdb-server" },
     { name = "pyright", specifier = ">=1.1.414" },
     { name = "ruff", specifier = ">=0.16.9" },
     { name = "ty", specifier = ">=0.0.84" },
