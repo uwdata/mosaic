@@ -1,0 +1,22 @@
+{
+  "name": "spec-ast",
+  "version": "0.35.1",
+  "private": true,
+  "license": "BSD-3-Clause",
+  "files": [
+    "src"
+  ],
+  "type": "module",
+  "scripts": {
+    "test": "tsc --build",
+    "typecheck": "tsc",
+    "lint": "pnpm oxlint && pnpm oxfmt"
+  },
+  "dependencies": {
+    "@uwdata/mosaic-spec": "workspace:^"
+  },
+  "devDependencies": {
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0"
+  }
+}
