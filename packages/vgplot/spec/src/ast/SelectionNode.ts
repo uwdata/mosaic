@@ -1,62 +1,63 @@
+import type * as mc from '@uwdata/mosaic-core';
+
+import type { InstantiateContext } from '../ast-to-dom.js';
+import type { CodegenContext } from '../ast-to-esm.js';
+import { INCLUDE, INTERSECT, SELECTION } from '../constants.js';
+import type { ParseContext } from '../parse-spec.js';
+import type { ParamRef, Selection } from '../spec/Param.js';
+import { paramRef, toArray } from '../util.js';
 import { ASTNode } from './ASTNode.js';
 import { OptionsNode, parseOptions } from './OptionsNode.js';
-import { INCLUDE, INTERSECT, SELECTION } from '../constants.js';
-import { paramRef, toArray } from '../util.js';
+import type { ParamRefNode } from './ParamRefNode.js';
 
-export function parseSelection(spec, ctx) {
-  const { select, include, ...options } = spec;
-  const opt = parseOptions(options, ctx);
-  if (include) {
-    opt.options.include = new IncludeNode(
-      toArray(include).map(ref => ctx.selectionRef(paramRef(ref)))
-    );
-  }
-  return new SelectionNode(select, opt);
-}
-
-export class SelectionNode extends ASTNode {
-  /**
-   * Create a Selection AST node.
-   * @param {string} select The selection type.
-   * @param {OptionsNode} options Selection options.
-   */
-  constructor(select = INTERSECT, options = new OptionsNode({})) {
+export class SelectionNode extends ASTNode<mc.Selection, Selection> {
+  constructor(
+    readonly select: Selection['select'] = INTERSECT,
+    readonly options: OptionsNode = new OptionsNode({}),
+  ) {
     super(SELECTION);
-    this.select = select;
-    this.options = options;
   }
 
-  instantiate(ctx) {
+  instantiate(ctx: InstantiateContext): mc.Selection {
     const { select, options } = this;
     return ctx.api.Selection[select](options.instantiate(ctx));
   }
 
-  codegen(ctx) {
+  codegen(ctx: CodegenContext): string {
     const { select, options } = this;
     return `${ctx.ns()}Selection.${select}(${options.codegen(ctx)})`;
   }
 
-  toJSON() {
+  toJSON(): Selection {
     const { select, options } = this;
     return { select, ...options.toJSON() };
   }
 }
 
 export class IncludeNode extends ASTNode {
-  constructor(refs) {
+  constructor(readonly refs: ParamRefNode[]) {
     super(INCLUDE);
-    this.refs = refs;
   }
 
-  instantiate(ctx) {
-    return this.refs.map(ref => ref.instantiate(ctx));
+  instantiate(ctx: InstantiateContext): (mc.Param<unknown> | mc.Selection)[] {
+    return this.refs.map((ref) => ref.instantiate(ctx));
   }
 
-  codegen(ctx) {
-    return `[${this.refs.map(ref => ref.codegen(ctx)).join(', ')}]`;
+  codegen(ctx: CodegenContext): string {
+    return `[${this.refs.map((ref) => ref.codegen(ctx)).join(', ')}]`;
   }
 
-  toJSON() {
-    return this.refs.map(ref => ref.toJSON());
+  toJSON(): ParamRef[] {
+    return this.refs.map((ref) => ref.toJSON());
   }
+}
+
+export function parseSelection(spec: Selection, ctx: ParseContext): SelectionNode {
+  const { select, include, ...options } = spec;
+  const opt = parseOptions(options, ctx);
+  if (include) {
+    const refs = toArray(include).map((ref) => ctx.selectionRef(paramRef(ref)));
+    opt.options.include = new IncludeNode(refs);
+  }
+  return new SelectionNode(select, opt);
 }
