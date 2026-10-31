@@ -1,22 +1,27 @@
-import { ASTNode } from './ASTNode.js';
+import type { Param } from '@uwdata/mosaic-core';
+
+import type { InstantiateContext } from '../ast-to-dom.js';
+import type { CodegenContext } from '../ast-to-esm.js';
 import { PARAMREF } from '../constants.js';
-import { toParamRef } from '../util.js';
+import type { ParamRef } from '../spec/Param.js';
+import { toParamRef, error } from '../util.js';
+import { ASTNode } from './ASTNode.js';
 
 export class ParamRefNode extends ASTNode {
-  constructor(name) {
+  constructor(readonly name: string) {
     super(PARAMREF);
-    this.name = name;
   }
 
-  instantiate(ctx) {
-    return ctx.activeParams?.get(this.name);
+  instantiate(ctx: InstantiateContext): Param<unknown> {
+    const param = ctx.activeParams.get(this.name);
+    return param ?? error(`${this.name} is not an active param`, param);
   }
 
-  codegen(ctx) {  
+  codegen(_ctx: CodegenContext): ParamRef {
     return toParamRef(this.name);
   }
 
-  toJSON() {
+  toJSON(): ParamRef {
     return toParamRef(this.name);
   }
 }
