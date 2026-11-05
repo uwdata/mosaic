@@ -1,9 +1,9 @@
-import { Coordinator, decodeIPC, DuckDBWASMConnector, RestConnector } from '@uwdata/mosaic-core';
+import { Coordinator, decodeIPC, DuckDBWASMConnector, RestConnector, type Connector } from '@uwdata/mosaic-core';
 import { clickHouseCodeGenerator, duckDBCodeGenerator } from '@uwdata/mosaic-sql';
 import { createAPIContext } from '@uwdata/vgplot';
 import { devClickHouseConnector } from './clickhouse/connector.js';
 
-export { parseSpec, astToDOM, astToESM } from '@uwdata/mosaic-spec';
+export { parseSpec, astToDOM, astToESM } from '../packages/vgplot/spec/src';
 export let vg = createAPIContext();
 
 // make API accessible for console debugging
@@ -11,8 +11,8 @@ Object.assign(self, { vg });
 
 // enable query interface on global this (window)
 Object.assign(self, {
-  query: async (sql) => {
-    const bytes = await vg.coordinator().databaseConnector().query({
+  query: async (sql: string) => {
+    const bytes = await vg.coordinator().databaseConnector()!.query({
       type: 'arrow',
       sql
     });
@@ -30,12 +30,12 @@ export function clear(api = vg) {
   namedPlots.clear();
 }
 
-let wasm;
+let wasm: DuckDBWASMConnector | undefined;
 let latestConnectorRequest = 0;
 
-export async function setDatabaseConnector(type) {
+export async function setDatabaseConnector(type: 'rest' | 'rest_https' | 'wasm' | 'clickhouse') {
   const request = ++latestConnectorRequest;
-  let connector;
+  let connector: Connector;
   switch (type) {
     case 'rest':
       connector = new RestConnector();
@@ -69,7 +69,7 @@ export async function setDatabaseConnector(type) {
   return true;
 }
 
-async function installDatasketches(connector) {
+async function installDatasketches(connector: Connector) {
   try {
     for (const sql of [
       'SET allow_extension_repositories = \'allowed\'',
