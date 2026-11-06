@@ -12,6 +12,12 @@ import { Query, asTableRef, desc } from "@uwdata/mosaic-sql";
 import { formatDate, formatLocaleAuto, formatLocaleNumber } from "./util/format.js";
 import { Input, input } from "./input.js";
 
+type FormatFn = (value: any) => string | HTMLElement;
+type Align = { [name: string]: 'left' | 'right' | 'center' };
+type Format = { [name: string]: FormatFn };
+type Width = { [name: string]: number };
+type Schema = FieldInfo[];
+
 /** Table options object.
  *
  * @property element The parent DOM element in which to place the table element. If undefined, a new `div` element is created.
@@ -31,12 +37,12 @@ interface TableOptions {
   element?: HTMLElement;
   filterBy?: Selection;
   as?: Selection;
-  align?: { [name: string]: "left" | "right" | "center"; };
-  format?: { [name: string]: (value: any) => string | HTMLElement; };
+  align?: Align;
+  format?: Format;
   header?: { [name: string]: string | HTMLElement | SVGElement; };
   from?: string | msql.TableRefNode | mc.Param<string | string[]>;
   columns?: string[];
-  width?: number | { [name: string]: number; };
+  width?: number | Width;
   maxWidth?: number;
   height?: number;
   rowBatch?: number;
@@ -59,11 +65,11 @@ export function table(options: TableOptions): HTMLElement {
 export class Table extends Input {
   id: string;
   from: string | msql.TableRefNode | mc.Param<string | string[]>;
-  align: { [name: string]: "left" | "right" | "center"; };
-  format?: { [name: string]: (value: any) => string | HTMLElement; };
+  align: Align;
+  format: Format;
   header?: { [name: string]: string | HTMLElement | SVGElement; };
   columns: string[];
-  widths: { [name: string]: number; };
+  widths: Width;
   maxWidth?: number;
   height: number;
   rowBatch: number;
@@ -79,8 +85,8 @@ export class Table extends Input {
   head: HTMLTableSectionElement;
   body: HTMLTableSectionElement;
   style: HTMLStyleElement;
-  schema: FieldInfo[];
-  formats: any;
+  schema: Schema;
+  formats: FormatFn[];
   loaded: boolean;
   data: mc.DataColumns[];
 
@@ -94,9 +100,9 @@ export class Table extends Input {
     from,
     columns = ["*"],
     align = {},
-    format,
+    format = {},
     header = {},
-    width,
+    width = {},
     maxWidth,
     height = 500,
     rowBatch = 100,
@@ -273,8 +279,9 @@ export class Table extends Input {
       Object.assign(tr, { __row__: rowCount + i });
       for (let j = 0; j < nf; ++j) {
         const value = cols[j][i];
-        const td = document.createElement("td");
-        const formatted = value == null ? "" : formats[j](value);
+        const td = document.createElement('td');
+        const formatted = value == null ? '' : formats[j](value);
+        //@ts-expect-error The left-hand side of an 'instanceof' expression must be of type 'any', an object type or a type parameter.
         if (formatted instanceof HTMLElement || formatted instanceof SVGElement) {
           td.appendChild(formatted);
         } else {
@@ -336,7 +343,7 @@ function resolveRow(element: EventTarget): number {
   return Object.hasOwn(p, "__row__") ? +p.__row__ : -1;
 }
 
-function formatof(base: { [x: string]: any; }, schema: { column: any; type: any; }[]) {
+function formatof(base: Format, schema: Schema): FormatFn[] {
   return schema.map(({ column, type }) => {
     if (column in base) {
       return base[column];
@@ -353,7 +360,7 @@ function formatof(base: { [x: string]: any; }, schema: { column: any; type: any;
   });
 }
 
-function alignof(base: { [x: string]: any; }, schema: { column: any; type: any; }[]) {
+function alignof(base: Align, schema: Schema): ("left" | "right" | "center")[] {
   return schema.map(({ column, type }) => {
     if (column in base) {
       return base[column];
@@ -365,13 +372,13 @@ function alignof(base: { [x: string]: any; }, schema: { column: any; type: any; 
   });
 }
 
-function widthof(base: { [x: string]: any; }, schema: { column: any; }[]): any {
+function widthof(base: Width, schema: Schema): number[] {
   return schema.map(({ column }) => base[column]);
 }
 
-function tableCSS(id: string, aligns: any[], widths: { [x: string]: string | number; }): string {
+function tableCSS(id: string, aligns: ("left" | "right" | "center")[], widths: number[]): string {
   const styles: string[] = [];
-  aligns.forEach((a: string, i: number) => {
+  aligns.forEach((a, i) => {
     const w = +widths[i];
     if (a !== "left" || w) {
       const align = a !== "left" ? `text-align:${a};` : "";
