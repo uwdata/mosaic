@@ -18,7 +18,7 @@ const TIMESTAMPTZ_TYPES = new Set([
   'TIMESTAMPTZ_NS'
 ]);
 
-type SelectName = "first" | "last" | "maxX" | "maxY" | "minX" | "minY" | "nearest" | "nearestX" | "nearestY";
+type SelectName = 'first' | 'last' | 'maxX' | 'maxY' | 'minX' | 'minY' | 'nearest' | 'nearestX' | 'nearestY';
 
 const SELECT_TRANSFORMS = new Map<SelectName, typeof ObPlot.selectFirst | typeof ObPlot.pointer>(
   ([
