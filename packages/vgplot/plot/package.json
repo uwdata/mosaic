@@ -31,6 +31,7 @@
     "prebuild": "pnpm run clean",
     "lint": "oxlint src test",
     "format": "eslint src test",
+    "lint:fix": "oxlint src test --fix",
     "typecheck": "tsc -p test/tsconfig.json",
     "test": "vitest run --root ../../.. --project plot",
     "prepublishOnly": "tsc --build"
