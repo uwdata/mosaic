@@ -95,8 +95,7 @@ export class Highlight implements Interactor {
 export async function predicateFunction(mark: InteractorMark, selection: Selection): Promise<(i: any) => boolean> {
   //@ts-expect-error Argument of type 'InteractorMark' is not assignable to parameter of type 'MosaicClient'.
   const pred = selection?.predicate(mark);
-  //@ts-expect-error Proerty length does not exist on 'true'
-  if (!pred || pred.length === 0) {
+  if (!pred || Array.isArray(pred) && pred.length === 0) {
     return () => true;
   }
 
@@ -105,8 +104,7 @@ export async function predicateFunction(mark: InteractorMark, selection: Selecti
   const filter = mark.filterBy?.predicate(mark, true);
 
   const q = mark.query(filter);
-  //@ts-expect-error Property 'queries' does not exist on type 'SelectQuery'.
-  (q.queries || [q]).forEach((q: SelectQuery) => {
+  ('queries' in q ? q.queries as SelectQuery[] : [q]).forEach(q => {
     // the predicate may read columns that are not grouping keys, so an
     // aggregate mark is highlighted if any of its rows matches
     const s = { __: max(and(pred)) };
@@ -117,8 +115,7 @@ export async function predicateFunction(mark: InteractorMark, selection: Selecti
 
   const data = await mark.coordinator.query(q);
   const v = data.getChild?.('__');
-  //@ts-expect-error Property 'length' does not exist on type 'Table<TypeMap>'.
-  return !(data.numRows || data.length) ? (() => false)
+  return !(data.numRows) ? (() => false)
     : v ? (i => v.at(i))
       : (i => data[i].__);
 }
