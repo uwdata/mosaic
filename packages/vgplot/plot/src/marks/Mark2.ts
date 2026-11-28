@@ -95,7 +95,30 @@ function newSet<T>(): Set<T> {
   return new Set<T>();
 }
 
-/** Experimenting with a more precise `Mark` data model. */
+/**
+ * Experimenting with a more precise `Mark` data model.
+ *
+ * ## Hidden classes/relationships
+ *
+ * - `ConnectedMark`
+ *
+ *   - ('area', 'areaX', 'areaY', 'line', 'lineX', 'lineY')
+ * - Does not include `{explicit,implicit}Type` constructors that use those types internally
+ * - `decorators`
+ *
+ *   - (marks that don't allow `data`)
+ *   - `vgplot` massages the constructor for those types in `mark`
+ * - `guideMarks`
+ *
+ *   - (`decorators - {'graticule', 'sphere'}`)
+ *
+ *       - Might be a syncing issue?
+ *   - `Plot.addMark` uses to derive the value for `mark.setPlot(index=...);
+ * - `reqs`
+ *
+ *   - Per-channel `mc.Stats` to request in field info
+ *   - Subclasses of `Mark` either do this unconditionally, or branch based on `mark.type`
+ */
 export class Mark2<O extends MarkOptions = MarkOptions> extends MosaicClient {
   /** Inline data is not going to be modeled (at least for now) */
   readonly source: TableSource<string | mc.Param<string>> | undefined;
