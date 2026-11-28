@@ -228,6 +228,15 @@ export class InlineColumns<T extends TypeMap = TypeMap> extends InlineSource<Col
     const columns = Object.fromEntries(names.map((name) => [name, from(values(name))] as const));
     return new InlineColumns(rows.length, columns);
   }
+
+  /**
+   * A mark's data, before the first `queryResult` update.
+   *
+   * Provided that the `MosaicClient` lifecycle is respected, this instance should be safe to share
+   * among marks that require data.\
+   * Conversely, it'll blow up in a very visible way if there's an attempt to mutate it.
+   */
+  static readonly UNINITIALIZED = new InlineColumns(0, Object.freeze({}));
 }
 
 class InlineValues extends InlineSource<Values> {

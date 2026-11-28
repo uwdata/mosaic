@@ -1,9 +1,7 @@
 import type * as msql from '@uwdata/mosaic-sql';
 
-import type { bin } from '../transforms/bin.js';
+import type { BinReturn } from '../transforms/bin.js';
 import type { ChannelName, ScaleName, CanParam } from '../types.js';
-
-export type BinReturn = ReturnType<typeof bin>;
 
 type BottomTop = 'bottom' | 'top';
 type LeftRight = 'left' | 'right';

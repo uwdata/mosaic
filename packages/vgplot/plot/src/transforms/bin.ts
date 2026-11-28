@@ -3,13 +3,8 @@ import { ExprNode, binDate, binHistogram, duckDBCodeGenerator, asNode } from '@u
 import { Transform } from '../symbols.js';
 import { channelScale } from '../marks/util/channel-scale.js';
 import type { MarkType, TransformScaleName } from '../types.js';
+import type { MarkScaleDeps } from '../marks/types.js';
 
-/** The subset of `Mark` that `bin` and scales depend on.*/
-export interface MarkDeps {
-  readonly type: MarkType;
-  channelField(channel: any): any;
-  readonly plot?: {getAttribute(name: string): any}
-}
 
 export interface BinNumericOptions {
   interval?: 'number';
@@ -24,8 +19,8 @@ export type BinOptions = BinNumericOptions | BinDateOptions;
 
 type ChannelExtent = 'x1' | 'y1' | 'x2' | 'y2';
 type BinChannels = Partial<Record<ChannelExtent | TransformScaleName, BinTransformNode>>;
-interface BinReturn {
-  (mark: MarkDeps, channel: TransformScaleName): BinChannels;
+export interface BinReturn {
+  (mark: MarkScaleDeps, channel: TransformScaleName): BinChannels;
   [Transform]: true;
 }
 
@@ -48,7 +43,7 @@ function isMarkTypeExtent(type: MarkType): type is MarkTypeExtent{
 
 export function bin(field: ExprValue, options: BinOptions = {}): BinReturn {
   const column = asNode(field)
-  const fn = (mark: MarkDeps, channel: TransformScaleName): BinChannels => {
+  const fn = (mark: MarkScaleDeps, channel: TransformScaleName): BinChannels => {
     const type = mark.type;
     if (isMarkTypeExtent(type) && (hasExtent(type, channel))) {
       return {
@@ -65,18 +60,18 @@ export function bin(field: ExprValue, options: BinOptions = {}): BinReturn {
   return fn;
 }
 
-function binNode(mark: MarkDeps, channel: TransformScaleName, column: ExprNode, options: BinOptions): BinTransformNode {
+function binNode(mark: MarkScaleDeps, channel: TransformScaleName, column: ExprNode, options: BinOptions): BinTransformNode {
   return new BinTransformNode(column, mark, channel, options);
 }
 
 
-function hasTimeScale(mark: MarkDeps, channel: TransformScaleName): boolean {
+function hasTimeScale(mark: MarkScaleDeps, channel: TransformScaleName): boolean {
   const scale = mark.plot.getAttribute(`${channel}Scale`);
   return scale === 'utc' || scale === 'time';
 }
 
 export class BinTransformNode extends ExprNode {
-  constructor(public column: ExprNode, public mark: MarkDeps, public channel: TransformScaleName, public options: BinOptions) {
+  constructor(public column: ExprNode, public mark: MarkScaleDeps, public channel: TransformScaleName, public options: BinOptions) {
     super('CUSTOM');
   }
 
