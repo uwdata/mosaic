@@ -33,7 +33,7 @@ export interface WithDataSpec<T extends MarkType> extends WithoutDataSpec<T> {
 }
 
 /** An Observable Plot mark specification. */
-export type ObrservableMarkSpec<T extends MarkType> = WithDataSpec<T> | WithoutDataSpec<T>;
+export type ObservableMarkSpec<T extends MarkType> = WithDataSpec<T> | WithoutDataSpec<T>;
 
 /**
  * `Mark` behavior that doesn't depend on source/data.
@@ -52,7 +52,7 @@ export type ObrservableMarkSpec<T extends MarkType> = WithDataSpec<T> | WithoutD
  */
 export abstract class MarkBase<
   T extends MarkType,
-  Spec extends ObrservableMarkSpec<T>,
+  Spec extends ObservableMarkSpec<T>,
 > extends MosaicClient {
   // NOTE: Fixing these being "optional" requires rewriting `vgplot/vgplot` and `plot/src/plot`
   public plot?: Plot;
