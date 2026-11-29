@@ -40,7 +40,15 @@ export class ExtensionField extends Field {
     extra[channel] = value;
   }
 }
-
+/**
+ * TODO dangotbanned: Remove the boxing?
+ *
+ * - Storing `fields` and `values` separately seems to avoid the need for nesting here
+ * - `ObjectValue` turns out to work ([despite][1]) because `channelOption` would unbox before passing
+ *   to observable
+ *
+ * [1]: https://github.com/uwdata/mosaic/commit/1f759515d8bca64b605a5d4d1f86af39ba192ab0
+ */
 export interface Value<T = any> {
   value: T;
 }

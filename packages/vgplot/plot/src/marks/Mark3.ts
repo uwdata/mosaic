@@ -23,6 +23,18 @@ const CHANNEL_TO_SCALE: ReadonlyMap<ChannelKey, 'color' | 'opacity'> = new Map([
 
 type AtLeast2<T> = [T, T, ...T[]];
 
+export interface WithoutDataSpec<T extends MarkType> {
+  type: T;
+  options: Record<string, any>;
+}
+
+export interface WithDataSpec<T extends MarkType> extends WithoutDataSpec<T> {
+  data: { length: number };
+}
+
+/** An Observable Plot mark specification. */
+export type OberservableMarkSpec<T extends MarkType> = WithDataSpec<T> | WithoutDataSpec<T>;
+
 /**
  * `Mark` behavior that doesn't depend on source/data.
  *
@@ -38,12 +50,15 @@ type AtLeast2<T> = [T, T, ...T[]];
  *   - Most marks require data, so it should be a compile time error if they don't have it
  *   - Mark that don't need it can have shorter implementations
  */
-export abstract class MarkBase extends MosaicClient {
+export abstract class MarkBase<
+  T extends MarkType,
+  Spec extends OberservableMarkSpec<T>,
+> extends MosaicClient {
   // NOTE: Fixing these being "optional" requires rewriting `vgplot/vgplot` and `plot/src/plot`
   public plot?: Plot;
   public index?: number;
   constructor(
-    public readonly type: MarkType,
+    public readonly type: T,
     public readonly params: Set<mc.Param<any>>,
     protected readonly fields: Map<ChannelKey, Field>,
     protected readonly values: Map<ChannelKey, Value | ObjectValue>,
@@ -91,7 +106,7 @@ export abstract class MarkBase extends MosaicClient {
     return this.plot?.update(this);
   }
 
-  public abstract plotSpecs(): unknown[];
+  public abstract plotSpecs(): Spec[];
   public abstract query(filter: msql.FilterExpr): msql.SelectQuery | undefined;
   public abstract prepare(): Promise<void>;
 }
@@ -102,10 +117,28 @@ export abstract class MarkBase extends MosaicClient {
  * `'axisFx' | 'axisFy' | 'axisX' | 'axisY' | 'frame' | 'graticule' | 'gridFx' | 'gridFy' | 'gridX'
  * | 'gridY' | 'hexgrid' | 'sphere' `
  */
-export class MarkWithoutData extends MarkBase {
-  public plotSpecs(): unknown[] {
-    throw new Error('Method not implemented.');
+export class MarkWithoutData<T extends MarkType> extends MarkBase<T, WithoutDataSpec<T>> {
+  public plotSpecs(): WithoutDataSpec<T>[] {
+    const { type, fields, values } = this;
+    const options: Record<string, any> = {};
+    for (const [channel, { value }] of values) {
+      options[channel] = value;
+    }
+    /**
+     * TODO @dangotbanned: Enforced waaaay too late
+     *
+     * - Should be enforced immediately after parsing and before MarkWithoutData` is initialized.
+     * - `MarkWithoutData.fields` should not exist
+     * - All of the `*Field*` methods also shouldn't be on `MarkBase`
+     */
+    if (fields.size) {
+      throw new TypeError(
+        `A mark that has no data cannot refer to data using fields, got: ${fields}`,
+      );
+    }
+    return [{ type, options }];
   }
+
   public query(_filter: msql.FilterExpr = []): undefined {
     return;
   }
@@ -120,6 +153,7 @@ export class MarkWithoutData extends MarkBase {
  * But, since they just use `Mark` (and don't define `reqs`) - the `vgplot` constructors could just
  * branch between `MarkWithData` and `MarkWithoutData`?
  */
+// @ts-expect-error (class is probably going to be removed)
 export class MarkOptionalData extends MarkBase {
   public plotSpecs(): unknown[] {
     throw new Error('Method not implemented.');
@@ -166,12 +200,12 @@ function markQuery(channels: Iterable<Field>, table: string): msql.SelectQuery {
 }
 
 /** The majority of marks require data. */
-export class MarkWithData extends MarkBase {
+export class MarkWithData<T extends MarkType> extends MarkBase<T, WithDataSpec<T>> {
   // Required but arrives late
   public data: InlineColumns;
 
   constructor(
-    public readonly type: MarkType,
+    public readonly type: T,
     params: Set<mc.Param<any>>,
     fields: Map<ChannelKey, Field>,
     values: Map<ChannelKey, Value | ObjectValue>,
@@ -248,7 +282,7 @@ export class MarkWithData extends MarkBase {
   }
 
   /** Covers `Mark.plotSpecs`, `markPlotSpec`, `channelOption` */
-  public plotSpecs(): { type: MarkType; data: { length: number }; options: Record<string, any> }[] {
+  public plotSpecs(): WithDataSpec<T>[] {
     const { type, data, fields, values } = this;
     const { numRows: length, columns } = data;
     const options: Record<string, any> = {};

@@ -159,6 +159,21 @@ export class ParseContext {
     this.values.set(channel, { value });
   }
 
+  /**
+   * TODO dangotbanned: `fields` support should not be defined in the base `ParseContext`.
+   *
+   * - Marks that require data will continue using something like the current version
+   * - Marks that never support data can be much simpler
+   *
+   *   - `fields` doesn't need to exist
+   *   - Strings are always values
+   *   - `Param` is the single (accepted) with special handling
+   *   - `isNode` **should** be checked and error early
+   *   - `BinTransform` _could_ be checked or just treat objects as objects?
+   * - Marks that optionally support data can branch between those options based on if they got data
+   *
+   *   - They know about data and `Parse` doesn't need to
+   */
   protected parseEntry(channel: ChannelKey, value: MarkOptions[OptionName<MarkOptions>]): void {
     if (isPrimitive(value)) {
       this.parsePrimitive(channel, value);
