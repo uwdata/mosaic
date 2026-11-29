@@ -1,4 +1,3 @@
-// oxlint-disable no-use-before-define
 import type * as mc from '@uwdata/mosaic-core';
 import { MosaicClient, queryFieldInfo } from '@uwdata/mosaic-core';
 import type * as msql from '@uwdata/mosaic-sql';
@@ -133,6 +132,39 @@ export class MarkOptionalData extends MarkBase {
   }
 }
 
+function newSet<T>(): Set<T> {
+  return new Set<T>();
+}
+
+function unnestTargets(targets: Iterable<string>): (e: Field) => Field {
+  const names = new Set(targets);
+  return (e: Field): Field =>
+    isColumnRef(e.field) && names.has(e.field.column) ? e.withField(unnest(e.field)) : e;
+}
+
+function markQuery(channels: Iterable<Field>, table: string): msql.SelectQuery {
+  // - `markQuery(..., skip)` is only used by `Density1DMark`
+  //   - Not going to do that yet, pretending it doesn't exist
+  // - `channel: 'orderby' (uwdata/mosaic#266) is handled here
+  //   - `Highlight` adds that during `configureMark`
+  const q = Query.from({ source: table });
+  const dims = new Set<string>();
+  let aggr = false;
+  for (const { field, as } of channels) {
+    if (isAggregateExpression(field)) {
+      aggr = true;
+    } else {
+      if (dims.has(as)) {
+        // oxlint-disable-next-line no-continue
+        continue;
+      }
+      dims.add(as);
+    }
+    q.select({ [as]: field });
+  }
+  return aggr ? q.groupby([...dims]) : q;
+}
+
 /** The majority of marks require data. */
 export class MarkWithData extends MarkBase {
   // Required but arrives late
@@ -231,37 +263,4 @@ export class MarkWithData extends MarkBase {
     }
     return [{ type, data: { length }, options }];
   }
-}
-
-function newSet<T>(): Set<T> {
-  return new Set<T>();
-}
-
-function unnestTargets(targets: Iterable<string>): (e: Field) => Field {
-  const names = new Set(targets);
-  return (e: Field): Field =>
-    isColumnRef(e.field) && names.has(e.field.column) ? e.withField(unnest(e.field)) : e;
-}
-
-function markQuery(channels: Iterable<Field>, table: string): msql.SelectQuery {
-  // - `markQuery(..., skip)` is only used by `Density1DMark`
-  //   - Not going to do that yet, pretending it doesn't exist
-  // - `channel: 'orderby' (uwdata/mosaic#266) is handled here
-  //   - `Highlight` adds that during `configureMark`
-  const q = Query.from({ source: table });
-  const dims = new Set<string>();
-  let aggr = false;
-  for (const { field, as } of channels) {
-    if (isAggregateExpression(field)) {
-      aggr = true;
-    } else {
-      if (dims.has(as)) {
-        // oxlint-disable-next-line no-continue
-        continue;
-      }
-      dims.add(as);
-    }
-    q.select({ [as]: field });
-  }
-  return aggr ? q.groupby([...dims]) : q;
 }
