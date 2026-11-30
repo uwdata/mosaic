@@ -1,3 +1,3 @@
 export { ChannelKey, Field, Value, ObjectValue } from './channel.js';
 
-export { ParseContext } from './parse-options.js';
+export { ParseFieldsValues, ParseContext, ParseValues } from './parse-options.js';

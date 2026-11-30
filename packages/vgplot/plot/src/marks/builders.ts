@@ -12,8 +12,8 @@ import type * as mc from '@uwdata/mosaic-core';
 import type { From, TableSource } from '../data.js';
 import type { Plot } from '../plot.js';
 import type { MarkName, MarkType } from '../types.js';
-import type { ParseContext } from './construction/parse-options.js';
-import type { MarkBase } from './Mark3.js';
+import type { ParseFieldsValues, ParseValues } from './construction/parse-options.js';
+import type { MarkBase, MarkWithData, MarkWithoutData } from './Mark3.js';
 import type { MarkOptions } from './options.js';
 
 // Real thing would need to do the same dance as `spec/marks/*.ts`
@@ -26,10 +26,13 @@ type MarkReturn = unknown;
 
 type TableSourceAny = TableSource<string | mc.Param<string>>;
 
-/** TODO dangotbanned: fill this in after splitting up `ParseContext` */
-type ParseContextClass = new (...args: any) => ParseContext;
+type CondParse<Data extends TableSourceAny | undefined> = Data extends TableSourceAny
+  ? ParseFieldsValues
+  : ParseValues;
 
-type MarkClass = new (...args: any) => MarkBase<any, any>;
+type CondMark<Data extends TableSourceAny | undefined> = Data extends TableSourceAny
+  ? MarkWithData<any>
+  : MarkWithoutData<any>;
 
 /** 1 - fits `ruleX` after it shuffles positions. */
 export type MarkFunctionStateInit = [name: MarkName, data: From | undefined, options: MarkOptions];
@@ -49,45 +52,47 @@ export type MarkFunctionStateWrappedData = [
   options: MarkOptions,
 ];
 
-/**
- * 3.1 - decide if we need to parse both fields and values.
- *
- * **Blocked**: needs `ParseContext` to be split
- */
-export type MarkFunctionDecision1 = (
+/** 3.1 - decide if we need to parse both fields and values. */
+export type MarkFunctionDecision1<Data extends TableSourceAny | undefined> = (
   name: MarkName,
-  data: TableSourceAny | undefined,
-) => ParseContextClass;
+  data: Data,
+) => new (...args: any) => CondParse<Data>;
 
 /** 3.2 - locate the constructor too */
-export type MarkFunctionDecision2 = (name: MarkName, data: TableSourceAny | undefined) => MarkClass;
+export type MarkFunctionDecision2<Data extends TableSourceAny | undefined> = (
+  name: MarkName,
+  data: Data,
+) => new (...args: any) => CondMark<Data>;
 
 /**
- * 4 - Init context, call {@link ParseContext.parse}.
+ * 4 - Init context, call {@link ParseFieldsValues.parse}.
  *
  * _Somewhere around here `MarkName` needs to be translated to `type: MarkType`_.
  *
  * - `Density*` does with within it's options currently
  * - The others have the remapping in either the mark subclass or in the builder function
  */
-export type ParseIt = (parseClass: ParseContextClass, options: MarkOptions) => ParseContext;
+export type ParseIt<
+  Parse extends ParseValues | ParseFieldsValues,
+  Ctor extends new (...args: any) => Parse,
+> = (parseClass: Ctor, options: MarkOptions) => Parse;
 
 /**
  * 5.1 - Collect refs from parse context's fields, passing them into the {@link MarkBase}
  * constructor.
  */
-export type PartialInitMark = (
-  type: MarkType,
-  data: TableSourceAny | undefined,
-  context: ParseContext,
-  markClass: MarkClass,
-) => MarkBase<any, any>;
+export type PartialInitMark<
+  Data extends TableSourceAny | undefined,
+  ParseContext extends CondParse<Data>,
+  Mark extends CondMark<Data>,
+  MarkConstructor extends new (...args: any) => Mark,
+> = (type: MarkType, data: Data, context: ParseContext, markClass: MarkConstructor) => Mark;
 
-/** 5.2 - Call {@link ParseContext.finish} with our {@link MarkBase}. */
-export type FinishInitMark = (
-  mark: MarkBase<any, any>,
-  context: ParseContext,
-) => MarkBase<any, any>;
+/** 5.2 - Call {@link ParseFieldsValues.finish} with our {@link MarkBase}. */
+export type FinishInitMark<Mark extends MarkWithData<any> | MarkWithoutData<any>> = (
+  mark: Mark,
+  context: Mark extends MarkWithData<any> ? ParseFieldsValues : ParseValues,
+) => Mark;
 
 /**
  * 6 - Roughly the closure that `vgplot/vgplot` ends with.
@@ -97,7 +102,7 @@ export type FinishInitMark = (
  * - Passing `(plot, index)` as required arguments into the mark constructor is my main want
  * - Moving the `guideMarks` string stuff would be nice too
  */
-export type IntoPlotDirective = (mark: MarkBase<any, any>) => (plot: Plot) => void;
+export type IntoPlotDirective<M extends MarkBase<any, any>> = (mark: M) => (plot: Plot) => void;
 
 /** Most marks require data and accept options. */
 export function barX(data: From, options: BarXOptions = {}): MarkReturn {

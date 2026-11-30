@@ -1,7 +1,7 @@
 import type * as mc from '@uwdata/mosaic-core';
 import { Param } from '@uwdata/mosaic-core';
 import type * as msql from '@uwdata/mosaic-sql';
-import { isNode, walk } from '@uwdata/mosaic-sql';
+import { SQLNode, walk } from '@uwdata/mosaic-sql';
 
 import { Transform } from '../../symbols.js';
 import type { BinReturn } from '../../transforms/bin.js';
@@ -15,7 +15,6 @@ import type { ChannelKey, Value, ObjectValue } from './channel.js';
 import { Field } from './channel.js';
 
 const PARAM = 'PARAM';
-const PRIMTIVE: ReadonlySet<string> = new Set(['string', 'number', 'boolean']);
 const TRANSFORM_SCALE_NAME: ReadonlySet<string> = new Set([
   'x',
   'y',
@@ -26,36 +25,40 @@ const TRANSFORM_SCALE_NAME: ReadonlySet<string> = new Set([
   'opacity',
 ]);
 
-function isBinTransform(value: any): value is BinReturn {
-  return typeof value === 'function' && value[Transform];
-}
-function isPrimitive(value: unknown): value is string | number | boolean | null {
-  return PRIMTIVE.has(typeof value) || value === null;
-}
+const { isArray } = Array;
 
 function isTransformScaleName(channel: string): channel is TransformScaleName {
   return TRANSFORM_SCALE_NAME.has(channel);
 }
 
+/** A function that isn't {@link BinReturn}, typed so the symbol can be checked. */
+interface AnyOtherFunction {
+  (...args: any[]): any;
+  [Transform]?: false;
+}
+
 type DeferredInit = (mark: MarkCircularDeps) => void;
 
-// oxlint-disable guard-for-in
-export class ParseContext {
+/** A stateful parser for {@link MarkOptions}. */
+export abstract class ParseContext {
   constructor(
+    /** The subset of seen {@link mc.Param}s which will be stored on the Mark. */
     readonly params = new Set<mc.Param<any>>(),
-    readonly fields = new Map<ChannelKey, Field>(),
+
+    /** Constants and initial values for {@link mc.Param}s. */
     readonly values = new Map<ChannelKey, Value | ObjectValue>(),
-    readonly deferred: DeferredInit[] = [],
+
+    /** Callbacks to resolve once we have a Mark instance. */
+    protected readonly deferred: DeferredInit[] = [],
   ) {}
 
   /**
    * Convert user input into a more uniform representation.
    *
-   * Traverses `options`, populating {@link ParseContext.params}, {@link ParseContext.fields} and
-   * {@link ParseContext.values} with resolved entries.
+   * Traverses `options`, populating the context's `Map` and `Set` properties with resolved entries.
    *
-   * {@link ParseContext.deferred} (if non-empty) will be filled with callbacks that depend on a
-   * `Mark` instance to resolve, see {@link ParseContext.finish}
+   * {@link ParseContext.deferred} (if non-empty), will need to be resolved with a Mark (see
+   * {@link ParseContext.finish}).
    *
    * ### Implementation Note
    *
@@ -64,6 +67,7 @@ export class ParseContext {
    * `finish` depends on parts of `Mark` that depend on `Plot`, which depends on access to Web APIs.
    */
   public parse<O extends MarkOptions>(options: O): this {
+    // oxlint-disable-next-line guard-for-in
     for (const name in options) {
       const value = options[name];
       if (value !== undefined) {
@@ -93,21 +97,6 @@ export class ParseContext {
     throw new TypeError(msg);
   }
 
-  private deferBinTransform(channel: ChannelKey, cb: BinReturn): DeferredInit {
-    if (!isTransformScaleName(channel)) {
-      const msg = `A bin transform cannot be applied to a channel without a scale '${channel}', got: ${cb}`;
-      this.throwTypeError(channel, cb, msg);
-    }
-    const { parseSQLNode } = this;
-    return (mark: MarkCircularDeps): void => {
-      const result = cb(mark, channel);
-      for (const key in result) {
-        const name = key as keyof typeof result;
-        parseSQLNode(name, result[name]);
-      }
-    };
-  }
-
   private deferParam(channel: ChannelKey, param: mc.Param<any>): DeferredInit {
     const store = { value: param.value };
     this.values.set(channel, store);
@@ -116,6 +105,116 @@ export class ParseContext {
         store.value = updated;
         return mark.update();
       });
+  }
+
+  protected parseArray(channel: ChannelKey, value: any[]): void {
+    this.values.set(channel, { value });
+  }
+  protected parseParam(channel: ChannelKey, value: mc.Param<any>): void {
+    this.deferred.push(this.deferParam(channel, value));
+  }
+  protected parseString(channel: ChannelKey, value: string): void {
+    this.values.set(channel, { value });
+  }
+  protected parseValue(channel: ChannelKey, value: number | boolean | string | null): void {
+    this.values.set(channel, { value });
+  }
+  protected parseObject(channel: ChannelKey, value: Record<string, any>): void {
+    if (value instanceof Param) {
+      this.parseParam(channel, value);
+    } else if (value instanceof SQLNode) {
+      this.parseSQLNode(channel, value);
+    } else if (isArray(value)) {
+      this.parseArray(channel, value);
+    } else {
+      this.parseObjectUnknown(channel, value);
+    }
+  }
+
+  protected parseEntry(channel: ChannelKey, value: MarkOptions[OptionName<MarkOptions>]): void {
+    if (value === null) {
+      // TODO @dangotbanned: remove cast when strict typing is enabled
+      return this.parseValue(channel, value as null);
+    }
+    switch (typeof value) {
+      case 'string': {
+        return this.parseString(channel, value);
+      }
+      case 'number':
+      case 'boolean': {
+        return this.parseValue(channel, value);
+      }
+      case 'function': {
+        return this.parseFunction(channel, value);
+      }
+      case 'object': {
+        return this.parseObject(channel, value);
+      }
+      default: {
+        this.throwTypeError(channel, value);
+      }
+    }
+  }
+
+  protected abstract parseFunction(channel: ChannelKey, value: unknown): void;
+  protected abstract parseObjectUnknown(channel: ChannelKey, value: Record<string, any>): void;
+  protected abstract parseSQLNode(channel: ChannelKey, value: msql.SQLNode): void;
+}
+
+/**
+ * Parses options for a mark that was not provided `data`.
+ *
+ * This covers marks that optionally accept data and those which never do too.
+ */
+export class ParseValues extends ParseContext {
+  protected parseFunction(channel: ChannelKey, value: unknown): void {
+    this.throwTypeError(channel, value);
+  }
+  protected parseObjectUnknown(channel: ChannelKey, value: Record<string, any>): void {
+    this.values.set(channel, { value });
+  }
+  protected parseSQLNode(channel: ChannelKey, value: msql.SQLNode): void {
+    this.throwTypeError(channel, value);
+  }
+}
+
+/**
+ * Parses options for a mark that has been provided `data`.
+ *
+ * With `data` to refer to, we should expect {@link SQLNode} and (by default) treat strings as
+ * implicit field references.
+ */
+export class ParseFieldsValues extends ParseContext {
+  constructor(
+    params = new Set<mc.Param<any>>(),
+    values = new Map<ChannelKey, Value | ObjectValue>(),
+    deferred: DeferredInit[] = [],
+    readonly fields = new Map<ChannelKey, Field>(),
+  ) {
+    super(params, values, deferred);
+  }
+  protected parseFunction(channel: ChannelKey, value: BinReturn | AnyOtherFunction): void {
+    if (value[Transform]) {
+      this.deferred.push(this.deferBinTransform(channel, value));
+    } else {
+      this.throwTypeError(channel, value);
+    }
+  }
+
+  private deferBinTransform(channel: ChannelKey, cb: BinReturn): DeferredInit {
+    if (!isTransformScaleName(channel)) {
+      const msg = `A bin transform cannot be applied to a channel without a scale '${channel}', got: ${cb}`;
+      this.throwTypeError(channel, cb, msg);
+    }
+    const { parseSQLNode } = this;
+    return (mark: MarkCircularDeps): void => {
+      const result = cb(mark, channel);
+      // oxlint-disable-next-line guard-for-in
+      for (const key in result) {
+        const name = key as keyof typeof result;
+        parseSQLNode(name, result[name]);
+      }
+    };
   }
 
   protected parseSQLNode(channel: ChannelKey, node: msql.SQLNode): void {
@@ -139,64 +238,16 @@ export class ParseContext {
       this.fields.set(channel, Field.fromString(value));
     }
   }
-  protected parsePrimitive(
-    channel: ChannelKey,
-    value: number | boolean | FieldOrLiteralColor,
-  ): void {
-    return typeof value === 'string'
-      ? this.parseString(channel, value)
-      : this.parseValue(channel, value);
-  }
 
-  protected parseValue(
-    channel: ChannelKey,
-    value: number | boolean | FieldOrLiteralColor | any[],
-  ): void {
-    this.values.set(channel, { value });
-  }
-
-  protected parseObject(channel: ChannelKey, value: Record<string, any>): void {
-    this.values.set(channel, { value });
-  }
-
-  /**
-   * TODO dangotbanned: `fields` support should not be defined in the base `ParseContext`.
-   *
-   * - Marks that require data will continue using something like the current version
-   * - Marks that never support data can be much simpler
-   *
-   *   - `fields` doesn't need to exist
-   *   - Strings are always values
-   *   - `Param` is the single (accepted) with special handling
-   *   - `isNode` **should** be checked and error early
-   *   - `BinTransform` _could_ be checked or just treat objects as objects?
-   * - Marks that optionally support data can branch between those options based on if they got data
-   *
-   *   - They know about data and `Parse` doesn't need to
-   */
-  protected parseEntry(channel: ChannelKey, value: MarkOptions[OptionName<MarkOptions>]): void {
-    if (isPrimitive(value)) {
-      this.parsePrimitive(channel, value);
-    } else if (value instanceof Param) {
-      this.deferred.push(this.deferParam(channel, value));
-    } else if (isNode(value)) {
-      this.parseSQLNode(channel, value);
-    } else if (Array.isArray(value)) {
-      this.parseValue(channel, value);
-    } else if (isBinTransform(value)) {
-      this.deferred.push(this.deferBinTransform(channel, value));
-    } else if (typeof value === 'object') {
-      if (channel === 'channels') {
-        const channels = value as Record<string, string>;
-        for (const fieldName in channels) {
-          this.fields.set(fieldName, Field.fromString(channels[fieldName], fieldName));
-        }
-      } else {
-        this.parseObject(channel, value);
+  protected parseObjectUnknown(channel: ChannelKey, value: Record<string, any>): void {
+    if (channel === 'channels') {
+      const channels = value;
+      // oxlint-disable-next-line guard-for-in
+      for (const fieldName in channels) {
+        this.fields.set(fieldName, Field.fromString(channels[fieldName], fieldName));
       }
     } else {
-      this.throwTypeError(channel, value);
+      this.values.set(channel, { value });
     }
   }
 }
-// oxlint-enable guard-for-in
