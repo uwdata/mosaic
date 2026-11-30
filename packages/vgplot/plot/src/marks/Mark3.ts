@@ -10,6 +10,7 @@ import type { Plot } from '../plot.js';
 import { BinTransformNode } from '../transforms/bin.js';
 import type { MarkType } from '../types.js';
 import type { ChannelKey, Field, Value, ObjectValue } from './construction/index.js';
+import type { EmitFieldsValues, EmitValues } from './construction/parse-options.js';
 import type { Requirements } from './Mark2.js';
 import type { MarkOptions, OptionName } from './options.js';
 
@@ -35,6 +36,8 @@ export interface WithDataSpec<T extends MarkType> extends WithoutDataSpec<T> {
 /** An Observable Plot mark specification. */
 export type ObservableMarkSpec<T extends MarkType> = WithDataSpec<T> | WithoutDataSpec<T>;
 
+export type MarkAny = MarkBase<any, any>;
+
 /**
  * `Mark` behavior that doesn't depend on source/data.
  *
@@ -54,34 +57,18 @@ export abstract class MarkBase<
   T extends MarkType,
   Spec extends ObservableMarkSpec<T>,
 > extends MosaicClient {
+  public readonly params: Set<mc.Param<any>>;
+  protected readonly values: Map<ChannelKey, Value | ObjectValue>;
   // NOTE: Fixing these being "optional" requires rewriting `vgplot/vgplot` and `plot/src/plot`
   public plot?: Plot;
   public index?: number;
   constructor(
     public readonly type: T,
-    public readonly params: Set<mc.Param<any>>,
-    protected readonly fields: Map<ChannelKey, Field>,
-    protected readonly values: Map<ChannelKey, Value | ObjectValue>,
+    { params, values }: EmitValues,
   ) {
     super();
-  }
-
-  public channel(name: ChannelKey): Field | Value | ObjectValue | undefined {
-    return this.fields.get(name) ?? this.values.get(name);
-  }
-
-  public channelField(name: ChannelKey): Field | undefined {
-    return this.fields.get(name);
-  }
-
-  public channelFieldOneOf(names: AtLeast2<ChannelKey>): Field | undefined {
-    const { get } = this.fields;
-    for (const name of names) {
-      const field = get(name);
-      if (field) {
-        return field;
-      }
-    }
+    this.params = params;
+    this.values = values;
   }
 
   public channelValue(name: ChannelKey): Value | ObjectValue | undefined {
@@ -118,23 +105,15 @@ export abstract class MarkBase<
  * | 'gridY' | 'hexgrid' | 'sphere' `
  */
 export class MarkWithoutData<T extends MarkType> extends MarkBase<T, WithoutDataSpec<T>> {
+  public channel(name: ChannelKey): Value | ObjectValue | undefined {
+    return this.values.get(name);
+  }
+
   public plotSpecs(): WithoutDataSpec<T>[] {
-    const { type, fields, values } = this;
+    const { type, values } = this;
     const options: Record<string, any> = {};
     for (const [channel, { value }] of values) {
       options[channel] = value;
-    }
-    /**
-     * TODO @dangotbanned: Enforced waaaay too late
-     *
-     * - Should be enforced immediately after parsing and before MarkWithoutData` is initialized.
-     * - `MarkWithoutData.fields` should not exist
-     * - All of the `*Field*` methods also shouldn't be on `MarkBase`
-     */
-    if (fields.size) {
-      throw new TypeError(
-        `A mark that has no data cannot refer to data using fields, got: ${fields}`,
-      );
     }
     return [{ type, options }];
   }
@@ -146,26 +125,6 @@ export class MarkWithoutData<T extends MarkType> extends MarkBase<T, WithoutData
     return;
   }
 }
-
-/**
- * In theory, would cover `'ruleX' | 'ruleY' | 'text' | 'textX' | 'textY'`.
- *
- * But, since they just use `Mark` (and don't define `reqs`) - the `vgplot` constructors could just
- * branch between `MarkWithData` and `MarkWithoutData`?
- */
-// @ts-expect-error (class is probably going to be removed)
-export class MarkOptionalData extends MarkBase {
-  public plotSpecs(): unknown[] {
-    throw new Error('Method not implemented.');
-  }
-  public query(_filter: msql.FilterExpr = []): msql.SelectQuery | undefined {
-    throw new Error('Method not implemented.');
-  }
-  public prepare(): Promise<void> {
-    throw new Error('Method not implemented.');
-  }
-}
-
 function newSet<T>(): Set<T> {
   return new Set<T>();
 }
@@ -201,23 +160,46 @@ function markQuery(channels: Iterable<Field>, table: string): msql.SelectQuery {
 
 /** The majority of marks require data. */
 export class MarkWithData<T extends MarkType> extends MarkBase<T, WithDataSpec<T>> {
+  protected readonly fields: Map<ChannelKey, Field>;
+
   // Required but arrives late
   public data: InlineColumns;
 
   constructor(
     public readonly type: T,
-    params: Set<mc.Param<any>>,
-    fields: Map<ChannelKey, Field>,
-    values: Map<ChannelKey, Value | ObjectValue>,
+    { params, fields, values }: EmitFieldsValues,
     protected readonly source: TableSource<string | mc.Param<string>>,
     protected readonly reqs: Requirements<MarkOptions> = {},
   ) {
     if (typeof source.table !== 'string') {
       params.add(source.table);
     }
-    super(type, params, fields, values);
+    super(type, { params, values });
+    this.fields = fields;
     this._filterBy = source.filterBy;
     this.data = InlineColumns.UNINITIALIZED;
+  }
+
+  public channel(name: ChannelKey): Field | Value | ObjectValue | undefined {
+    return this.fields.get(name) ?? this.values.get(name);
+  }
+
+  public channelField(name: ChannelKey): Field | undefined {
+    return this.fields.get(name);
+  }
+
+  public channelFieldOneOf(names: AtLeast2<ChannelKey>): Field | undefined {
+    const { get } = this.fields;
+    for (const name of names) {
+      const field = get(name);
+      if (field) {
+        return field;
+      }
+    }
+  }
+
+  public channelValue(name: ChannelKey): Value | ObjectValue | undefined {
+    return this.values.get(name);
   }
 
   public query(filter: msql.FilterExpr = []): msql.SelectQuery {

@@ -13,7 +13,7 @@ import { source, type From, type TableSource } from '../data.js';
 import type { Plot } from '../plot.js';
 import type { MarkName, MarkType } from '../types.js';
 import { ParseValues, ParseFieldsValues } from './construction/parse-options.js';
-import { type MarkBase, MarkWithoutData, MarkWithData } from './Mark3.js';
+import { type MarkAny, MarkWithoutData, MarkWithData } from './Mark3.js';
 import type { MarkOptions } from './options.js';
 
 // Real thing would need to do the same dance as `spec/marks/*.ts`
@@ -77,10 +77,7 @@ export type ParseIt<
   Ctor extends new (...args: any) => Parse,
 > = (parseClass: Ctor, options: MarkOptions) => Parse;
 
-/**
- * 5.1 - Collect refs from parse context's fields, passing them into the {@link MarkBase}
- * constructor.
- */
+/** 5.1 - Collect refs from parse context's fields, passing them into the {@link MarkAny} constructor. */
 export type PartialInitMark<
   Data extends TableSourceAny | undefined,
   ParseContext extends CondParse<Data>,
@@ -88,7 +85,7 @@ export type PartialInitMark<
   MarkConstructor extends new (...args: any) => Mark,
 > = (type: MarkType, data: Data, context: ParseContext, markClass: MarkConstructor) => Mark;
 
-/** 5.2 - Call {@link ParseFieldsValues.finish} with our {@link MarkBase}. */
+/** 5.2 - Call {@link ParseFieldsValues.finish} with our {@link MarkAny}. */
 export type FinishInitMark<Mark extends MarkWithData<any> | MarkWithoutData<any>> = (
   mark: Mark,
   context: Mark extends MarkWithData<any> ? ParseFieldsValues : ParseValues,
@@ -102,27 +99,23 @@ export type FinishInitMark<Mark extends MarkWithData<any> | MarkWithoutData<any>
  * - Passing `(plot, index)` as required arguments into the mark constructor is my main want
  * - Moving the `guideMarks` string stuff would be nice too
  */
-export type IntoPlotDirective<M extends MarkBase<any, any>> = (mark: M) => (plot: Plot) => void;
+export type IntoPlotDirective<M extends MarkAny> = (mark: M) => (plot: Plot) => void;
 
 /** Most marks require data and accept options. */
 export function barX(data: From, options: BarXOptions = {}): MarkReturn {
-  // TODO @dangotbanned: reshape these APIs for a nicer flow
-  // 1. `parse` should return what we need for mark (not `this`)
-  // 2. `finish` should return `mark` (not `this`)
-  const parser = new ParseFieldsValues().parse(options);
-  const { params, fields, values } = parser;
-  const mark = new MarkWithData('barX', params, fields, values, source(data));
-  parser.finish(mark);
+  /**
+   * TODO dangotbanned: there's still room for improving ergonomics.\
+   * Save that until the `MarkName` -> (`MarkType`, `reqs`, constructor) and/or parser/constructor relationships are clearer
+   */
+  const parser = new ParseFieldsValues();
+  const mark = parser.finish(new MarkWithData('barX', parser.parse(options), source(data)));
   throw new Error('not yet implemented');
 }
 
 /** Data-less marks only allow options. */
 export function axisX(options: AxisXOptions = {}): MarkReturn {
-  const parser = new ParseValues().parse(options);
-  const { params, values } = parser;
-  const TODO_MOVE_FIELDS_TO_SUBCLASS = new Map();
-  const mark = new MarkWithoutData('axisX', params, TODO_MOVE_FIELDS_TO_SUBCLASS, values);
-  parser.finish(mark);
+  const parser = new ParseValues();
+  const mark = parser.finish(new MarkWithoutData('axisX', parser.parse(options)));
   throw new Error('not yet implemented');
 }
 

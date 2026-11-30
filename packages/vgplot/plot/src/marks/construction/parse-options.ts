@@ -7,7 +7,7 @@ import { Transform } from '../../symbols.js';
 import type { BinReturn } from '../../transforms/bin.js';
 import type { TransformScaleName } from '../../types.js';
 import type { FieldOrLiteralColor, MarkOptions, OptionName } from '../options.js';
-import type { MarkCircularDeps } from '../types.js';
+import type { MarkFieldsDeps, MarkParamDeps, Defer } from '../types.js';
 import { isColor } from '../util/is-color.js';
 import { isConstantOption } from '../util/is-constant-option.js';
 import { isSymbol } from '../util/is-symbol.js';
@@ -37,20 +37,29 @@ interface AnyOtherFunction {
   [Transform]?: false;
 }
 
-type DeferredInit = (mark: MarkCircularDeps) => void;
+export interface EmitValues {
+  params: Set<mc.Param<any>>;
+  values: Map<string, Value<any> | ObjectValue>;
+}
+
+export interface EmitFieldsValues extends EmitValues {
+  fields: Map<ChannelKey, Field>;
+}
 
 /** A stateful parser for {@link MarkOptions}. */
-export abstract class ParseContext {
+export abstract class ParseContext<Emit extends EmitValues, MarkDeps extends MarkParamDeps> {
   constructor(
     /** The subset of seen {@link mc.Param}s which will be stored on the Mark. */
-    readonly params = new Set<mc.Param<any>>(),
+    protected readonly params = new Set<mc.Param<any>>(),
 
     /** Constants and initial values for {@link mc.Param}s. */
-    readonly values = new Map<ChannelKey, Value | ObjectValue>(),
+    protected readonly values = new Map<ChannelKey, Value | ObjectValue>(),
 
     /** Callbacks to resolve once we have a Mark instance. */
-    protected readonly deferred: DeferredInit[] = [],
+    protected readonly deferred: Defer<MarkDeps>[] = [],
   ) {}
+
+  protected abstract get emit(): Emit;
 
   /**
    * Convert user input into a more uniform representation.
@@ -66,7 +75,7 @@ export abstract class ParseContext {
    * a partially constructed `Mark` instance.\
    * `finish` depends on parts of `Mark` that depend on `Plot`, which depends on access to Web APIs.
    */
-  public parse<O extends MarkOptions>(options: O): this {
+  public parse<O extends MarkOptions>(options: O): Emit {
     // oxlint-disable-next-line guard-for-in
     for (const name in options) {
       const value = options[name];
@@ -74,16 +83,16 @@ export abstract class ParseContext {
         this.parseEntry(name, value);
       }
     }
-    return this;
+    return this.emit;
   }
 
   /** Resolve any deferred parsing that requires connecting `mark` to it's dependents. */
-  public finish(mark: MarkCircularDeps): this {
+  public finish<Mark extends MarkDeps>(mark: Mark): Mark {
     for (const fn of this.deferred) {
       fn(mark);
     }
     this.deferred.length = 0;
-    return this;
+    return mark;
   }
 
   // TODO @dangotbanned: Add back in some of the errors from `OptionsImpl`
@@ -97,10 +106,10 @@ export abstract class ParseContext {
     throw new TypeError(msg);
   }
 
-  private deferParam(channel: ChannelKey, param: mc.Param<any>): DeferredInit {
+  private deferParam(channel: ChannelKey, param: mc.Param<any>): Defer<MarkDeps> {
     const store = { value: param.value };
     this.values.set(channel, store);
-    return (mark: MarkCircularDeps): void =>
+    return (mark: MarkParamDeps): void =>
       param.addEventListener('value', (updated): Promise<void> => {
         store.value = updated;
         return mark.update();
@@ -166,7 +175,10 @@ export abstract class ParseContext {
  *
  * This covers marks that optionally accept data and those which never do too.
  */
-export class ParseValues extends ParseContext {
+export class ParseValues extends ParseContext<EmitValues, MarkParamDeps> {
+  protected get emit(): EmitValues {
+    return { params: this.params, values: this.values };
+  }
   protected parseFunction(channel: ChannelKey, value: unknown): void {
     this.throwTypeError(channel, value);
   }
@@ -184,37 +196,43 @@ export class ParseValues extends ParseContext {
  * With `data` to refer to, we should expect {@link SQLNode} and (by default) treat strings as
  * implicit field references.
  */
-export class ParseFieldsValues extends ParseContext {
+export class ParseFieldsValues<
+  MarkDeps extends MarkFieldsDeps = MarkFieldsDeps,
+> extends ParseContext<EmitFieldsValues, MarkDeps> {
   constructor(
     params = new Set<mc.Param<any>>(),
     values = new Map<ChannelKey, Value | ObjectValue>(),
-    deferred: DeferredInit[] = [],
-    readonly fields = new Map<ChannelKey, Field>(),
+    deferred: Defer<MarkDeps>[] = [],
+    protected readonly fields = new Map<ChannelKey, Field>(),
   ) {
     super(params, values, deferred);
   }
+
+  protected get emit(): EmitFieldsValues {
+    return { params: this.params, values: this.values, fields: this.fields };
+  }
+
   protected parseFunction(channel: ChannelKey, value: BinReturn | AnyOtherFunction): void {
     if (value[Transform]) {
-      this.deferred.push(this.deferBinTransform(channel, value));
+      this.parseBinTransform(channel, value);
     } else {
       this.throwTypeError(channel, value);
     }
   }
-
-  private deferBinTransform(channel: ChannelKey, cb: BinReturn): DeferredInit {
+  private parseBinTransform(channel: ChannelKey, cb: BinReturn): void {
     if (!isTransformScaleName(channel)) {
       const msg = `A bin transform cannot be applied to a channel without a scale '${channel}', got: ${cb}`;
       this.throwTypeError(channel, cb, msg);
     }
     const { parseSQLNode } = this;
-    return (mark: MarkCircularDeps): void => {
+    this.deferred.push((mark: MarkFieldsDeps): void => {
       const result = cb(mark, channel);
       // oxlint-disable-next-line guard-for-in
       for (const key in result) {
         const name = key as keyof typeof result;
         parseSQLNode(name, result[name]);
       }
-    };
+    });
   }
 
   protected parseSQLNode(channel: ChannelKey, node: msql.SQLNode): void {
