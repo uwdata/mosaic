@@ -2,7 +2,7 @@ import * as ObPlot from '@observablehq/plot';
 import { setAttributes } from './plot-attributes.js';
 import { Fixed } from './symbols.js';
 import type { Plot } from './plot.js';
-import type { Attributes, AttrName, Spec, SVG, ScaleName, MarkType, PositionalScaleName } from './types.js';
+import type { Attributes, AttrName, Spec, SVG, ScaleName, MarkType } from './types.js';
 import type { Mark } from './marks/Mark.js';
 
 const OPTIONS_ONLY_MARKS = new Set<MarkType>([
@@ -53,7 +53,7 @@ export async function plotRenderer(plot: Plot): Promise<SVG> {
       const arg = OPTIONS_ONLY_MARKS.has(type) ? [opt] : [data, opt];
 
       // instantiate Plot mark and add to spec
-      //@ts-expect-error 'Plot.denseLine' does not exist
+      // @ts-expect-error Each member of the union type '...' has signatures, but none of those signatures are compatible with each other.
       spec.marks.push(ObPlot[type](...arg));
       if (mark.index > -1) indices.push(mark.index);
     }

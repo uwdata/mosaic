@@ -10,7 +10,7 @@ import { isConstantOption, type ConstantOption } from './util/is-constant-option
 import { isSymbol } from './util/is-symbol.js';
 import { Transform } from '../symbols.js';
 import type { Plot } from '../plot.js';
-import type { MarkType, ChannelName } from '../types.js';
+import type { ChannelName, MarkType } from '../types.js';
 import type { BinTransformNode } from '../transforms/bin.js';
 import { tableColumns } from '../data.js';
 

@@ -8,7 +8,6 @@ export interface MarkParamDeps {
 /** The subset of `Mark` that `bin` and scales depend on. */
 export interface MarkScaleDeps {
   readonly type: MarkType;
-  // YES!! Finally this is caught as an error for a mark that has no fields
   channelField(channel: any): any;
   readonly plot?: { getAttribute(name: string): any };
 }

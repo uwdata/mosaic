@@ -1,5 +1,5 @@
 import type { Param } from '@uwdata/mosaic-core';
-import type { Fixed, Plot } from '@uwdata/mosaic-plot';
+import type { Fixed, Mark, Plot } from '@uwdata/mosaic-plot';
 export type { Plot } from '@uwdata/mosaic-plot';
 
 /** 
@@ -11,7 +11,7 @@ export type { Plot } from '@uwdata/mosaic-plot';
  * [4]: https://idl.uw.edu/mosaic/vgplot/?lang=js#legends
  */
 export type PlotDirective = (plot: Plot) => void;
-export type MarkType = 'text' | 'area' | 'areaX' | 'areaY' | 'arrow' | 'axisX' | 'axisY' | 'axisFx' | 'axisFy' | 'gridX' | 'gridY' | 'gridFx' | 'gridFy' | 'barX' | 'barY' | 'cell' | 'cellX' | 'cellY' | 'contour' | 'delaunayLink' | 'delaunayMesh' | 'hull' | 'voronoi' | 'voronoiMesh' | 'denseLine' | 'density' | 'densityX' | 'densityY' | 'dot' | 'dotX' | 'dotY' | 'circle' | 'hexagon' | 'errorbarX' | 'errorbarY' | 'frame' | 'geo' | 'graticule' | 'sphere' | 'hexbin' | 'hexgrid' | 'image' | 'line' | 'lineX' | 'lineY' | 'link' | 'raster' | 'heatmap' | 'rasterTile' | 'rect' | 'rectX' | 'rectY' | 'regressionY' | 'ruleX' | 'ruleY' | 'textX' | 'textY' | 'tickX' | 'tickY' | 'vector' | 'vectorX' | 'vectorY' | 'spike' | 'waffleX' | 'waffleY';
+export type MarkType = Mark['type'];
 
 /**Rename a single property in `T`. */
 export type Rename<T, From extends keyof T, To extends string> = { [P in keyof T as P extends From ? To : P]: T[P] };
