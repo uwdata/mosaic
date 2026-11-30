@@ -9,11 +9,11 @@
 import { Selection } from '@uwdata/mosaic-core';
 import type * as mc from '@uwdata/mosaic-core';
 
-import type { From, TableSource } from '../data.js';
+import { source, type From, type TableSource } from '../data.js';
 import type { Plot } from '../plot.js';
 import type { MarkName, MarkType } from '../types.js';
-import type { ParseFieldsValues, ParseValues } from './construction/parse-options.js';
-import type { MarkBase, MarkWithData, MarkWithoutData } from './Mark3.js';
+import { ParseValues, ParseFieldsValues } from './construction/parse-options.js';
+import { type MarkBase, MarkWithoutData, MarkWithData } from './Mark3.js';
 import type { MarkOptions } from './options.js';
 
 // Real thing would need to do the same dance as `spec/marks/*.ts`
@@ -106,11 +106,23 @@ export type IntoPlotDirective<M extends MarkBase<any, any>> = (mark: M) => (plot
 
 /** Most marks require data and accept options. */
 export function barX(data: From, options: BarXOptions = {}): MarkReturn {
+  // TODO @dangotbanned: reshape these APIs for a nicer flow
+  // 1. `parse` should return what we need for mark (not `this`)
+  // 2. `finish` should return `mark` (not `this`)
+  const parser = new ParseFieldsValues().parse(options);
+  const { params, fields, values } = parser;
+  const mark = new MarkWithData('barX', params, fields, values, source(data));
+  parser.finish(mark);
   throw new Error('not yet implemented');
 }
 
 /** Data-less marks only allow options. */
 export function axisX(options: AxisXOptions = {}): MarkReturn {
+  const parser = new ParseValues().parse(options);
+  const { params, values } = parser;
+  const TODO_MOVE_FIELDS_TO_SUBCLASS = new Map();
+  const mark = new MarkWithoutData('axisX', params, TODO_MOVE_FIELDS_TO_SUBCLASS, values);
+  parser.finish(mark);
   throw new Error('not yet implemented');
 }
 
@@ -131,7 +143,7 @@ export function axisX(options: AxisXOptions = {}): MarkReturn {
 export function ruleX(data: From, options?: RuleXOptions): MarkReturn;
 export function ruleX(options?: RuleXOptions): MarkReturn;
 export function ruleX(...args: DataOptional<RuleXOptions>): MarkReturn {
-  let source: From | undefined = undefined;
+  let data: From | undefined = undefined;
   // oxlint-disable-next-line init-declarations
   let channels: RuleXOptions;
   if (!args.length) {
@@ -139,7 +151,7 @@ export function ruleX(...args: DataOptional<RuleXOptions>): MarkReturn {
   } else {
     const [dataOrOptions, options] = args;
     if ('table' in dataOrOptions) {
-      source = dataOrOptions;
+      data = dataOrOptions;
       channels = options ?? {};
     } else if (options) {
       throw new Error(
