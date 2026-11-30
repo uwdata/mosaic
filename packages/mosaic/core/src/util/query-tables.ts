@@ -1,8 +1,16 @@
 import type { SQLNode } from '@uwdata/mosaic-sql';
 import {
-  TableRefNode, VerbatimNode,
-  isColumnRef, isCreateQuery, isCreateSchemaQuery, isDescribeQuery, isQuery, isTableRef, walk
+  TableRefNode,
+  VerbatimNode,
+  isColumnRef,
+  isCreateQuery,
+  isCreateSchemaQuery,
+  isDescribeQuery,
+  isQuery,
+  isTableRef,
+  walk,
 } from '@uwdata/mosaic-sql';
+
 import type { QueryRequest } from '../types.js';
 
 /** Table names, or null when they can not be determined (any table). */
@@ -55,9 +63,8 @@ export function intersects(a: Tables, b: Tables): boolean {
 }
 
 /**
- * Determine the tables a request reads and writes from its query ASTs.
- * Raw SQL strings and unrecognized queries have unknown reads, and unknown
- * writes if the request is an exec.
+ * Determine the tables a request reads and writes from its query ASTs. Raw SQL strings and
+ * unrecognized queries have unknown reads, and unknown writes if the request is an exec.
  */
 export function queryTables({ query, type }: QueryRequest): QueryTables {
   let reads: Tables = new Set();

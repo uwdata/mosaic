@@ -1,7 +1,45 @@
-import { ExprNode, ScaleOptions, SelectQuery, Query, ExprValue, MaybeArray, FunctionNode, TableRefNode, createSchema, SelectClauseNode, OrderByNode, and, asNode, ceil, collectColumns, createTable, float64, floor, isBetween, isInDistinct, int32, literal, mul, round, scaleTransform, sub, rewrite, deepClone } from '@uwdata/mosaic-sql';
-import type { BinMethod, ClauseDimension, ClauseSource, CompositeMetadata, IntervalDimension, IntervalMetadata, SelectionClause } from '../clause/index.js';
-import type { Coordinator } from '../Coordinator.js';
+import {
+  ExprNode,
+  ScaleOptions,
+  SelectQuery,
+  Query,
+  ExprValue,
+  MaybeArray,
+  FunctionNode,
+  TableRefNode,
+  createSchema,
+  SelectClauseNode,
+  OrderByNode,
+  and,
+  asNode,
+  ceil,
+  collectColumns,
+  createTable,
+  float64,
+  floor,
+  isBetween,
+  isInDistinct,
+  int32,
+  literal,
+  mul,
+  round,
+  scaleTransform,
+  sub,
+  rewrite,
+  deepClone,
+} from '@uwdata/mosaic-sql';
+
+import type {
+  BinMethod,
+  ClauseDimension,
+  ClauseSource,
+  CompositeMetadata,
+  IntervalDimension,
+  IntervalMetadata,
+  SelectionClause,
+} from '../clause/index.js';
 import type { Connector } from '../connectors/Connector.js';
+import type { Coordinator } from '../Coordinator.js';
 import type { MosaicClient } from '../MosaicClient.js';
 import type { Selection } from '../Selection.js';
 import { fnv_hash } from '../util/hash.js';
@@ -12,23 +50,28 @@ import { subqueryPushdown } from './subquery-pushdown.js';
 import type { SketchOptions } from './sufficient-statistics.js';
 
 /**
- * Dummy preaggregate info object that indicates a view should be skipped
- * (not filtered) as it is a source of a cross-filtering operation.
+ * Dummy preaggregate info object that indicates a view should be skipped (not filtered) as it is a
+ * source of a cross-filtering operation.
  */
 const Skip = Object.freeze({ skip: true });
 
 export interface PreAggregateOptions {
-  /** Database schema (namespace) in which to write pre-aggregated materialized views (default 'mosaic'). */
+  /**
+   * Database schema (namespace) in which to write pre-aggregated materialized views (default
+   * 'mosaic').
+   */
   schema?: string;
-  /** Flag to enable or disable the pre-aggregation. This flag can be updated later via the `enabled` property. */
+  /**
+   * Flag to enable or disable the pre-aggregation. This flag can be updated later via the `enabled`
+   * property.
+   */
   enabled?: boolean;
   /**
-   * Approximate distinct count and quantile aggregates using mergeable
-   * sketches from the DuckDB `datasketches` extension (default false). The
-   * extension must be installed; this manager only loads it. Use
-   * `true` to enable both, or an object with `distinct` and `quantile` flags
-   * to enable them individually (unspecified flags default to false). This
-   * setting can be updated later via the `useSketches` property.
+   * Approximate distinct count and quantile aggregates using mergeable sketches from the DuckDB
+   * `datasketches` extension (default false). The extension must be installed; this manager only
+   * loads it. Use `true` to enable both, or an object with `distinct` and `quantile` flags to
+   * enable them individually (unspecified flags default to false). This setting can be updated
+   * later via the `useSketches` property.
    */
   useSketches?: boolean | SketchOptions;
 }
@@ -49,24 +92,21 @@ interface PreAggregateInfoOptions {
 }
 
 /**
- * Build and query optimized pre-aggregated materaialized views, for fast
- * computation of groupby aggregate queries over compatible client queries
- * and selections. The materialized views contains pre-aggregated data for a
- * Mosaic client, subdivided by possible query values from an active selection
- * clause. These materialized views are database tables that can be queried
- * for rapid updates.
+ * Build and query optimized pre-aggregated materaialized views, for fast computation of groupby
+ * aggregate queries over compatible client queries and selections. The materialized views contains
+ * pre-aggregated data for a Mosaic client, subdivided by possible query values from an active
+ * selection clause. These materialized views are database tables that can be queried for rapid
+ * updates.
  *
- * Compatible client queries must consist of only groupby dimensions and
- * supported aggregate functions. Compatible selections must contain an active
- * clause that exposes metadata for an interval, point, or composite
- * value predicate.
+ * Compatible client queries must consist of only groupby dimensions and supported aggregate
+ * functions. Compatible selections must contain an active clause that exposes metadata for an
+ * interval, point, or composite value predicate.
  *
- * Materialized views are written to a dedicated schema (namespace) that
- * can be set using the *schema* constructor option. This schema acts as a
- * persistent cache, and materialized view tables may be used across sessions.
- * The `dropSchema` method issues a query to remove *all* tables within this
- * schema. This may be needed if the original tables have updated data, but
- * should be used with care.
+ * Materialized views are written to a dedicated schema (namespace) that can be set using the
+ * _schema_ constructor option. This schema acts as a persistent cache, and materialized view tables
+ * may be used across sessions. The `dropSchema` method issues a query to remove _all_ tables within
+ * this schema. This may be needed if the original tables have updated data, but should be used with
+ * care.
  */
 export class PreAggregator {
   public entries: Map<MosaicClient, PreAggregateInfo | typeof Skip | null>;
@@ -79,14 +119,14 @@ export class PreAggregator {
 
   /**
    * Create a new manager of materialized views of pre-aggregated data.
+   *
    * @param coordinator A Mosaic coordinator.
    * @param options Pre-aggregation options.
    */
-  constructor(coordinator: Coordinator, {
-    schema = 'mosaic',
-    enabled = true,
-    useSketches = false
-  }: PreAggregateOptions = {}) {
+  constructor(
+    coordinator: Coordinator,
+    { schema = 'mosaic', enabled = true, useSketches = false }: PreAggregateOptions = {},
+  ) {
     this.entries = new Map();
     this.active = null;
     this.mc = coordinator;
@@ -97,10 +137,10 @@ export class PreAggregator {
   }
 
   /**
-   * Set the enabled state of this manager. If false, any local state is
-   * cleared and subsequent request calls will return null until re-enabled.
-   * This method has no effect on any pre-aggregated tables already in the
-   * database.
+   * Set the enabled state of this manager. If false, any local state is cleared and subsequent
+   * request calls will return null until re-enabled. This method has no effect on any
+   * pre-aggregated tables already in the database.
+   *
    * @param state The enabled state to set.
    */
   set enabled(state: boolean) {
@@ -112,6 +152,7 @@ export class PreAggregator {
 
   /**
    * Get the enabled state of this manager.
+   *
    * @returns The current enabled state.
    */
   get enabled(): boolean {
@@ -119,14 +160,13 @@ export class PreAggregator {
   }
 
   /**
-   * Set the sketch approximation state of this manager. Selected distinct
-   * count and quantile aggregates are approximated using mergeable sketches
-   * from the DuckDB `datasketches` extension, enabling pre-aggregation for
-   * these otherwise unsupported aggregates. The extension must be installed;
-   * this manager only loads it. Use `true`
-   * or `false` to enable or disable both, or an object with `distinct` and
-   * `quantile` flags (unspecified flags default to false). Upon changes, any
-   * local state is cleared.
+   * Set the sketch approximation state of this manager. Selected distinct count and quantile
+   * aggregates are approximated using mergeable sketches from the DuckDB `datasketches` extension,
+   * enabling pre-aggregation for these otherwise unsupported aggregates. The extension must be
+   * installed; this manager only loads it. Use `true` or `false` to enable or disable both, or an
+   * object with `distinct` and `quantile` flags (unspecified flags default to false). Upon changes,
+   * any local state is cleared.
+   *
    * @param state The sketch approximation state to set.
    */
   set useSketches(state: boolean | SketchOptions) {
@@ -140,18 +180,20 @@ export class PreAggregator {
 
   /**
    * Get the sketch approximation state of this manager.
-   * @returns The current sketch approximation state, with a flag for
-   *  each sketchable aggregate type.
+   *
+   * @returns The current sketch approximation state, with a flag for each sketchable aggregate
+   *   type.
    */
   get useSketches(): Readonly<Required<SketchOptions>> {
     return this._useSketches;
   }
 
   /**
-   * Set the database schema used for pre-aggregated materialized view tables.
-   * Upon changes, any local state is cleared. This method does _not_ drop any
-   * existing materialized views, use `dropSchema` before changing the schema
-   * to also remove existing materalized views in the database.
+   * Set the database schema used for pre-aggregated materialized view tables. Upon changes, any
+   * local state is cleared. This method does _not_ drop any existing materialized views, use
+   * `dropSchema` before changing the schema to also remove existing materalized views in the
+   * database.
+   *
    * @param schema The schema name to set.
    */
   set schema(schema: string) {
@@ -164,6 +206,7 @@ export class PreAggregator {
 
   /**
    * Get the database schema used for pre-aggregated materialized view tables.
+   *
    * @returns The current schema name.
    */
   get schema(): string {
@@ -171,12 +214,12 @@ export class PreAggregator {
   }
 
   /**
-   * Issues a query through the coordinator to drop the current schema for
-   * pre-aggregated materialized views. *All* materialized view tables in the
-   * schema will be removed and local state is cleared. Call this method if
-   * the underlying base tables have been updated, causing materialized view
-   * to become stale and inaccurate. Use this method with care! Once dropped,
-   * the schema will be repopulated by future pre-aggregation requests.
+   * Issues a query through the coordinator to drop the current schema for pre-aggregated
+   * materialized views. _All_ materialized view tables in the schema will be removed and local
+   * state is cleared. Call this method if the underlying base tables have been updated, causing
+   * materialized view to become stale and inaccurate. Use this method with care! Once dropped, the
+   * schema will be repopulated by future pre-aggregation requests.
+   *
    * @returns A query result promise.
    */
   dropSchema(): Promise<unknown> {
@@ -186,10 +229,9 @@ export class PreAggregator {
   }
 
   /**
-   * Clear the cache of pre-aggregation entries for the current active
-   * selection clause. This method does _not_ drop any existing materialized
-   * views. Use `dropSchema` to remove existing materialized view tables from
-   * the database.
+   * Clear the cache of pre-aggregation entries for the current active selection clause. This method
+   * does _not_ drop any existing materialized views. Use `dropSchema` to remove existing
+   * materialized view tables from the database.
    */
   clear(): void {
     this.entries.clear();
@@ -197,18 +239,22 @@ export class PreAggregator {
   }
 
   /**
-   * Return pre-aggregation information for the active state of a
-   * client-selection pair, or null if the client has unstable filters.
-   * This method has multiple possible side effects, including materialized
-   * view creation and updating internal caches.
+   * Return pre-aggregation information for the active state of a client-selection pair, or null if
+   * the client has unstable filters. This method has multiple possible side effects, including
+   * materialized view creation and updating internal caches.
+   *
    * @param client A Mosaic client.
    * @param selection A Mosaic selection to filter the client by.
-   * @param activeClause A representative active selection
-   *  clause for which to generate materialized views of pre-aggregates.
-   * @returns Information and query generator
-   * for pre-aggregated tables, or null if the client has unstable filters.
+   * @param activeClause A representative active selection clause for which to generate materialized
+   *   views of pre-aggregates.
+   * @returns Information and query generator for pre-aggregated tables, or null if the client has
+   *   unstable filters.
    */
-  request(client: MosaicClient, selection: Selection, activeClause: SelectionClause | null): PreAggregateInfo | typeof Skip | null {
+  request(
+    client: MosaicClient,
+    selection: Selection,
+    activeClause: SelectionClause | null,
+  ): PreAggregateInfo | typeof Skip | null {
     // if not enabled, do nothing
     if (!this.enabled || activeClause == null) return null;
 
@@ -264,7 +310,9 @@ export class PreAggregator {
       const filter = selection.remove(source).predicate(client);
       const _info = preaggregateInfo(
         client.query(filter) as SelectQuery,
-        active, preaggCols, schema
+        active,
+        preaggCols,
+        schema,
       );
       if (!_info) {
         entries.set(client, null);
@@ -297,20 +345,23 @@ export class PreAggregator {
 
 /**
  * Normalize a sketch approximation setting to per-aggregate flags.
+ *
  * @param state A boolean flag for all aggregates, or per-aggregate flags.
  */
 function sketchOptions(state: boolean | SketchOptions): Required<SketchOptions> {
-  return Object.freeze(typeof state === 'boolean'
-    ? { distinct: state, quantile: state }
-    : { distinct: !!state?.distinct, quantile: !!state?.quantile });
+  return Object.freeze(
+    typeof state === 'boolean'
+      ? { distinct: state, quantile: state }
+      : { distinct: !!state?.distinct, quantile: !!state?.quantile },
+  );
 }
 
 /**
- * Determines the active dimension columns to select over. Returns an object
- * with the clause source, column definitions, and a predicate generator
- * function for the active dimensions of a pre-aggregated materialized view.
- * If the active clause is not indexable or is missing metadata, this method
- * returns an object with a null source property.
+ * Determines the active dimension columns to select over. Returns an object with the clause source,
+ * column definitions, and a predicate generator function for the active dimensions of a
+ * pre-aggregated materialized view. If the active clause is not indexable or is missing metadata,
+ * this method returns an object with a null source property.
+ *
  * @param clause The active selection clause to analyze.
  */
 function activeColumns(clause: SelectionClause): ActiveColumnsResult {
@@ -324,29 +375,35 @@ function activeColumns(clause: SelectionClause): ActiveColumnsResult {
   let predicate: ActivePredicate | undefined;
 
   if (meta.type === 'point') {
-    fields.forEach((f, i) => { columns[`active${i}`] = f; });
+    fields.forEach((f, i) => {
+      columns[`active${i}`] = f;
+    });
     predicate = (clause?: SelectionClause) => {
       if (!clause?.predicate) return [];
       const map = new Map<ExprNode, ExprNode>(
-        clause.fields.map((f, i) => [f, asNode(`active${i}`)])
+        clause.fields.map((f, i) => [f, asNode(`active${i}`)]),
       );
       return rewrite(clause.predicate, map)!;
     };
   } else if (meta.type === 'interval' || meta.type === 'composite') {
-    const dims = meta.type === 'interval'
-      ? intervalDimensions(meta as IntervalMetadata)
-      : (meta as CompositeMetadata).dims;
-    const bindings = dims?.length === fields.length
-      ? dims.map((d, i) => bindDimension(d, `active${i}`))
-      : undefined;
-    if (bindings?.every(b => b != null)) {
-      fields.forEach((f, i) => { columns[`active${i}`] = bindings[i].column(f); });
+    const dims =
+      meta.type === 'interval'
+        ? intervalDimensions(meta as IntervalMetadata)
+        : (meta as CompositeMetadata).dims;
+    const bindings =
+      dims?.length === fields.length
+        ? dims.map((d, i) => bindDimension(d, `active${i}`))
+        : undefined;
+    if (bindings?.every((b) => b != null)) {
+      fields.forEach((f, i) => {
+        columns[`active${i}`] = bindings[i].column(f);
+      });
       predicate = (clause?: SelectionClause) => {
         if (!clause?.predicate) return [];
         // clauseInterval values are a single [lo, hi] extent, not a list
         const v = clause.value as unknown[];
         const values = meta.type === 'interval' && !Array.isArray(v[0]) ? [v] : v;
-        const preds = bindings.flatMap((b, i) => values[i] == null ? [] : b.predicate(values[i]));
+        const preds = bindings.flatMap((b, i) => (values[i] == null ? [] : b.predicate(values[i])));
         return preds.length === 1 ? preds[0] : and(preds);
       };
     }
@@ -366,28 +423,33 @@ interface DimensionBinding {
 
 /**
  * Expand interval clause metadata into per-field interval dimensions.
+ *
  * @param meta The interval clause metadata.
  */
-function intervalDimensions(
-  { scales, bin, pixelSize }: IntervalMetadata
-): IntervalDimension[] | undefined {
-  return scales?.map(scale => ({ type: 'interval', scale, bin, pixelSize }));
+function intervalDimensions({
+  scales,
+  bin,
+  pixelSize,
+}: IntervalMetadata): IntervalDimension[] | undefined {
+  return scales?.map((scale) => ({ type: 'interval', scale, bin, pixelSize }));
 }
 
 /**
- * Determine the active column and predicate generator for a single
- * selection dimension, or undefined if the dimension is not indexable.
+ * Determine the active column and predicate generator for a single selection dimension, or
+ * undefined if the dimension is not indexable.
+ *
  * @param dim The selection dimension metadata.
  * @param name The active column name.
  */
-function bindDimension(
-  dim: ClauseDimension,
-  name: string
-): DimensionBinding | undefined {
+function bindDimension(dim: ClauseDimension, name: string): DimensionBinding | undefined {
   if (dim.type === 'point') {
     return {
-      column: field => field,
-      predicate: value => isInDistinct(name, (value as unknown[]).map(v => literal(v)))
+      column: (field) => field,
+      predicate: (value) =>
+        isInDistinct(
+          name,
+          (value as unknown[]).map((v) => literal(v)),
+        ),
     };
   } else if (dim.type === 'interval' && dim.scale) {
     // apply pixel-level binning, bail if a scale type is unsupported
@@ -395,7 +457,7 @@ function bindDimension(
     if (bin) {
       return {
         column: bin,
-        predicate: value => isBetween(name, (value as ExprValue[]).map(bin))
+        predicate: (value) => isBetween(name, (value as ExprValue[]).map(bin)),
       };
     }
   }
@@ -405,17 +467,17 @@ const BIN: Record<string, (expr: ExprValue) => FunctionNode> = { ceil, round };
 
 /**
  * Returns a bin function generator to discretize a selection interval domain.
- * @param scale A scale that maps domain values to the output range
- *  (typically pixels).
- * @param pixelSize The interactive pixel size. This value indicates
- *  the bin step size and may be greater than an actual screen pixel.
+ *
+ * @param scale A scale that maps domain values to the output range (typically pixels).
+ * @param pixelSize The interactive pixel size. This value indicates the bin step size and may be
+ *   greater than an actual screen pixel.
  * @param bin The binning method to apply, one of `floor`, `ceil', or `round`.
  * @returns A bin function generator.
  */
 function binInterval(
   scale: ScaleOptions,
   pixelSize: number,
-  bin?: BinMethod
+  bin?: BinMethod,
 ): ((value: ExprValue) => ExprNode) | undefined {
   let transform;
   try {
@@ -426,35 +488,30 @@ function binInterval(
   const { type, domain, range, apply, sqlApply } = transform;
   if (!apply || (type !== 'identity' && !(domain && range))) return;
   const binFn = BIN[`${bin}`.toLowerCase()] || floor;
-  const dom = domain ? domain.map(x => Number(x)) : [0];
+  const dom = domain ? domain.map((x) => Number(x)) : [0];
   const lo = apply(Math.min(...dom));
   const hi = apply(Math.max(...dom));
-  const s = (type === 'identity'
-    ? 1
-    : Math.abs(range![1] - range![0]) / (hi - lo)) / pixelSize;
-  const scalar = s === 1
-    ? (x: ExprValue) => x
-    : (x: ExprValue) => mul(float64(s), x);
-  const diff = lo === 0
-    ? (x: ExprValue) => x
-    : (x: ExprValue) => sub(x, float64(lo));
-  return value => int32(binFn(scalar(diff(sqlApply(value)))));
+  const s = (type === 'identity' ? 1 : Math.abs(range![1] - range![0]) / (hi - lo)) / pixelSize;
+  const scalar = s === 1 ? (x: ExprValue) => x : (x: ExprValue) => mul(float64(s), x);
+  const diff = lo === 0 ? (x: ExprValue) => x : (x: ExprValue) => sub(x, float64(lo));
+  return (value) => int32(binFn(scalar(diff(sqlApply(value)))));
 }
 
 /**
  * Generate pre-aggregate query information.
+ *
  * @param query The original client query.
  * @param active Active (selected) columns.
  * @param preaggCols Pre-aggregation columns.
  * @param schema Database schema name.
- * @returns Pre-aggregation information, or null if the active columns
- *  can not be pushed down to the source table.
+ * @returns Pre-aggregation information, or null if the active columns can not be pushed down to the
+ *   source table.
  */
 function preaggregateInfo(
   query: SelectQuery,
   active: ActiveColumnsResult,
   preaggCols: PreAggColumnsResult,
-  schema: string
+  schema: string,
 ): PreAggregateInfo | null {
   query = deepClone(query);
   const { groupby, having, orderby, output, preagg, qualify, source } = preaggCols;
@@ -465,13 +522,12 @@ function preaggregateInfo(
   const pushed = subqueryPushdown(
     query,
     source,
-    Object.values(columns).flatMap(c => collectColumns(c).map(c => c.column))
+    Object.values(columns).flatMap((c) => collectColumns(c).map((c) => c.column)),
   );
   if (!pushed) return null;
 
   // build materialized view construction query
-  const create = Query
-    .from(query._from)
+  const create = Query.from(query._from)
     .with(query._with)
     .sample(query._sample)
     .where(query._where)
@@ -500,11 +556,12 @@ function preaggregateInfo(
 
 /**
  * Replace column index references with named column expressions.
+ *
  * @param exprs A list of expressions to check and potentially replace.
  * @param select Select clauses from the query.
  */
 function replaceIndices(exprs: ExprNode[], select: SelectClauseNode[]) {
-  return exprs.flatMap(expr => {
+  return exprs.flatMap((expr) => {
     if (expr.type === 'ORDER_BY') {
       const e = (expr as OrderByNode).expr;
       const ref = resolvePositional(e, select);
@@ -523,10 +580,9 @@ function replaceIndices(exprs: ExprNode[], select: SelectClauseNode[]) {
 }
 
 /**
- * Metadata and query generator for materialized views of pre-aggregated data.
- * This object provides the information needed to generate and query the
- * materialized views for a client-selection pair relative to a specific
- * active clause and selection state.
+ * Metadata and query generator for materialized views of pre-aggregated data. This object provides
+ * the information needed to generate and query the materialized views for a client-selection pair
+ * relative to a specific active clause and selection state.
  */
 export class PreAggregateInfo {
   /** The name of the materialized view. */
@@ -534,25 +590,26 @@ export class PreAggregateInfo {
   /** The SQL query used to generate the materialized view. */
   create: SelectQuery;
   /**
-   * A result promise returned for the materialized view creation query.
-   * Null values indicate that a creation query failed and there is no view.
+   * A result promise returned for the materialized view creation query. Null values indicate that a
+   * creation query failed and there is no view.
    */
   result: Promise<unknown> | null;
   /**
-   * Definitions and predicate function for the active columns,
-   * which are dynamically filtered by the active clause.
+   * Definitions and predicate function for the active columns, which are dynamically filtered by
+   * the active clause.
    */
   active: ActiveColumnsResult;
   /** Select query (sans where clause) for materialized views. */
   select: SelectQuery;
   /**
-   * Boolean flag indicating a client that should be skipped.
-   * This value is always false for a created materialized view.
+   * Boolean flag indicating a client that should be skipped. This value is always false for a
+   * created materialized view.
    */
   skip: boolean;
 
   /**
    * Create a new pre-aggregation information instance.
+   *
    * @param options Options object.
    */
   constructor({ table, create, active, select }: PreAggregateInfoOptions) {
@@ -566,6 +623,7 @@ export class PreAggregateInfo {
 
   /**
    * Generate a materialized view query for the given predicate.
+   *
    * @param clause The current selection clause.
    * @returns A materialized view query.
    */

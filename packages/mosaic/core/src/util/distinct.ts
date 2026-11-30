@@ -1,8 +1,11 @@
 export function distinct(a: unknown, b: unknown): boolean {
-  return a === b ? false
-    : a instanceof Date && b instanceof Date ? +a !== +b
-    : Array.isArray(a) && Array.isArray(b) ? distinctArray(a, b)
-    : true;
+  return a === b
+    ? false
+    : a instanceof Date && b instanceof Date
+      ? +a !== +b
+      : Array.isArray(a) && Array.isArray(b)
+        ? distinctArray(a, b)
+        : true;
 }
 
 export function distinctArray(a: unknown[], b: unknown[]): boolean {

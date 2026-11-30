@@ -1,8 +1,7 @@
 <script setup lang="ts">
-
 interface Props {
   modelValue?: string;
-  ariaLabel?: string; 
+  ariaLabel?: string;
 }
 
 const { modelValue = 'js', ariaLabel = 'Documentation language' } = defineProps<Props>();

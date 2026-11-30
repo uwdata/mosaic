@@ -11,6 +11,7 @@ export class CastNode extends ExprNode {
 
   /**
    * Instantiate a cast node.
+   *
    * @param expr The expression to type cast.
    * @param type The type to cast to.
    * @param isTry Flag indicating a TRY_CAST that returns NULL on failure.

@@ -2,20 +2,16 @@ import type { Cache } from '../types.js';
 
 /**
  * Create a new cache that ignores all values.
+ *
  * @returns A void cache implementation.
  */
 export function voidCache(): Cache {
-  return {
-    get: () => undefined,
-    set: (key, value) => value,
-    clear: () => {},
-    bytes: () => 0
-  };
+  return { get: () => undefined, set: (key, value) => value, clear: () => {}, bytes: () => 0 };
 }
 
 /**
- * Create a new cache that evicts least recently used entries once cached bytes
- * exceed a budget.
+ * Create a new cache that evicts least recently used entries once cached bytes exceed a budget.
+ *
  * @param options Cache options.
  * @param options.maxBytes Maximum number of bytes to retain.
  * @returns An LRU cache implementation.
@@ -59,6 +55,6 @@ export function lruCache({ maxBytes = 256 * 1024 * 1024 }: { maxBytes?: number }
     },
     bytes(): number {
       return total;
-    }
+    },
   };
 }

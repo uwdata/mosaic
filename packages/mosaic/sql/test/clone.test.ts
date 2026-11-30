@@ -1,4 +1,5 @@
 import { expect, describe, it } from 'vitest';
+
 import { add, deepClone, literal, neq, Query, SQLNode, sum, walk } from '../src/index.js';
 import { validateQuery } from './util/validate.js';
 

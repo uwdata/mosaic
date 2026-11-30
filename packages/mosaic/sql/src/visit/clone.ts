@@ -4,6 +4,7 @@ import { recurse } from './recurse.js';
 
 /**
  * Create a deep clone of the given SQL AST node and all children nodes.
+ *
  * @param node The node to deeply clone.
  * @returns The cloned node.
  */
@@ -19,9 +20,7 @@ export function deepClone<T>(node: T): T {
       // @ts-expect-error allow assignment
       const value = node[key];
       // @ts-expect-error allow assignment
-      clone[key] = Array.isArray(value)
-        ? value.map(v => deepClone(v))
-        : deepClone(value);
+      clone[key] = Array.isArray(value) ? value.map((v) => deepClone(v)) : deepClone(value);
     }
   }
 
@@ -30,6 +29,7 @@ export function deepClone<T>(node: T): T {
 
 /**
  * Create a shallow clone of the given SQL AST node.
+ *
  * @param node The node to clone.
  * @returns The cloned node.
  */

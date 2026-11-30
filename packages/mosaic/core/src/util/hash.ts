@@ -4,8 +4,8 @@ export function fnv_hash(v: string): number {
   for (let i = 0, n = v.length; i < n; ++i) {
     const c = v.charCodeAt(i);
     const d = c & 0xff00;
-    if (d) a = fnv_multiply(a ^ d >> 8);
-    a = fnv_multiply(a ^ c & 0xff);
+    if (d) a = fnv_multiply(a ^ (d >> 8));
+    a = fnv_multiply(a ^ (c & 0xff));
   }
   return fnv_mix(a) >>> 0; // ensure non-zero value
 }

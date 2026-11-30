@@ -1,9 +1,7 @@
 import { QueryType } from '../types.js';
 
 function asError(value: unknown) {
-  return value instanceof Error
-    ? value
-    : new Error(`${value}`);
+  return value instanceof Error ? value : new Error(`${value}`);
 }
 
 export class QueryError extends Error {
@@ -14,7 +12,7 @@ export class QueryError extends Error {
   }
 
   constructor(err: unknown, query: QueryType) {
-    const cause = asError(err)
+    const cause = asError(err);
     const sql = `${query}`;
     const msg = `${cause.message}\n\nSQL Query: ${sql}`;
     super(msg, { cause });

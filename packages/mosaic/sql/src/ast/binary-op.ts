@@ -11,6 +11,7 @@ export class BinaryOpNode extends ExprNode {
 
   /**
    * Instantiate a binary operator node.
+   *
    * @param op The operator type.
    * @param left The left input expression.
    * @param right The right input expression.

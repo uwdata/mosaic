@@ -9,6 +9,7 @@ export class SubscriptNode extends ExprNode {
 
   /**
    * Instantiate a subscript node.
+   *
    * @param expr The expression to index into.
    * @param index The index or key.
    */
@@ -31,6 +32,7 @@ export class SliceNode extends ExprNode {
 
   /**
    * Instantiate a slice node.
+   *
    * @param expr The expression to slice.
    * @param start The inclusive start index.
    * @param end The inclusive end index.

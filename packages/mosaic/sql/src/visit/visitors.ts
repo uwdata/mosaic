@@ -1,12 +1,25 @@
 import { type AggregateNode, aggregateNames } from '../ast/aggregate.js';
-import type { ColumnsNode } from '../ast/columns.js';
 import { type ColumnRefNode, ColumnNameRefNode } from '../ast/column-ref.js';
-import type { LiteralNode } from '../ast/literal.js';
+import type { ColumnsNode } from '../ast/columns.js';
 import type { ListNode } from '../ast/list.js';
+import type { LiteralNode } from '../ast/literal.js';
 import type { SQLNode } from '../ast/node.js';
 import type { ParamNode } from '../ast/param.js';
 import { StarNode } from '../ast/star.js';
-import { AGGREGATE, COLUMN_PARAM, COLUMN_REF, COLUMNS, FRAGMENT, LIST, LITERAL, PARAM, POSITIONAL_REF, SCALAR_SUBQUERY, VERBATIM, WINDOW } from '../constants.js';
+import {
+  AGGREGATE,
+  COLUMN_PARAM,
+  COLUMN_REF,
+  COLUMNS,
+  FRAGMENT,
+  LIST,
+  LITERAL,
+  PARAM,
+  POSITIONAL_REF,
+  SCALAR_SUBQUERY,
+  VERBATIM,
+  WINDOW,
+} from '../constants.js';
 import type { ParamLike } from '../types.js';
 import { walk } from './walk.js';
 
@@ -22,19 +35,16 @@ const funcRegExp = /(\\'|\\"|"(?:\\"|[^"])*"|'(?:\\'|[^'])*'|\w+\()/g;
 const windowRegExp = /\)\s*over(\s*\(|\s+[\w"])/;
 
 function hasVerbatimAggregate(s: string) {
-  return s
-    .split(funcRegExp)
-    .some(tok => tok.endsWith('(') && aggrRegExp.test(tok.slice(0, -1)));
+  return s.split(funcRegExp).some((tok) => tok.endsWith('(') && aggrRegExp.test(tok.slice(0, -1)));
 }
 
 /**
- * Indicate if the input AST contains an aggregate expression.
- * The string content of verbatim nodes is analyzed to try to identify
- * unparsed aggregate functions calls within SQL strings.
+ * Indicate if the input AST contains an aggregate expression. The string content of verbatim nodes
+ * is analyzed to try to identify unparsed aggregate functions calls within SQL strings.
+ *
  * @param root The root of the AST to search.
- * @returns Return 0 if no aggregate functions are found.
- *  Sets bit 1 if an AggregateFunction instance is found.
- *  Sets bit 2 if an aggregate embedded in verbatim text is found.
+ * @returns Return 0 if no aggregate functions are found. Sets bit 1 if an AggregateFunction
+ *   instance is found. Sets bit 2 if an aggregate embedded in verbatim text is found.
  */
 export function isAggregateExpression(root: SQLNode) {
   let agg = 0;
@@ -69,6 +79,7 @@ export function isAggregateExpression(root: SQLNode) {
 
 /**
  * Collect all aggregate function nodes.
+ *
  * @param root The root of the AST to search.
  */
 export function collectAggregates(root: SQLNode) {
@@ -84,14 +95,13 @@ export function collectAggregates(root: SQLNode) {
 }
 
 /**
- * Collect all unique column references.
- * Multiple references to the same column are de-duplicated, even if
- * they are not object-equal node instances.
- * COLUMNS expressions with a list of names contribute those columns;
- * regular expression and lambda selectors contribute a '*' column reference.
- * Positional references (#n) also contribute a '*' column reference.
- * Star expressions contribute themselves and any columns referenced by
- * REPLACE expressions, but not EXCLUDE or RENAME columns.
+ * Collect all unique column references. Multiple references to the same column are de-duplicated,
+ * even if they are not object-equal node instances. COLUMNS expressions with a list of names
+ * contribute those columns; regular expression and lambda selectors contribute a '_' column
+ * reference. Positional references (#n) also contribute a '_' column reference. Star expressions
+ * contribute themselves and any columns referenced by REPLACE expressions, but not EXCLUDE or
+ * RENAME columns.
+ *
  * @param root The root of the AST to search.
  */
 export function collectColumns(root: SQLNode) {
@@ -99,11 +109,11 @@ export function collectColumns(root: SQLNode) {
   const visit = (node: SQLNode): number | void => {
     if (node instanceof StarNode) {
       cols[`${node}`] = node;
-      node.replace.forEach(c => walk(c, visit));
+      node.replace.forEach((c) => walk(c, visit));
       return 1;
     } else if (node.type === COLUMN_REF || node.type === COLUMN_PARAM) {
-       // key on string-coerced node
-      cols[`${node}`] = (node as ColumnRefNode);
+      // key on string-coerced node
+      cols[`${node}`] = node as ColumnRefNode;
     } else if (node.type === COLUMNS) {
       for (const ref of selectedColumns(node as ColumnsNode)) {
         cols[`${ref}`] = ref;
@@ -118,20 +128,24 @@ export function collectColumns(root: SQLNode) {
 
 function selectedColumns({ selector }: ColumnsNode): ColumnRefNode[] {
   if (selector.type === COLUMN_REF) return [];
-  const names = selector.type === LIST
-    ? (selector as ListNode).values.map(v => v.type === LITERAL ? (v as LiteralNode).value : null)
-    : [];
-  return names.length && names.every(name => typeof name === 'string')
-    ? names.map(name => new ColumnNameRefNode(name as string))
+  const names =
+    selector.type === LIST
+      ? (selector as ListNode).values.map((v) =>
+          v.type === LITERAL ? (v as LiteralNode).value : null,
+        )
+      : [];
+  return names.length && names.every((name) => typeof name === 'string')
+    ? names.map((name) => new ColumnNameRefNode(name as string))
     : [new ColumnNameRefNode('*')];
 }
 
 /**
  * Collect all unique dynamic parameter instances.
+ *
  * @param root The root of the AST to search.
  */
 export function collectParams(root: SQLNode) {
-  const params = new Set<ParamLike>;
+  const params = new Set<ParamLike>();
   walk(root, (node) => {
     if (node.type === PARAM) {
       params.add((node as ParamNode).param);

@@ -1,6 +1,7 @@
-import { describe, it, expect } from 'vitest';
 import type { Table } from '@uwdata/flechette';
 import { Query, count } from '@uwdata/mosaic-sql';
+import { describe, it, expect } from 'vitest';
+
 import { NodeConnector } from '../src/connectors/NodeConnector.js';
 import { Coordinator, MosaicClient, Selection, clauseInterval } from '../src/index.js';
 
@@ -9,17 +10,14 @@ describe('MosaicClient', () => {
     // instantiate coordinator to use node.js DuckDB
     // disable logging and preaggregation
     const connector = await NodeConnector.make();
-    const coord = new Coordinator(connector, {
-      logger: null,
-      preagg: { enabled: false }
-    });
+    const coord = new Coordinator(connector, { logger: null, preagg: { enabled: false } });
 
     // load test data
     await coord.exec(
       `CREATE TABLE testData AS (
         SELECT 12 AS HourOfDay, 1 AS DayOfWeek UNION ALL
         SELECT 10 AS HourOfDay, 3 AS DayOfWeek
-      )`
+      )`,
     );
 
     // pending query results
@@ -51,9 +49,7 @@ describe('MosaicClient', () => {
       }
       queryResult(data: Table<{ key: number; value: number }>) {
         // fulfill pending promise with sorted data
-        this.pendingResult.resolve(
-          data.toArray().sort((a, b) => a.key - b.key)
-        );
+        this.pendingResult.resolve(data.toArray().sort((a, b) => a.key - b.key));
         return this;
       }
     }
@@ -70,8 +66,14 @@ describe('MosaicClient', () => {
 
     // initial results with empty selection
     expect(await Promise.all(pending)).toEqual([
-      [ {key: 10, value: 1}, {key: 12, value: 1} ],
-      [ {key: 1, value: 1}, {key: 3, value: 1} ]
+      [
+        { key: 10, value: 1 },
+        { key: 12, value: 1 },
+      ],
+      [
+        { key: 1, value: 1 },
+        { key: 3, value: 1 },
+      ],
     ]);
     pending = [];
 
@@ -84,18 +86,17 @@ describe('MosaicClient', () => {
     // update first selection with client1 as source
     // crossfilter should skip client1, indicated by undefined result
     // client2 should be filtered by HourOfDay
-    selection.update(
-      clauseInterval('HourOfDay', [0, 24], { source: client1 })
-    );
+    selection.update(clauseInterval('HourOfDay', [0, 24], { source: client1 }));
     expect(selection.active?.source).toBe(client1);
     expect(selection.predicate(client1)).toBeUndefined();
-    expect(selection.predicate(client2)+'').toBe(
-      '("HourOfDay" BETWEEN 0 AND 24)'
-    );
+    expect(selection.predicate(client2) + '').toBe('("HourOfDay" BETWEEN 0 AND 24)');
 
     // only client 2 should get a data update
     expect(await Promise.all(pending)).toEqual([
-      [ {key: 1, value: 1}, {key: 3, value: 1} ]
+      [
+        { key: 1, value: 1 },
+        { key: 3, value: 1 },
+      ],
     ]);
     pending = [];
 
@@ -106,18 +107,17 @@ describe('MosaicClient', () => {
     // update second selection with client2 as source
     // client1 should be filtered by DayOfWeek
     // crossfilter should skip client2, indicated by undefined result
-    selection.update(
-      clauseInterval('DayOfWeek', [0, 7], { source: client2 })
-    );
+    selection.update(clauseInterval('DayOfWeek', [0, 7], { source: client2 }));
     expect(selection.active?.source).toBe(client2);
-    expect(selection.predicate(client1)+'').toBe(
-      '("DayOfWeek" BETWEEN 0 AND 7)'
-    );
+    expect(selection.predicate(client1) + '').toBe('("DayOfWeek" BETWEEN 0 AND 7)');
     expect(selection.predicate(client2)).toBeUndefined();
 
     // only client 1 should get a data update
     expect(await Promise.all(pending)).toEqual([
-      [ {key: 10, value: 1}, {key: 12, value: 1} ]
+      [
+        { key: 10, value: 1 },
+        { key: 12, value: 1 },
+      ],
     ]);
     pending = [];
   });
@@ -127,7 +127,7 @@ describe('MosaicClient', () => {
     // disable logging and preaggregation
     const coord = new Coordinator(await NodeConnector.make(), {
       logger: null,
-      preagg: { enabled: false }
+      preagg: { enabled: false },
     });
 
     let prepared = false;
@@ -135,10 +135,21 @@ describe('MosaicClient', () => {
     let result = null;
 
     class TestClient extends MosaicClient {
-      constructor() { super(undefined); this.enabled = false; }
-      async prepare() { prepared = true; }
-      query() { queried = true; return Query.select({ foo: 1 }); }
-      queryResult(data: unknown) { result = data; return this; }
+      constructor() {
+        super(undefined);
+        this.enabled = false;
+      }
+      async prepare() {
+        prepared = true;
+      }
+      query() {
+        queried = true;
+        return Query.select({ foo: 1 });
+      }
+      queryResult(data: unknown) {
+        result = data;
+        return this;
+      }
     }
 
     // client is disabled, lifecycle methods should defer

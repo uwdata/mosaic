@@ -1,16 +1,19 @@
 import { coordinator, isSelection } from '@uwdata/mosaic-core';
-import { parseSpec, astToDOM, Spec } from '@uwdata/mosaic-spec';
 import type * as mc from '@uwdata/mosaic-core';
+import { parseSpec, astToDOM, Spec } from '@uwdata/mosaic-spec';
 import type * as aw from 'anywidget/types';
+
 import './style.css';
 import { v4 as uuidv4 } from 'uuid';
 
-type Params = Record<string, { value: unknown, predicate?: string }>;
+type Params = Record<string, { value: unknown; predicate?: string }>;
 
-/** Model object.
+/**
+ * Model object.
  *
  * @property spec The current Mosaic specification.
- * @property preagg_schema The database schema in which to store pre-aggregated materialized views (default 'mosaic').
+ * @property preagg_schema The database schema in which to store pre-aggregated materialized views
+ *   (default 'mosaic').
  * @property params The current params.
  */
 interface Model {
@@ -48,15 +51,9 @@ export default {
     function send({ query, resolve, reject }: Omit<OpenQuery, 'startTime'>): void {
       const uuid = uuidv4();
 
-      openQueries.set(uuid, {
-        query,
-        startTime: performance.now(),
-        resolve,
-        reject,
-      });
+      openQueries.set(uuid, { query, startTime: performance.now(), resolve, reject });
       model.send({ ...query, uuid });
     }
-
 
     const connector: mc.Connector = {
       query(query: OpenQuery['query']): Promise<any> {
@@ -69,13 +66,13 @@ export default {
     }
 
     /**
-     * Serialize a selection's resolved predicate — a single expression or an
-     * implicitly conjunctive array — to a SQL string.
+     * Serialize a selection's resolved predicate — a single expression or an implicitly conjunctive
+     * array — to a SQL string.
      */
     function predicateSQL(selection: mc.Selection): string {
       const predicate = selection.predicate(undefined) ?? [];
       const parts = (Array.isArray(predicate) ? predicate : [predicate]).map(String);
-      return parts.length > 1 ? parts.map(s => `(${s})`).join(' AND ') : (parts[0] ?? '');
+      return parts.length > 1 ? parts.map((s) => `(${s})`).join(' AND ') : (parts[0] ?? '');
     }
 
     let appliedSpecJSON = '';
@@ -101,11 +98,8 @@ export default {
         param.addEventListener('value', (value) => {
           params = Object.freeze({
             ...params,
-            [name]: {
-              value,
-              ...(isSelection(param) ? { predicate: predicateSQL(param) } : {})
-            }
-          })
+            [name]: { value, ...(isSelection(param) ? { predicate: predicateSQL(param) } : {}) },
+          });
           model.set('params', params);
           model.save_changes();
         });

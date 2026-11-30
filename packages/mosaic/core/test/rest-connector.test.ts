@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { QueryManager } from '../src/QueryManager.js';
+
 import { RestConnector } from '../src/connectors/rest.js';
+import { QueryManager } from '../src/QueryManager.js';
 
 type FetchMock = ReturnType<typeof mockFetch>;
 
@@ -33,7 +34,7 @@ describe('RestConnector', () => {
       method: 'POST',
       mode: 'cors',
       credentials: 'omit',
-      body: JSON.stringify(request)
+      body: JSON.stringify(request),
     });
     expect(sentHeaders(fetchMock).get('Content-Type')).toBe('application/json');
   });
@@ -79,15 +80,19 @@ describe('RestConnector', () => {
 
   it('rejects with the HTTP status and response text', async () => {
     const fetchMock = mockFetch(() => new Response('bad sql', { status: 400 }));
-    await expect(new RestConnector({ fetch: fetchMock }).query(request))
-      .rejects.toThrow('Query failed with HTTP status 400: bad sql');
+    await expect(new RestConnector({ fetch: fetchMock }).query(request)).rejects.toThrow(
+      'Query failed with HTTP status 400: bad sql',
+    );
   });
 
   it('sends arrow queries as URL parameters with GET', async () => {
     const fetchMock = mockFetch();
     const headers = { 'X-Api-Key': 'secret', 'Content-Type': 'application/json' };
     const connector = new RestConnector({
-      uri: 'http://example.com/', fetch: fetchMock, headers, method: 'GET'
+      uri: 'http://example.com/',
+      fetch: fetchMock,
+      headers,
+      method: 'GET',
     });
 
     await connector.query({ type: 'arrow', sql: 'SELECT 1 + 1' });
@@ -103,7 +108,11 @@ describe('RestConnector', () => {
   it('posts exec queries when using GET', async () => {
     const fetchMock = mockFetch();
     const exec = { type: 'exec', sql: 'CREATE TABLE t (x INT)' } as const;
-    const connector = new RestConnector({ uri: 'http://example.com/', fetch: fetchMock, method: 'GET' });
+    const connector = new RestConnector({
+      uri: 'http://example.com/',
+      fetch: fetchMock,
+      method: 'GET',
+    });
 
     await connector.query(exec);
 
@@ -117,14 +126,17 @@ describe('RestConnector', () => {
     const fetchMock = mockFetch();
     const query = { type: 'arrow', sql: 'SELECT 1', projectId: 123 } as const;
     await new RestConnector({ fetch: fetchMock, method: 'GET' }).query(query);
-    expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: 'POST', body: JSON.stringify(query) });
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({
+      method: 'POST',
+      body: JSON.stringify(query),
+    });
   });
 
   it.each([
     ['/mosaic/', '/mosaic/?type=arrow&sql=SELECT+1'],
     ['http://example.com/?tenant=a', 'http://example.com/?tenant=a&type=arrow&sql=SELECT+1'],
     ['http://example.com/#view?x', 'http://example.com/?type=arrow&sql=SELECT+1#view?x'],
-    ['http://example.com/?sql=SELECT+999&type=exec', 'http://example.com/?sql=SELECT+1&type=arrow']
+    ['http://example.com/?sql=SELECT+999&type=exec', 'http://example.com/?sql=SELECT+1&type=arrow'],
   ])('adds GET parameters to %s', async (uri, expected) => {
     const fetchMock = mockFetch();
     await new RestConnector({ uri, fetch: fetchMock, method: 'GET' }).query(request);
@@ -150,8 +162,9 @@ describe('RestConnector', () => {
     const headers = () => new Promise<HeadersInit>(() => {});
     const controller = new AbortController();
     const reason = new Error('stop');
-    const result = new RestConnector({ fetch: fetchMock, headers })
-      .query(request, { signal: controller.signal });
+    const result = new RestConnector({ fetch: fetchMock, headers }).query(request, {
+      signal: controller.signal,
+    });
 
     controller.abort(reason);
 
@@ -194,8 +207,9 @@ describe('RestConnector retries', () => {
 
   it('does not retry by default', async () => {
     const fetchMock = fetchSteps(new TypeError('Failed to fetch'));
-    await expect(new RestConnector({ fetch: fetchMock }).query(request))
-      .rejects.toThrow('Failed to fetch');
+    await expect(new RestConnector({ fetch: fetchMock }).query(request)).rejects.toThrow(
+      'Failed to fetch',
+    );
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
@@ -203,7 +217,14 @@ describe('RestConnector retries', () => {
     const fetchMock = fetchSteps(new TypeError('a'), new TypeError('b'), new TypeError('c'));
     const result = new RestConnector({ fetch: fetchMock, retries: 3 }).query(request);
 
-    for (const [ms, calls] of [[124, 1], [1, 2], [249, 2], [1, 3], [499, 3], [1, 4]]) {
+    for (const [ms, calls] of [
+      [124, 1],
+      [1, 2],
+      [249, 2],
+      [1, 3],
+      [499, 3],
+      [1, 4],
+    ]) {
       await vi.advanceTimersByTimeAsync(ms);
       expect(fetchMock).toHaveBeenCalledTimes(calls);
     }
@@ -212,7 +233,9 @@ describe('RestConnector retries', () => {
 
   it('fails once the retries are used up', async () => {
     const fetchMock = fetchSteps(new TypeError('a'), new TypeError('b'));
-    const error = new RestConnector({ fetch: fetchMock, retries: 1 }).query(request).catch(err => err);
+    const error = new RestConnector({ fetch: fetchMock, retries: 1 })
+      .query(request)
+      .catch((err) => err);
 
     await vi.advanceTimersByTimeAsync(125);
 
@@ -220,7 +243,7 @@ describe('RestConnector retries', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it.each([502, 503])('retries HTTP %i', async status => {
+  it.each([502, 503])('retries HTTP %i', async (status) => {
     const fetchMock = fetchSteps(status);
     const result = new RestConnector({ fetch: fetchMock, retries: 1 }).query(request);
 
@@ -230,10 +253,11 @@ describe('RestConnector retries', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it.each([400, 429, 500, 504])('does not retry HTTP %i', async status => {
+  it.each([400, 429, 500, 504])('does not retry HTTP %i', async (status) => {
     const fetchMock = fetchSteps(status);
-    await expect(new RestConnector({ fetch: fetchMock, retries: 2 }).query(request))
-      .rejects.toThrow(`HTTP status ${status}`);
+    await expect(
+      new RestConnector({ fetch: fetchMock, retries: 2 }).query(request),
+    ).rejects.toThrow(`HTTP status ${status}`);
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
@@ -241,7 +265,7 @@ describe('RestConnector retries', () => {
     const lost = {
       ok: true,
       status: 200,
-      arrayBuffer: () => Promise.reject(new TypeError('terminated'))
+      arrayBuffer: () => Promise.reject(new TypeError('terminated')),
     } as unknown as Response;
     const fetchMock = fetchSteps(lost);
     const result = new RestConnector({ fetch: fetchMock, retries: 1 }).query(request);
@@ -255,14 +279,15 @@ describe('RestConnector retries', () => {
   it('does not retry exec queries', async () => {
     const fetchMock = fetchSteps(503);
     const connector = new RestConnector({ fetch: fetchMock, retries: 2 });
-    await expect(connector.query({ type: 'exec', sql: 'CREATE TABLE t (x INT)' }))
-      .rejects.toThrow('HTTP status 503');
+    await expect(connector.query({ type: 'exec', sql: 'CREATE TABLE t (x INT)' })).rejects.toThrow(
+      'HTTP status 503',
+    );
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
   it.each([
     ['seconds', '2', 2000],
-    ['a date', new Date(3000).toUTCString(), 3000]
+    ['a date', new Date(3000).toUTCString(), 3000],
   ])('waits at least as long as a Retry-After in %s', async (_, value, wait) => {
     const fetchMock = fetchSteps(retryAfter(value));
     const result = new RestConnector({ fetch: fetchMock, retries: 1 }).query(request);
@@ -276,20 +301,22 @@ describe('RestConnector retries', () => {
 
   it('fails when Retry-After asks for more than five seconds', async () => {
     const fetchMock = fetchSteps(retryAfter('120'));
-    await expect(new RestConnector({ fetch: fetchMock, retries: 2 }).query(request))
-      .rejects.toThrow('Query failed with HTTP status 503: busy');
+    await expect(
+      new RestConnector({ fetch: fetchMock, retries: 2 }).query(request),
+    ).rejects.toThrow('Query failed with HTTP status 503: busy');
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
   it.each<[string, Error | number]>([
     ['a network error', new TypeError('Failed to fetch')],
-    ['HTTP 503', 503]
+    ['HTTP 503', 503],
   ])('stops waiting to retry %s when aborted', async (_, failure) => {
     const fetchMock = fetchSteps(failure);
     const controller = new AbortController();
     const reason = new Error('stop');
-    const result = new RestConnector({ fetch: fetchMock, retries: 2 })
-      .query(request, { signal: controller.signal });
+    const result = new RestConnector({ fetch: fetchMock, retries: 2 }).query(request, {
+      signal: controller.signal,
+    });
     const rejected = expect(result).rejects.toBe(reason);
 
     await vi.advanceTimersByTimeAsync(50);
@@ -315,13 +342,16 @@ describe('RestConnector retries', () => {
 
   it('does not extend the coordinator timeout when retrying', async () => {
     vi.mocked(Math.random).mockReturnValue(1);
-    const fetchMock = fetchSteps(...Array.from({ length: 6 }, () => new TypeError('Failed to fetch')));
+    const fetchMock = fetchSteps(
+      ...Array.from({ length: 6 }, () => new TypeError('Failed to fetch')),
+    );
     const manager = new QueryManager();
     manager.connector(new RestConnector({ fetch: fetchMock, retries: 5 }));
     manager.timeout(300);
     const settled = vi.fn();
-    const error = manager.request({ type: 'arrow', query: 'SELECT 1' })
-      .then(settled, err => (settled(), err));
+    const error = manager
+      .request({ type: 'arrow', query: 'SELECT 1' })
+      .then(settled, (err) => (settled(), err));
 
     await vi.advanceTimersByTimeAsync(299);
     expect(settled).not.toHaveBeenCalled();

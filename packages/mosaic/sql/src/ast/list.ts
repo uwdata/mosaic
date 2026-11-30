@@ -7,6 +7,7 @@ export class ListNode extends ExprNode {
 
   /**
    * Instantiate a list node.
+   *
    * @param values
    */
   constructor(values: ExprNode[]) {

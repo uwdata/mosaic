@@ -1,14 +1,15 @@
 import { DuckDB } from '@uwdata/mosaic-duckdb';
+
 import type {
   ArrowQueryRequest,
   Connector,
   ConnectorQueryRequest,
-  ExecQueryRequest
+  ExecQueryRequest,
 } from './Connector.js';
 
 /**
- * A Mosaic Connector backed by an in-process Node.js DuckDB instance.
- * Requires the optional peer dependency `@uwdata/mosaic-duckdb`.
+ * A Mosaic Connector backed by an in-process Node.js DuckDB instance. Requires the optional peer
+ * dependency `@uwdata/mosaic-duckdb`.
  */
 export class NodeConnector implements Connector {
   protected _db: DuckDB;
@@ -26,8 +27,9 @@ export class NodeConnector implements Connector {
 
   /**
    * Query an in-process DuckDB instance.
+   *
    * @param query Query object with type and SQL
-   * @returns the query result
+   * @returns The query result
    */
   async query(query: ArrowQueryRequest): Promise<Uint8Array[]>;
   async query(query: ExecQueryRequest): Promise<void>;

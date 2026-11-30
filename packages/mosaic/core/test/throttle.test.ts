@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
+
 import { throttle } from '../src/util/throttle.js';
 
 async function wait() {
-  return new Promise<void>(resolve => setTimeout(resolve));
+  return new Promise<void>((resolve) => setTimeout(resolve));
 }
 
 describe('throttle', () => {

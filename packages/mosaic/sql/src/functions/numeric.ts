@@ -3,6 +3,7 @@ import { fn } from '../util/function.js';
 
 /**
  * Return true if the floating point value is not a number, false otherwise.
+ *
  * @param expr The input number.
  */
 export function isNaN(expr: ExprValue) {
@@ -11,6 +12,7 @@ export function isNaN(expr: ExprValue) {
 
 /**
  * Return true if the floating point value is finite, false otherwise.
+ *
  * @param expr The input number.
  */
 export function isFinite(expr: ExprValue) {
@@ -19,6 +21,7 @@ export function isFinite(expr: ExprValue) {
 
 /**
  * Return true if the floating point value is infinite, false otherwise.
+ *
  * @param expr The input number.
  */
 export function isInfinite(expr: ExprValue) {
@@ -27,6 +30,7 @@ export function isInfinite(expr: ExprValue) {
 
 /**
  * Selects the largest value.
+ *
  * @param expr The input expressions.
  */
 export function greatest(...expr: ExprValue[]) {
@@ -35,6 +39,7 @@ export function greatest(...expr: ExprValue[]) {
 
 /**
  * Selects the smallest value.
+ *
  * @param expr The input expressions.
  */
 export function least(...expr: ExprValue[]) {
@@ -43,6 +48,7 @@ export function least(...expr: ExprValue[]) {
 
 /**
  * Compute the exponentional function `e ** expr`.
+ *
  * @param expr The input number.
  */
 export function exp(expr: ExprValue) {
@@ -51,6 +57,7 @@ export function exp(expr: ExprValue) {
 
 /**
  * Compute a base 10 logarithm.
+ *
  * @param expr The input number.
  */
 export function log(expr: ExprValue) {
@@ -59,6 +66,7 @@ export function log(expr: ExprValue) {
 
 /**
  * Compute a natural logarithm.
+ *
  * @param expr The input number.
  */
 export function ln(expr: ExprValue) {
@@ -67,6 +75,7 @@ export function ln(expr: ExprValue) {
 
 /**
  * Compute the sign of a number.
+ *
  * @param expr The input number.
  */
 export function sign(expr: ExprValue) {
@@ -75,6 +84,7 @@ export function sign(expr: ExprValue) {
 
 /**
  * Compute the absolute value of a number.
+ *
  * @param expr The input number.
  */
 export function abs(expr: ExprValue) {
@@ -83,6 +93,7 @@ export function abs(expr: ExprValue) {
 
 /**
  * Compute the square root of a number.
+ *
  * @param expr The input number.
  */
 export function sqrt(expr: ExprValue) {
@@ -91,6 +102,7 @@ export function sqrt(expr: ExprValue) {
 
 /**
  * Rounds the number up.
+ *
  * @param expr The input number.
  */
 export function ceil(expr: ExprValue) {
@@ -99,6 +111,7 @@ export function ceil(expr: ExprValue) {
 
 /**
  * Rounds the number down.
+ *
  * @param expr The input number.
  */
 export function floor(expr: ExprValue) {
@@ -107,10 +120,10 @@ export function floor(expr: ExprValue) {
 
 /**
  * Round to the given decimal places.
+ *
  * @param expr The input number.
- * @param places The decimal places.
- *  Negative values are allowed, to round to tens, hundreds, etc.
- *  If unspecified, defaults to zero.
+ * @param places The decimal places. Negative values are allowed, to round to tens, hundreds, etc.
+ *   If unspecified, defaults to zero.
  */
 export function round(expr: ExprValue, places?: ExprValue) {
   return fn('round', expr, places);
@@ -118,6 +131,7 @@ export function round(expr: ExprValue, places?: ExprValue) {
 
 /**
  * Truncates the number.
+ *
  * @param expr The input number.
  */
 export function trunc(expr: ExprValue) {

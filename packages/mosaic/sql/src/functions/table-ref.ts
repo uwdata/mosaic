@@ -4,8 +4,8 @@ import { exprList } from '../util/function.js';
 
 /**
  * Returns a named table or view reference.
- * @param ids Table and namespace identifiers.
- *  For example 'name' or ['schema', 'name'].
+ *
+ * @param ids Table and namespace identifiers. For example 'name' or ['schema', 'name'].
  * @returns A table reference or undefined if the input list is empty.
  */
 export function tableRef(...ids: MaybeArray<string>[]) {

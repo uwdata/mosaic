@@ -1,4 +1,5 @@
 import { expect, describe, it } from 'vitest';
+
 import { all, asc, count, desc, Query } from '../src/index.js';
 
 describe('all', () => {
@@ -12,11 +13,14 @@ describe('all', () => {
   });
 
   it('supports ORDER BY ALL', () => {
-    expect(`${Query.from('t').select('a', 'b').orderby(all())}`)
-      .toBe('SELECT "a", "b" FROM "t" ORDER BY ALL');
-    expect(`${Query.from('t').select('a', 'b').orderby(asc(all()))}`)
-      .toBe('SELECT "a", "b" FROM "t" ORDER BY ALL ASC');
-    expect(`${Query.from('t').select('a', 'b').orderby(desc(all(), true))}`)
-      .toBe('SELECT "a", "b" FROM "t" ORDER BY ALL DESC NULLS FIRST');
+    expect(`${Query.from('t').select('a', 'b').orderby(all())}`).toBe(
+      'SELECT "a", "b" FROM "t" ORDER BY ALL',
+    );
+    expect(`${Query.from('t').select('a', 'b').orderby(asc(all()))}`).toBe(
+      'SELECT "a", "b" FROM "t" ORDER BY ALL ASC',
+    );
+    expect(`${Query.from('t').select('a', 'b').orderby(desc(all(), true))}`).toBe(
+      'SELECT "a", "b" FROM "t" ORDER BY ALL DESC NULLS FIRST',
+    );
   });
 });

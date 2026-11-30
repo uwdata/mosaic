@@ -2,6 +2,7 @@ import { IntervalNode } from '../ast/interval.js';
 
 /**
  * Create a new interval.
+ *
  * @param unit The interval unit, such as day or year.
  * @param steps The number of interval unit steps.
  */
@@ -11,6 +12,7 @@ export function interval(unit: string, steps: number) {
 
 /**
  * Create a new years interval.
+ *
  * @param steps The number of years.
  */
 export function years(steps: number) {
@@ -19,6 +21,7 @@ export function years(steps: number) {
 
 /**
  * Create a new months interval.
+ *
  * @param steps The number of months.
  */
 export function months(steps: number) {
@@ -27,6 +30,7 @@ export function months(steps: number) {
 
 /**
  * Create a new days interval.
+ *
  * @param steps The number of days.
  */
 export function days(steps: number) {
@@ -35,6 +39,7 @@ export function days(steps: number) {
 
 /**
  * Create a new hours interval.
+ *
  * @param steps The number of hours.
  */
 export function hours(steps: number) {
@@ -43,6 +48,7 @@ export function hours(steps: number) {
 
 /**
  * Create a new minutes interval.
+ *
  * @param steps The number of minutes.
  */
 export function minutes(steps: number) {
@@ -51,6 +57,7 @@ export function minutes(steps: number) {
 
 /**
  * Create a new seconds interval.
+ *
  * @param steps The number of seconds.
  */
 export function seconds(steps: number) {
@@ -59,6 +66,7 @@ export function seconds(steps: number) {
 
 /**
  * Create a new milliseconds interval.
+ *
  * @param steps The number of milliseconds.
  */
 export function milliseconds(steps: number) {
@@ -67,6 +75,7 @@ export function milliseconds(steps: number) {
 
 /**
  * Create a new microseconds interval.
+ *
  * @param steps The number of microseconds.
  */
 export function microseconds(steps: number) {

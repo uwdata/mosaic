@@ -1,12 +1,13 @@
 import { Table, tableFromArrays, tableToIPC } from '@uwdata/flechette';
-import { describe, it, expect } from 'vitest';
 import { Query, TableRefNode, count, createTable, sum } from '@uwdata/mosaic-sql';
+import { describe, it, expect } from 'vitest';
+
 import { QueryManager } from '../src/QueryManager.js';
 import { QueryRequest } from '../src/types.js';
 import { heldConnector } from './util/held-connector.js';
 
 async function wait() {
-  return new Promise<void>(resolve => setTimeout(resolve, 0));
+  return new Promise<void>((resolve) => setTimeout(resolve, 0));
 }
 
 function managerWithMockConnector(maxConcurrentRequests?: number) {
@@ -19,11 +20,7 @@ function managerWithMockConnector(maxConcurrentRequests?: number) {
 const preaggTable = new TableRefNode(['mosaic', 'preagg_1']);
 
 describe('QueryManager', () => {
-  const cachedRequest: QueryRequest = {
-    type: 'arrow',
-    query: 'SELECT * FROM test',
-    cache: true
-  };
+  const cachedRequest: QueryRequest = { type: 'arrow', query: 'SELECT * FROM test', cache: true };
 
   it('should run a simple query', async () => {
     const queryManager = new QueryManager();
@@ -34,25 +31,25 @@ describe('QueryManager', () => {
       query: async ({ sql }) => {
         expect(sql).toBe('SELECT 1');
         return tableToIPC(tableFromArrays({ column: [1] }), {})!;
-      }
+      },
     });
 
-    const request: QueryRequest = {
-      type: 'arrow',
-      query: 'SELECT 1'
-    };
+    const request: QueryRequest = { type: 'arrow', query: 'SELECT 1' };
 
     const result = queryManager.request(request);
     expect(result).toBeInstanceOf(Promise);
 
-    const data = await result as Table;
+    const data = (await result) as Table;
     expect(data.toArray()).toEqual([{ column: 1 }]);
   });
 
   it('sends a read while an exec writes a different table', () => {
     const { manager, submitted } = managerWithMockConnector();
 
-    manager.request({ type: 'exec', query: createTable(preaggTable, Query.select('a').from('base')) });
+    manager.request({
+      type: 'exec',
+      query: createTable(preaggTable, Query.select('a').from('base')),
+    });
     manager.request({ type: 'arrow', query: Query.select('x').from('other') });
 
     expect(submitted).toHaveLength(2);
@@ -61,7 +58,10 @@ describe('QueryManager', () => {
   it('holds a read until the exec writing its table returns', async () => {
     const { manager, submitted } = managerWithMockConnector();
 
-    manager.request({ type: 'exec', query: createTable(preaggTable, Query.select('a').from('base')) });
+    manager.request({
+      type: 'exec',
+      query: createTable(preaggTable, Query.select('a').from('base')),
+    });
     const read = manager.request({ type: 'arrow', query: Query.select('a').from(preaggTable) });
     expect(submitted).toHaveLength(1);
 
@@ -70,15 +70,16 @@ describe('QueryManager', () => {
     expect(submitted).toHaveLength(2);
 
     submitted[1].resolve(tableToIPC(tableFromArrays({ a: [1] }), {})!);
-    expect((await read as Table).toArray()).toEqual([{ a: 1 }]);
+    expect(((await read) as Table).toArray()).toEqual([{ a: 1 }]);
   });
 
   it('serializes writes to the same table and parallelizes writes to different tables', async () => {
     const { manager, submitted } = managerWithMockConnector();
-    const create = (name: string) => manager.request({
-      type: 'exec',
-      query: createTable(new TableRefNode(['mosaic', name]), Query.select('a').from('base'))
-    });
+    const create = (name: string) =>
+      manager.request({
+        type: 'exec',
+        query: createTable(new TableRefNode(['mosaic', name]), Query.select('a').from('base')),
+      });
 
     create('t1');
     create('t1');
@@ -95,7 +96,10 @@ describe('QueryManager', () => {
 
     manager.request({ type: 'exec', query: 'CREATE TABLE test (id INT)' });
     manager.request({ type: 'arrow', query: Query.select('x').from('other') });
-    manager.request({ type: 'exec', query: createTable(preaggTable, Query.select('a').from('base')) });
+    manager.request({
+      type: 'exec',
+      query: createTable(preaggTable, Query.select('a').from('base')),
+    });
 
     expect(submitted).toHaveLength(1);
   });
@@ -107,17 +111,21 @@ describe('QueryManager', () => {
     manager.request({ type: 'arrow', query: 'SELECT 1 FROM t' });
     expect(submitted).toHaveLength(2);
 
-    manager.request({ type: 'exec', query: createTable(preaggTable, Query.select('a').from('base')) });
+    manager.request({
+      type: 'exec',
+      query: createTable(preaggTable, Query.select('a').from('base')),
+    });
     manager.request({ type: 'arrow', query: 'SELECT 2 FROM t' });
     expect(submitted).toHaveLength(3);
   });
 
   it('releases reads held behind a canceled write', async () => {
     const { manager, submitted } = managerWithMockConnector();
-    const create = () => manager.request({
-      type: 'exec',
-      query: createTable(preaggTable, Query.select('a').from('base'))
-    });
+    const create = () =>
+      manager.request({
+        type: 'exec',
+        query: createTable(preaggTable, Query.select('a').from('base')),
+      });
 
     create();
     const queued = create();
@@ -128,15 +136,13 @@ describe('QueryManager', () => {
     manager.cancel([queued]);
     submitted[0].resolve();
     await wait();
-    expect(submitted.map(s => s.sql.split(' ')[0])).toEqual(['CREATE', 'SELECT']);
+    expect(submitted.map((s) => s.sql.split(' ')[0])).toEqual(['CREATE', 'SELECT']);
   });
 
   it('limits the number of concurrent requests', async () => {
     const { manager, submitted } = managerWithMockConnector(2);
 
-    const results = [0, 1, 2].map(i =>
-      manager.request({ type: 'arrow', query: `SELECT ${i}` })
-    );
+    const results = [0, 1, 2].map((i) => manager.request({ type: 'arrow', query: `SELECT ${i}` }));
     expect(submitted).toHaveLength(2);
 
     submitted[0].resolve([]);
@@ -152,7 +158,7 @@ describe('QueryManager', () => {
     const second = manager.request({ type: 'arrow', query: 'SELECT 1' });
 
     submitted[1].resolve(tableToIPC(tableFromArrays({ a: [1] }), {})!);
-    expect((await second as Table).toArray()).toEqual([{ a: 1 }]);
+    expect(((await second) as Table).toArray()).toEqual([{ a: 1 }]);
     expect(await Promise.race([first, Promise.resolve('pending')])).toBe('pending');
   });
 
@@ -162,10 +168,10 @@ describe('QueryManager', () => {
     const sizes: (number | undefined)[] = [];
     const queryManager = new QueryManager();
     queryManager.cache({
-      get: key => store.get(key),
+      get: (key) => store.get(key),
       set: (key, value, size) => (store.set(key, value), sizes.push(size), value),
       clear: () => store.clear(),
-      bytes: () => 0
+      bytes: () => 0,
     });
 
     let calls = 0;
@@ -174,12 +180,12 @@ describe('QueryManager', () => {
       query: async () => {
         calls += 1;
         return bytes;
-      }
+      },
     });
 
     const pending = queryManager.request(cachedRequest);
     const second = queryManager.request(cachedRequest);
-    const first = await pending as Table;
+    const first = (await pending) as Table;
 
     expect(first.numRows).toBe(3);
     expect(await second).toBe(first);
@@ -199,11 +205,11 @@ describe('QueryManager', () => {
         calls += 1;
         if (calls === 1) throw new Error('transient');
         return bytes;
-      }
+      },
     });
 
     await expect(queryManager.request(cachedRequest)).rejects.toThrow('transient');
-    const data = await queryManager.request(cachedRequest) as Table;
+    const data = (await queryManager.request(cachedRequest)) as Table;
 
     expect(calls).toBe(2);
     expect(data.numRows).toBe(1);
@@ -220,7 +226,7 @@ describe('QueryManager', () => {
       query: async () => {
         calls += 1;
         return bytes;
-      }
+      },
     });
 
     await queryManager.request(cachedRequest);
@@ -241,7 +247,7 @@ describe('QueryManager', () => {
       query: async ({ sql }) => {
         sqls.push(sql);
         return tableToIPC(tableFromArrays({ col0: [1], col1: [2] }), {})!;
-      }
+      },
     });
     queryManager.consolidate(true);
 
@@ -249,7 +255,7 @@ describe('QueryManager', () => {
     const q2 = Query.from('table').select({ c: sum('foo') });
     await Promise.all([
       queryManager.request({ type: 'arrow', query: q1, consolidate: false }),
-      queryManager.request({ type: 'arrow', query: q2, consolidate: false })
+      queryManager.request({ type: 'arrow', query: q2, consolidate: false }),
     ]);
 
     expect(sqls).toEqual([q1.toString(), q2.toString()]);

@@ -10,12 +10,9 @@ Object.assign(self, { vg });
 // enable query interface on global this (window)
 Object.assign(self, {
   query: async (sql) => {
-    const bytes = await vg.coordinator().databaseConnector().query({
-      type: 'arrow',
-      sql
-    });
+    const bytes = await vg.coordinator().databaseConnector().query({ type: 'arrow', sql });
     return decodeIPC(bytes).toArray();
-  }
+  },
 });
 
 export const { coordinator, namedPlots } = vg.context;
@@ -53,9 +50,9 @@ export async function setDatabaseConnector(type) {
 async function installDatasketches(connector) {
   try {
     for (const sql of [
-      'SET allow_extension_repositories = \'allowed\'',
-      'CREATE EXTENSION REPOSITORY IF NOT EXISTS query_farm WITH PREFIX \'https://duckdb-extensions.query.farm\'',
-      'LOAD datasketches FROM query_farm'
+      "SET allow_extension_repositories = 'allowed'",
+      "CREATE EXTENSION REPOSITORY IF NOT EXISTS query_farm WITH PREFIX 'https://duckdb-extensions.query.farm'",
+      'LOAD datasketches FROM query_farm',
     ]) {
       await connector.query({ type: 'exec', sql });
     }

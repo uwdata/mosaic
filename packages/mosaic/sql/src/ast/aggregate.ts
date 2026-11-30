@@ -1,10 +1,10 @@
-import type { ExprVarArgs, OrderByExpr } from '../types.js';
-import type { WindowFrameNode } from './window-frame.js';
 import { AGGREGATE } from '../constants.js';
+import type { ExprVarArgs, OrderByExpr } from '../types.js';
 import { asVerbatim } from '../util/ast.js';
 import { nodeList } from '../util/function.js';
 import { isString } from '../util/type-check.js';
 import { ExprNode } from './node.js';
+import type { WindowFrameNode } from './window-frame.js';
 import { WindowNode } from './window.js';
 
 export class AggregateNode extends ExprNode {
@@ -21,6 +21,7 @@ export class AggregateNode extends ExprNode {
 
   /**
    * Instantiate an aggregate function node.
+   *
    * @param name The aggregate function name.
    * @param args The aggregate function arguments.
    * @param distinct The distinct flag.
@@ -32,7 +33,7 @@ export class AggregateNode extends ExprNode {
     args: ExprNode[],
     distinct: boolean = false,
     filter: ExprNode | null = null,
-    argOrder: OrderByExpr = []
+    argOrder: OrderByExpr = [],
   ) {
     super(AGGREGATE);
     this.name = name;
@@ -44,6 +45,7 @@ export class AggregateNode extends ExprNode {
 
   /**
    * Return a new derived aggregate over distinct values.
+   *
    * @param isDistinct The distinct flag.
    * @returns A new aggregate node.
    */
@@ -53,7 +55,8 @@ export class AggregateNode extends ExprNode {
 
   /**
    * Return a new derived aggregate function that filters values.
-   * @param The filter expression.
+   *
+   * @param The Filter expression.
    * @returns A new aggregate node.
    */
   where(filter: ExprNode | string) {
@@ -63,6 +66,7 @@ export class AggregateNode extends ExprNode {
 
   /**
    * Return a new derived aggregate function that sorts values prior to aggregation.
+   *
    * @param order The order by expression.
    * @returns A new aggregate node.
    */
@@ -72,6 +76,7 @@ export class AggregateNode extends ExprNode {
 
   /**
    * Return a new window function over this aggregate.
+   *
    * @returns A new window node.
    */
   window() {
@@ -80,6 +85,7 @@ export class AggregateNode extends ExprNode {
 
   /**
    * Return a new window function over this aggregate with the given partitions.
+   *
    * @param expr The partition by criteria.
    * @returns A new window node.
    */
@@ -89,6 +95,7 @@ export class AggregateNode extends ExprNode {
 
   /**
    * Return a new window function over this aggregate with the given ordering.
+   *
    * @param expr The order by criteria.
    * @returns A new window node.
    */
@@ -98,6 +105,7 @@ export class AggregateNode extends ExprNode {
 
   /**
    * Return a new window function over this aggregate with the given frame.
+   *
    * @param framedef The window frame definition.
    * @returns A new window node.
    */
@@ -108,6 +116,7 @@ export class AggregateNode extends ExprNode {
 
 /**
  * Check if a function name corresponds to an aggregate function.
+ *
  * @param name The function name to check
  * @returns True if a known aggregate function, false otherwise.
  */
@@ -116,9 +125,9 @@ export function isAggregateFunction(name: string) {
 }
 
 /**
- * An array of known aggregate function names.
- * From https://duckdb.org/docs/sql/functions/aggregates.html, plus
- * aggregates of the `datasketches` extension.
+ * An array of known aggregate function names. From
+ * https://duckdb.org/docs/sql/functions/aggregates.html, plus aggregates of the `datasketches`
+ * extension.
  */
 export const aggregateNames = [
   'any_value',
@@ -210,5 +219,5 @@ export const aggregateNames = [
   'variant_group_object',
   'var_pop',
   'var_samp',
-  'weighted_avg'
+  'weighted_avg',
 ];

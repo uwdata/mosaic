@@ -9,6 +9,7 @@ export class FunctionNode extends ExprNode {
 
   /**
    * Instantiate a function node.
+   *
    * @param name The function name.
    * @param args The function arguments.
    */

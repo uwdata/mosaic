@@ -9,6 +9,7 @@ export class IntervalNode extends ExprNode {
 
   /**
    * Instantiate an interval node.
+   *
    * @param name The interval name.
    * @param steps The interval steps.
    */

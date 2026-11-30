@@ -1,11 +1,24 @@
 import { expect, describe, it } from 'vitest';
-import { column, asNode, ColumnRefNode, TableRefNode, deepClone, ColumnNameRefNode, parseColumnRef } from '../src/index.js';
+
+import {
+  column,
+  asNode,
+  ColumnRefNode,
+  TableRefNode,
+  deepClone,
+  ColumnNameRefNode,
+  parseColumnRef,
+} from '../src/index.js';
 
 describe('Column references', () => {
   it('serialize to SQL', async () => {
     await expect(new ColumnNameRefNode('num1')).toBeValidExpr('"num1"');
-    await expect(new ColumnNameRefNode('num1', new TableRefNode('t1'))).toBeValidExpr('"t1"."num1"');
-    await expect(new ColumnNameRefNode('num1', new TableRefNode(['main', 't1']))).toBeValidExpr('"main"."t1"."num1"');
+    await expect(new ColumnNameRefNode('num1', new TableRefNode('t1'))).toBeValidExpr(
+      '"t1"."num1"',
+    );
+    await expect(new ColumnNameRefNode('num1', new TableRefNode(['main', 't1']))).toBeValidExpr(
+      '"main"."t1"."num1"',
+    );
     expect(String(new ColumnNameRefNode('avg("col")'))).toBe('"avg(""col"")"');
     // Serialization only: tests identifier-escaping for a column named avg("col").
   });

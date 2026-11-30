@@ -9,6 +9,7 @@ export class NamedArgNode extends ExprNode {
 
   /**
    * Instantiate a named function argument node.
+   *
    * @param name The argument name.
    * @param expr The argument value.
    */

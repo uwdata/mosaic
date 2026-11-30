@@ -1,25 +1,18 @@
-import type { ExprNode } from '../ast/node.js';
-import type { ParamLike } from '../types.js';
 import { FragmentNode } from '../ast/fragment.js';
+import type { ExprNode } from '../ast/node.js';
 import { isNode } from '../ast/node.js';
 import { ParamNode } from '../ast/param.js';
 import { VerbatimNode } from '../ast/verbatim.js';
+import type { ParamLike } from '../types.js';
 import { isParamLike, isString } from '../util/type-check.js';
 import { literal } from './literal.js';
 
-export type TemplateValue =
-  | ExprNode
-  | ParamLike
-  | string
-  | number
-  | boolean
-  | Date
-  ;
+export type TemplateValue = ExprNode | ParamLike | string | number | boolean | Date;
 
 /**
- * Template tag function for SQL fragments. Interpolated values
- * may be strings, other SQL expression objects (such as column
- * references), primitive values, or dynamic parameters.
+ * Template tag function for SQL fragments. Interpolated values may be strings, other SQL expression
+ * objects (such as column references), primitive values, or dynamic parameters.
+ *
  * @param strings Template string constants.
  * @param exprs Template expression values.
  */
@@ -47,8 +40,6 @@ function parseSQL(strings: TemplateStringsArray, exprs: TemplateValue[]) {
     }
   }
 
-   // remove empty strings and preserve verbatim content
-  return spans
-    .filter(s => s)
-    .map(s => isString(s) ? new VerbatimNode(s) : s);
+  // remove empty strings and preserve verbatim content
+  return spans.filter((s) => s).map((s) => (isString(s) ? new VerbatimNode(s) : s));
 }

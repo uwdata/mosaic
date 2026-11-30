@@ -1,6 +1,7 @@
 import { expect, describe, it } from 'vitest';
-import { columns } from './util/columns.js';
+
 import { cast, column, slice, subscript } from '../src/index.js';
+import { columns } from './util/columns.js';
 
 describe('subscript', () => {
   it('indexes lists and strings', async () => {
@@ -11,8 +12,7 @@ describe('subscript', () => {
   });
 
   it('parenthesizes non-trivial targets', async () => {
-    await expect(subscript(cast('num1', 'VARCHAR'), 1))
-      .toBeValidExpr('(("num1")::VARCHAR)[1]');
+    await expect(subscript(cast('num1', 'VARCHAR'), 1)).toBeValidExpr('(("num1")::VARCHAR)[1]');
   });
 
   it('interprets string indices as keys', () => {

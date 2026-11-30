@@ -2,6 +2,7 @@ import type { Activatable } from '../types.js';
 
 /**
  * Test if a value implements the Activatable interface.
+ *
  * @param value The value to test.
  * @returns True if value implements Activatable interface.
  */

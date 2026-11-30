@@ -1,6 +1,24 @@
-import type { FilterExpr, FromExpr, GroupByExpr, MaybeArray, OrderByExpr, PivotInExpr, PivotOnExpr, PivotUsingEntry, PivotUsingExpr, SelectExpr, WithExpr } from '../types.js';
-import type { SampleMethod } from './sample.js';
-import { CREATE_QUERY, CREATE_SCHEMA_QUERY, DESCRIBE_QUERY, PIVOT_QUERY, SELECT_QUERY, SET_OPERATION } from '../constants.js';
+import {
+  CREATE_QUERY,
+  CREATE_SCHEMA_QUERY,
+  DESCRIBE_QUERY,
+  PIVOT_QUERY,
+  SELECT_QUERY,
+  SET_OPERATION,
+} from '../constants.js';
+import type {
+  FilterExpr,
+  FromExpr,
+  GroupByExpr,
+  MaybeArray,
+  OrderByExpr,
+  PivotInExpr,
+  PivotOnExpr,
+  PivotUsingEntry,
+  PivotUsingExpr,
+  SelectExpr,
+  WithExpr,
+} from '../types.js';
 import { asLiteral, asNode, asTableRef, asVerbatim, maybeTableRef } from '../util/ast.js';
 import { exprList, nodeList } from '../util/function.js';
 import { unquote } from '../util/string.js';
@@ -8,6 +26,7 @@ import { isArray, isParamLike, isString } from '../util/type-check.js';
 import { isColumnRef } from './column-ref.js';
 import { FromClauseNode, FromNode } from './from.js';
 import { ExprNode, SQLNode, isNode } from './node.js';
+import type { SampleMethod } from './sample.js';
 import { SampleClauseNode } from './sample.js';
 import { SelectClauseNode } from './select.js';
 import { isTableRef, TableRefNode } from './table-ref.js';
@@ -19,6 +38,7 @@ export type PivotSource = string | string[] | SQLNode;
 
 /**
  * Check if a value is a selection query or set operation.
+ *
  * @param value The value to check.
  */
 export function isQuery(value: unknown): value is Query {
@@ -27,6 +47,7 @@ export function isQuery(value: unknown): value is Query {
 
 /**
  * Check if a value is a selection query.
+ *
  * @param value The value to check.
  */
 export function isSelectQuery(value: unknown): value is SelectQuery {
@@ -35,6 +56,7 @@ export function isSelectQuery(value: unknown): value is SelectQuery {
 
 /**
  * Check if a value is a set operation query.
+ *
  * @param value The value to check.
  */
 export function isSetOperation(value: unknown): value is SetOperation {
@@ -43,6 +65,7 @@ export function isSetOperation(value: unknown): value is SetOperation {
 
 /**
  * Check if a value is a pivot query.
+ *
  * @param value The value to check.
  */
 export function isPivotQuery(value: unknown): value is PivotQuery {
@@ -51,6 +74,7 @@ export function isPivotQuery(value: unknown): value is PivotQuery {
 
 /**
  * Check if a value is a describe query.
+ *
  * @param value The value to check.
  */
 export function isDescribeQuery(value: unknown): value is DescribeQuery {
@@ -59,6 +83,7 @@ export function isDescribeQuery(value: unknown): value is DescribeQuery {
 
 /**
  * Check if a value is a create query.
+ *
  * @param value The value to check.
  */
 export function isCreateQuery(value: unknown): value is CreateQuery {
@@ -67,6 +92,7 @@ export function isCreateQuery(value: unknown): value is CreateQuery {
 
 /**
  * Check if a value is a create schema query.
+ *
  * @param value The value to check.
  */
 export function isCreateSchemaQuery(value: unknown): value is CreateSchemaQuery {
@@ -76,6 +102,7 @@ export function isCreateSchemaQuery(value: unknown): value is CreateSchemaQuery 
 export class Query extends ExprNode {
   /**
    * Create a new WITH clause with the given CTE queries.
+   *
    * @param expr The WITH CTE queries.
    */
   static with(...expr: WithExpr[]) {
@@ -84,6 +111,7 @@ export class Query extends ExprNode {
 
   /**
    * Create a new select query with the given SELECT expressions.
+   *
    * @param expr The SELECT expressions.
    */
   static select(...expr: SelectExpr[]) {
@@ -92,6 +120,7 @@ export class Query extends ExprNode {
 
   /**
    * Create a new select query with the given FROM expressions.
+   *
    * @param expr The FROM expressions.
    */
   static from(...expr: FromExpr[]) {
@@ -100,6 +129,7 @@ export class Query extends ExprNode {
 
   /**
    * Create a new pivot query over the given source.
+   *
    * @param source The source relation to pivot.
    */
   static pivot(source: PivotSource) {
@@ -108,6 +138,7 @@ export class Query extends ExprNode {
 
   /**
    * Create a new UNION set operation over the given queries.
+   *
    * @param queries The queries.
    */
   static union(...queries: MaybeArray<Query>[]) {
@@ -116,6 +147,7 @@ export class Query extends ExprNode {
 
   /**
    * Create a new UNION BY NAME set operation over the given queries.
+   *
    * @param queries The queries.
    */
   static unionByName(...queries: MaybeArray<Query>[]) {
@@ -124,6 +156,7 @@ export class Query extends ExprNode {
 
   /**
    * Create a new UNION ALL set operation over the given queries.
+   *
    * @param queries The queries.
    */
   static unionAll(...queries: MaybeArray<Query>[]) {
@@ -132,6 +165,7 @@ export class Query extends ExprNode {
 
   /**
    * Create a new UNION ALL BY NAME set operation over the given queries.
+   *
    * @param queries The queries.
    */
   static unionAllByName(...queries: MaybeArray<Query>[]) {
@@ -140,6 +174,7 @@ export class Query extends ExprNode {
 
   /**
    * Create a new INTERSECT set operation over the given queries.
+   *
    * @param queries The queries.
    */
   static intersect(...queries: MaybeArray<Query>[]) {
@@ -148,6 +183,7 @@ export class Query extends ExprNode {
 
   /**
    * Create a new INTERSECT ALL set operation over the given queries.
+   *
    * @param queries The queries.
    */
   static intersectAll(...queries: MaybeArray<Query>[]) {
@@ -156,6 +192,7 @@ export class Query extends ExprNode {
 
   /**
    * Create a new EXCEPT set operation over the given queries.
+   *
    * @param queries The queries.
    */
   static except(...queries: MaybeArray<Query>[]) {
@@ -164,6 +201,7 @@ export class Query extends ExprNode {
 
   /**
    * Create a new EXCEPT ALL set operation over the given queries.
+   *
    * @param queries The queries.
    */
   static exceptAll(...queries: MaybeArray<Query>[]) {
@@ -172,6 +210,7 @@ export class Query extends ExprNode {
 
   /**
    * Create a new describe query for the given input query.
+   *
    * @param query The query to describe.
    */
   static describe(query: Query) {
@@ -184,27 +223,24 @@ export class Query extends ExprNode {
   _limit?: ExprNode;
   _offset?: ExprNode;
 
-  /**
-   * Instantiate a new query.
-   */
+  /** Instantiate a new query. */
   constructor(type: string) {
     super(type);
   }
 
-  /**
-   * Create a shallow clone of this query.
-   */
+  /** Create a shallow clone of this query. */
   clone(): this {
     return this;
   }
 
   /**
    * Add WITH common table expressions (CTEs).
+   *
    * @param expr Expressions to add.
    */
   with(...expr: WithExpr[]): this {
     const list: WithClauseNode[] = [];
-    expr.flat().forEach(e => {
+    expr.flat().forEach((e) => {
       if (e instanceof WithClauseNode) {
         list.push(e);
       } else if (e != null) {
@@ -219,6 +255,7 @@ export class Query extends ExprNode {
 
   /**
    * Add ORDER BY expressions.
+   *
    * @param expr Expressions to add.
    */
   orderby(...expr: OrderByExpr[]): this {
@@ -228,6 +265,7 @@ export class Query extends ExprNode {
 
   /**
    * Set ORDER BY expressions, replacing any prior expressions.
+   *
    * @param expr Expressions to add.
    */
   setOrderby(...expr: OrderByExpr[]): this {
@@ -237,6 +275,7 @@ export class Query extends ExprNode {
 
   /**
    * Set the query result LIMIT as a percentage value.
+   *
    * @param value The limit percentage value.
    */
   limitPercent(value: number | ExprNode): this {
@@ -247,6 +286,7 @@ export class Query extends ExprNode {
 
   /**
    * Set the query result LIMIT.
+   *
    * @param value The limit value.
    */
   limit(value: number | ExprNode): this {
@@ -257,6 +297,7 @@ export class Query extends ExprNode {
 
   /**
    * Set the query result OFFSET.
+   *
    * @param value The offset value.
    */
   offset(value: number | ExprNode): this {
@@ -279,6 +320,7 @@ export class PivotQuery extends Query {
 
   /**
    * Instantiate a new pivot query.
+   *
    * @param source The source relation to pivot.
    */
   constructor(source: PivotSource) {
@@ -288,6 +330,7 @@ export class PivotQuery extends Query {
 
   /**
    * Add ON expressions.
+   *
    * @param expr Expressions to add.
    */
   on(...expr: PivotOnExpr[]): this {
@@ -297,6 +340,7 @@ export class PivotQuery extends Query {
 
   /**
    * Add IN values to constrain and order pivot output columns.
+   *
    * @param expr Values to add.
    */
   in(...expr: [PivotInExpr, ...PivotInExpr[]]): this {
@@ -310,6 +354,7 @@ export class PivotQuery extends Query {
 
   /**
    * Add USING expressions.
+   *
    * @param expr Aggregate cell expressions to add.
    */
   using(...expr: [PivotUsingExpr, ...PivotUsingExpr[]]): this {
@@ -324,11 +369,11 @@ export class PivotQuery extends Query {
     const visit = (e: PivotUsingEntry) => {
       if (e == null) return;
       else if (
-        isString(e)
-        || isNode(e)
-        || isParamLike(e)
-        || e instanceof Date
-        || typeof e !== 'object'
+        isString(e) ||
+        isNode(e) ||
+        isParamLike(e) ||
+        e instanceof Date ||
+        typeof e !== 'object'
       ) {
         add(e);
       } else {
@@ -336,7 +381,7 @@ export class PivotQuery extends Query {
       }
     };
 
-    expr.forEach(e => isArray(e) ? e.forEach(visit) : visit(e));
+    expr.forEach((e) => (isArray(e) ? e.forEach(visit) : visit(e)));
     if (list.length === 0) {
       throw new Error('PivotQuery.using requires at least one expression.');
     }
@@ -346,6 +391,7 @@ export class PivotQuery extends Query {
 
   /**
    * Add GROUP BY expressions.
+   *
    * @param expr Expressions to add.
    */
   groupby(...expr: GroupByExpr[]): this {
@@ -355,6 +401,7 @@ export class PivotQuery extends Query {
 
   /**
    * Set GROUP BY expressions, replacing any prior expressions.
+   *
    * @param expr Expressions to add.
    */
   setGroupby(...expr: GroupByExpr[]): this {
@@ -362,9 +409,7 @@ export class PivotQuery extends Query {
     return this.groupby(...expr);
   }
 
-  /**
-   * Create a shallow clone of this pivot query.
-   */
+  /** Create a shallow clone of this pivot query. */
   clone(): this {
     const { source, ...rest } = this;
     // @ts-expect-error creates pivot query
@@ -377,7 +422,7 @@ export class PivotQuery extends Query {
       _orderby: this._orderby.slice(),
       _limitPerc: this._limitPerc,
       _limit: this._limit,
-      _offset: this._offset
+      _offset: this._offset,
     });
   }
 }
@@ -394,26 +439,23 @@ export class SelectQuery extends Query {
   _distinct: boolean = false;
   _distinctOn: ExprNode[] = [];
 
-  /**
-   * Instantiate a new select query.
-   */
+  /** Instantiate a new select query. */
   constructor() {
     super(SELECT_QUERY);
   }
 
-  /**
-   * Create a shallow clone of this query.
-   */
+  /** Create a shallow clone of this query. */
   clone(): this {
     return Object.assign(new SelectQuery(), this);
   }
 
   /**
    * Add SELECT expressions.
+   *
    * @param expr Expressions to add.
    */
   select(...expr: SelectExpr[]): this {
-    const keys: Set<string> = new Set;
+    const keys: Set<string> = new Set();
     const list: SelectClauseNode[] = [];
 
     const add = (v: unknown, as: string) => {
@@ -422,7 +464,7 @@ export class SelectQuery extends Query {
       if (v) list.push(new SelectClauseNode(asNode(v), key));
     };
 
-    expr.flat().forEach(e => {
+    expr.flat().forEach((e) => {
       if (e == null) return;
       else if (isString(e)) add(e, e);
       else if (isColumnRef(e)) add(e, e.column);
@@ -431,12 +473,13 @@ export class SelectQuery extends Query {
       else for (const alias in e) add(e[alias], alias);
     });
 
-    this._select = this._select.filter(x => !keys.has(x.alias)).concat(list);
+    this._select = this._select.filter((x) => !keys.has(x.alias)).concat(list);
     return this;
   }
 
   /**
    * Set SELECT expressions, replacing any prior expressions.
+   *
    * @param expr Expressions to add.
    */
   setSelect(...expr: SelectExpr[]): this {
@@ -446,6 +489,7 @@ export class SelectQuery extends Query {
 
   /**
    * Indicate if this query should retrieve distinct values only.
+   *
    * @param value The distinct flag
    */
   distinct(value: boolean = true): this {
@@ -454,8 +498,8 @@ export class SelectQuery extends Query {
   }
 
   /**
-   * Add DISTINCT ON expressions. These expressions take precedence over
-   * any *distinct* flag value.
+   * Add DISTINCT ON expressions. These expressions take precedence over any _distinct_ flag value.
+   *
    * @param expr Expressions to add.
    */
   distinctOn(...expr: GroupByExpr[]): this {
@@ -465,6 +509,7 @@ export class SelectQuery extends Query {
 
   /**
    * Set DISTINCT ON expressions, replacing any prior expressions.
+   *
    * @param expr Expressions to add.
    */
   setDistinctOn(...expr: GroupByExpr[]): this {
@@ -474,6 +519,7 @@ export class SelectQuery extends Query {
 
   /**
    * Add table FROM expressions.
+   *
    * @param expr Expressions to add.
    */
   from(...expr: FromExpr[]): this {
@@ -483,7 +529,7 @@ export class SelectQuery extends Query {
       list.push(new FromClauseNode(maybeTableRef(v), unquote(as)));
     };
 
-    expr.flat().forEach(e => {
+    expr.flat().forEach((e) => {
       if (e == null) return;
       else if (e instanceof FromNode) list.push(e);
       else if (isString(e)) add(e, e);
@@ -498,6 +544,7 @@ export class SelectQuery extends Query {
 
   /**
    * Set FROM expressions, replacing any prior expressions.
+   *
    * @param expr Expressions to add.
    */
   setFrom(...expr: FromExpr[]): this {
@@ -507,16 +554,13 @@ export class SelectQuery extends Query {
 
   /**
    * Set SAMPLE settings.
-   * @param value Either a sample clause node or the sample size as either
-   *  a row count or percentage.
+   *
+   * @param value Either a sample clause node or the sample size as either a row count or
+   *   percentage.
    * @param method The sampling method to use.
    * @param seed The random seed.
    */
-  sample(
-    value?: number | SampleClauseNode | null,
-    method?: SampleMethod,
-    seed?: number
-  ): this {
+  sample(value?: number | SampleClauseNode | null, method?: SampleMethod, seed?: number): this {
     let clause;
     if (typeof value === 'number') {
       const perc = value > 0 && value < 1;
@@ -531,6 +575,7 @@ export class SelectQuery extends Query {
 
   /**
    * Add WHERE expressions.
+   *
    * @param expr Expressions to add.
    */
   where(...expr: FilterExpr[]): this {
@@ -540,6 +585,7 @@ export class SelectQuery extends Query {
 
   /**
    * Set WHERE expressions, replacing any prior expressions.
+   *
    * @param expr Expressions to add.
    */
   setWhere(...expr: FilterExpr[]): this {
@@ -549,6 +595,7 @@ export class SelectQuery extends Query {
 
   /**
    * Add GROUP BY expressions.
+   *
    * @param expr Expressions to add.
    */
   groupby(...expr: GroupByExpr[]): this {
@@ -558,6 +605,7 @@ export class SelectQuery extends Query {
 
   /**
    * Set GROUP BY expressions, replacing any prior expressions.
+   *
    * @param expr Expressions to add.
    */
   setGroupby(...expr: GroupByExpr[]): this {
@@ -567,6 +615,7 @@ export class SelectQuery extends Query {
 
   /**
    * Add HAVING expressions.
+   *
    * @param expr Expressions to add.
    */
   having(...expr: FilterExpr[]): this {
@@ -576,6 +625,7 @@ export class SelectQuery extends Query {
 
   /**
    * Set HAVING expressions, replacing any prior expressions.
+   *
    * @param expr Expressions to add.
    */
   setHaving(...expr: FilterExpr[]): this {
@@ -585,11 +635,14 @@ export class SelectQuery extends Query {
 
   /**
    * Add WINDOW definitions.
+   *
    * @param expr Window definitions to add.
    */
-  window(...expr: (Record<string, WindowDefNode> | WindowClauseNode | WindowClauseNode[] | null)[]): this {
+  window(
+    ...expr: (Record<string, WindowDefNode> | WindowClauseNode | WindowClauseNode[] | null)[]
+  ): this {
     const list: WindowClauseNode[] = [];
-    expr.flat().forEach(e => {
+    expr.flat().forEach((e) => {
       if (e == null) {
         return;
       } else if (e instanceof WindowClauseNode) {
@@ -606,6 +659,7 @@ export class SelectQuery extends Query {
 
   /**
    * Add QUALIFY expressions.
+   *
    * @param expr Expressions to add.
    */
   qualify(...expr: FilterExpr[]): this {
@@ -615,6 +669,7 @@ export class SelectQuery extends Query {
 
   /**
    * Set QUALIFY expressions, replacing any prior expressions.
+   *
    * @param expr Expressions to add.
    */
   setQualify(...expr: FilterExpr[]): this {
@@ -628,6 +683,7 @@ export class DescribeQuery extends SQLNode {
 
   /**
    * Instantiate a describe query.
+   *
    * @param query The query to describe.
    */
   constructor(query: Query) {
@@ -635,9 +691,7 @@ export class DescribeQuery extends SQLNode {
     this.query = query;
   }
 
-  /**
-   * Create a shallow clone of this describe query.
-   */
+  /** Create a shallow clone of this describe query. */
   clone(): this {
     // @ts-expect-error creates describe query
     return new DescribeQuery(this.query.clone());
@@ -664,6 +718,7 @@ export class CreateQuery extends SQLNode {
 
   /**
    * Instantiate a create query.
+   *
    * @param name The table or view name.
    * @param query The source query.
    * @param options Create options.
@@ -671,7 +726,7 @@ export class CreateQuery extends SQLNode {
   constructor(
     name: string | TableRefNode,
     query: string | Query,
-    { replace = false, temp = false, view = false }: CreateTableOptions = {}
+    { replace = false, temp = false, view = false }: CreateTableOptions = {},
   ) {
     super(CREATE_QUERY);
     this.name = asTableRef(name)!;
@@ -694,13 +749,11 @@ export class CreateSchemaQuery extends SQLNode {
 
   /**
    * Instantiate a create schema query.
+   *
    * @param name The schema name.
    * @param options Create schema options.
    */
-  constructor(
-    name: string | TableRefNode,
-    { strict = false }: CreateSchemaOptions = {}
-  ) {
+  constructor(name: string | TableRefNode, { strict = false }: CreateSchemaOptions = {}) {
     super(CREATE_SCHEMA_QUERY);
     this.name = asTableRef(name)!;
     this.strict = strict;
@@ -715,6 +768,7 @@ export class SetOperation extends Query {
 
   /**
    * Instantiate a new set operation instance.
+   *
    * @param op The set operation.
    * @param queries The subqueries.
    */
@@ -724,10 +778,7 @@ export class SetOperation extends Query {
     this.queries = queries;
   }
 
-  /**
-   * Create a shallow clone of this set operation. The constituent
-   * subqueries will be unchanged.
-   */
+  /** Create a shallow clone of this set operation. The constituent subqueries will be unchanged. */
   clone(): this {
     const { op, queries, ...rest } = this;
     // @ts-expect-error creates set operation
@@ -741,6 +792,7 @@ class WithClause {
 
   /**
    * Instantiate a new WITH clause instance.
+   *
    * @param expr The WITH CTE queries.
    */
   constructor(...expr: WithExpr[]) {
@@ -749,6 +801,7 @@ class WithClause {
 
   /**
    * Create a new select query with the given SELECT expressions.
+   *
    * @param expr The SELECT expressions.
    */
   select(...expr: SelectExpr[]) {
@@ -757,6 +810,7 @@ class WithClause {
 
   /**
    * Create a new select query with the given FROM expressions.
+   *
    * @param expr The FROM expressions.
    */
   from(...expr: FromExpr[]) {
@@ -765,6 +819,7 @@ class WithClause {
 
   /**
    * Create a new pivot query over the given source.
+   *
    * @param source The source relation to pivot.
    */
   pivot(source: PivotSource) {
@@ -773,6 +828,7 @@ class WithClause {
 
   /**
    * Create a new UNION set operation over the given queries.
+   *
    * @param queries The queries.
    */
   union(...queries: Query[]) {
@@ -781,6 +837,7 @@ class WithClause {
 
   /**
    * Create a new UNION BY NAME set operation over the given queries.
+   *
    * @param queries The queries.
    */
   unionByName(...queries: Query[]) {
@@ -789,6 +846,7 @@ class WithClause {
 
   /**
    * Create a new UNION ALL set operation over the given queries.
+   *
    * @param queries The queries.
    */
   unionAll(...queries: Query[]) {
@@ -797,6 +855,7 @@ class WithClause {
 
   /**
    * Create a new UNION ALL BY NAME set operation over the given queries.
+   *
    * @param queries The queries.
    */
   unionAllByName(...queries: Query[]) {
@@ -805,6 +864,7 @@ class WithClause {
 
   /**
    * Create a new INTERSECT set operation over the given queries.
+   *
    * @param queries The queries.
    */
   intersect(...queries: Query[]) {
@@ -813,6 +873,7 @@ class WithClause {
 
   /**
    * Create a new INTERSECT ALL set operation over the given queries.
+   *
    * @param queries The queries.
    */
   intersectAll(...queries: Query[]) {
@@ -821,6 +882,7 @@ class WithClause {
 
   /**
    * Create a new EXCEPT set operation over the given queries.
+   *
    * @param queries The queries.
    */
   except(...queries: Query[]) {
@@ -829,6 +891,7 @@ class WithClause {
 
   /**
    * Create a new EXCEPT ALL set operation over the given queries.
+   *
    * @param queries The queries.
    */
   exceptAll(...queries: Query[]) {

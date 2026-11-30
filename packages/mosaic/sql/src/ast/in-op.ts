@@ -1,6 +1,6 @@
 import { IN_OPERATOR } from '../constants.js';
-import { ExprNode } from './node.js';
 import type { ListNode } from './list.js';
+import { ExprNode } from './node.js';
 import type { ScalarSubqueryNode } from './subquery.js';
 import type { TupleNode } from './tuple.js';
 
@@ -14,6 +14,7 @@ export class InOpNode extends ExprNode {
 
   /**
    * Instantiate an in operator node.
+   *
    * @param expr The input expression.
    * @param values The value set.
    */

@@ -13,30 +13,29 @@ export class PriorityQueue<T = unknown> {
 
   /**
    * Create a new priority queue instance.
+   *
    * @param ranks An integer number of rank-order priority levels.
    */
   constructor(ranks: number) {
     // one list for each integer priority level
-    this.queue = Array.from(
-      { length: ranks },
-      (): List<T> => ({ head: null, tail: null })
-    );
+    this.queue = Array.from({ length: ranks }, (): List<T> => ({ head: null, tail: null }));
   }
 
   /**
    * Indicate if the queue is empty.
-   * @returns true if empty, false otherwise.
+   *
+   * @returns True if empty, false otherwise.
    */
   isEmpty(): boolean {
-    return this.queue.every(list => !list.head);
+    return this.queue.every((list) => !list.head);
   }
 
   /**
    * Insert an item into the queue with a given priority rank.
+   *
    * @param item The item to add.
-   * @param rank The integer priority rank.
-   * Priority ranks are integers starting at zero.
-   * Lower ranks indicate higher priority.
+   * @param rank The integer priority rank. Priority ranks are integers starting at zero. Lower
+   *   ranks indicate higher priority.
    */
   insert(item: T, rank: number): void {
     const list = this.queue[rank];
@@ -53,10 +52,11 @@ export class PriorityQueue<T = unknown> {
   }
 
   /**
-   * Remove a set of items from the queue, regardless of priority rank.
-   * If a provided item is not in the queue it will be ignored.
-   * @param test A predicate function to test
-   * if an item should be removed (true to drop, false to keep).
+   * Remove a set of items from the queue, regardless of priority rank. If a provided item is not in
+   * the queue it will be ignored.
+   *
+   * @param test A predicate function to test if an item should be removed (true to drop, false to
+   *   keep).
    */
   remove(test: (item: T) => boolean): void {
     for (const list of this.queue) {
@@ -81,6 +81,7 @@ export class PriorityQueue<T = unknown> {
 
   /**
    * Remove and return the next highest priority item.
+   *
    * @returns The next item in the queue,
    * or undefined if this queue is empty.
    */

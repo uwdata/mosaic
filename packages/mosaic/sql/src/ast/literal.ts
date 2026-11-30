@@ -7,6 +7,7 @@ export class LiteralNode extends ExprNode {
 
   /**
    * Instantiate an literal node.
+   *
    * @param value The literal value.
    */
   constructor(value: unknown) {

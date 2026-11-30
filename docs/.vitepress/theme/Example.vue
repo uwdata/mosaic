@@ -13,48 +13,51 @@ function init() {
 </script>
 
 <script setup lang="ts">
+import { astToDOM, parseSpec } from '@uwdata/mosaic-spec';
+import { createAPIContext, loadParquet } from '@uwdata/vgplot';
 import { withBase } from 'vitepress';
 import { onMounted, useTemplateRef } from 'vue';
 import yaml from 'yaml';
-import { astToDOM, parseSpec } from '@uwdata/mosaic-spec';
-import { createAPIContext, loadParquet } from '@uwdata/vgplot';
 
 const props = defineProps<{ spec: string }>();
 const viewRef = useTemplateRef('view');
 
 /**
- * Replacement method to sidestep HTTP range errors that arise when
- * loading (Geo/TopoJSON) text files from GitHub pages in Firefox.
- * Assumes the corresponding parquet files exist!
+ * Replacement method to sidestep HTTP range errors that arise when loading (Geo/TopoJSON) text
+ * files from GitHub pages in Firefox. Assumes the corresponding parquet files exist!
  */
-function loadSpatial(table: string, file: string, options: NonNullable<Parameters<(typeof loadParquet)>[2]> & {layer?: string}): string {
+function loadSpatial(
+  table: string,
+  file: string,
+  options: NonNullable<Parameters<typeof loadParquet>[2]> & { layer?: string },
+): string {
   const { layer, ...opt } = options;
   const dot = file.lastIndexOf('.');
-  const redirect = `${file.slice(0, dot)}${ layer ? '-' + layer : '' }.parquet`;
+  const redirect = `${file.slice(0, dot)}${layer ? '-' + layer : ''}.parquet`;
   opt.select = ['* EXCLUDE geom', 'ST_GeomFromWKB(geom) AS geom'];
   return 'INSTALL spatial; LOAD spatial; ' + loadParquet(table, redirect, opt);
 }
 
 onMounted(async (): Promise<void> => {
-    try {
-      init();
-      const api = createAPIContext({ extensions: { loadSpatial } });
-      // we use cloudflare hosting of datasets to avoid GitHub pages limitations
-      // in particular, Firefox range requests on GitHub pages leads to errors
-      // to instead load data from the same domain as the docs, use this:
-      //   location.origin + import.meta.env.BASE_URL;
-      const baseURL = 'https://pub-1da360b43ceb401c809f68ca37c7f8a4.r2.dev/';
-      const text = await fetch(withBase(props.spec)).then(r => r.text());
-      const spec = yaml.parse(text);
-      const view = await astToDOM(parseSpec(spec), { api, baseURL });
-      viewRef.value!.replaceChildren(view.element);
-    } catch (err) {
-      console.error(err);
-      if (viewRef.value) {
-        viewRef.value.innerHTML = '<em>Example failed to load.</em> 😭';
-      }
+  try {
+    init();
+    const api = createAPIContext({ extensions: { loadSpatial } });
+    // we use cloudflare hosting of datasets to avoid GitHub pages limitations
+    // in particular, Firefox range requests on GitHub pages leads to errors
+    // to instead load data from the same domain as the docs, use this:
+    //   location.origin + import.meta.env.BASE_URL;
+    const baseURL = 'https://pub-1da360b43ceb401c809f68ca37c7f8a4.r2.dev/';
+    const text = await fetch(withBase(props.spec)).then((r) => r.text());
+    const spec = yaml.parse(text);
+    const view = await astToDOM(parseSpec(spec), { api, baseURL });
+    viewRef.value!.replaceChildren(view.element);
+  } catch (err) {
+    console.error(err);
+    if (viewRef.value) {
+      viewRef.value.innerHTML = '<em>Example failed to load.</em> 😭';
     }
-  })
+  }
+});
 </script>
 
 <style>
@@ -75,7 +78,7 @@ onMounted(async (): Promise<void> => {
   background: none !important;
 }
 
-.mosaic-example .plot [aria-label="tip"] {
+.mosaic-example .plot [aria-label='tip'] {
   --plot-background: var(--vp-c-bg-alt);
 }
 
@@ -111,7 +114,7 @@ onMounted(async (): Promise<void> => {
   border: revert;
 }
 
-.mosaic-example input[type=text] {
+.mosaic-example input[type='text'] {
   border: 1px solid #aaa;
   border-radius: 4px;
   padding-left: 4px;
@@ -179,7 +182,7 @@ onMounted(async (): Promise<void> => {
 
 .mosaic-example td,
 .mosaic-example th {
-  border: none
+  border: none;
 }
 
 .mosaic-example td,
@@ -199,7 +202,5 @@ onMounted(async (): Promise<void> => {
 </style>
 
 <template>
-<div class="mosaic-example" ref="view">
-  <em>Loading Example...</em> ⏳
-</div>
+  <div class="mosaic-example" ref="view"><em>Loading Example...</em> ⏳</div>
 </template>

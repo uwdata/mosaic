@@ -9,6 +9,7 @@ export class LogicalOpNode<T extends ExprNode> extends ExprNode {
 
   /**
    * Instantiate a logical operator node.
+   *
    * @param op The logical operation.
    * @param clauses The input clause expressions.
    */
@@ -22,6 +23,7 @@ export class LogicalOpNode<T extends ExprNode> extends ExprNode {
 export class AndNode<T extends ExprNode> extends LogicalOpNode<T> {
   /**
    * Instantiate a logical AND operator node.
+   *
    * @param clauses The input clause expressions.
    */
   constructor(clauses: T[]) {
@@ -32,6 +34,7 @@ export class AndNode<T extends ExprNode> extends LogicalOpNode<T> {
 export class OrNode<T extends ExprNode> extends LogicalOpNode<T> {
   /**
    * Instantiate a logical OR operator node.
+   *
    * @param clauses The input clause expressions.
    */
   constructor(clauses: T[]) {

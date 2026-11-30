@@ -5,7 +5,7 @@ import { isParamLike } from '../util/type-check.js';
 import { type ExprNode, SQLNode } from './node.js';
 import { ParamNode } from './param.js';
 
-export type FrameValue =  ExprNode | number | null;
+export type FrameValue = ExprNode | number | null;
 export type FrameExtent = [FrameValue, FrameValue] | ParamLike;
 export type FrameScope = typeof PRECEDING | typeof FOLLOWING | typeof CURRENT_ROW;
 export type FrameType = typeof ROWS | typeof RANGE | typeof GROUPS;
@@ -21,15 +21,12 @@ export class WindowFrameNode extends SQLNode {
 
   /**
    * Instantiate a window frame definition node.
+   *
    * @param frameType The frame type, one of ROWS, RANGE, or GROUPS.
    * @param extent The window frame extent.
    * @param exclude The window frame exclusion criteria.
    */
-  constructor(
-    frameType: FrameType,
-    extent: FrameExtent,
-    exclude?: FrameExclude
-  ) {
+  constructor(frameType: FrameType, extent: FrameExtent, exclude?: FrameExclude) {
     super(WINDOW_FRAME);
     this.frameType = frameType;
     this.extent = isParamLike(extent) ? new ParamNode(extent) : extent;
@@ -41,13 +38,14 @@ export class WindowFrameExprNode extends SQLNode {
   /** The window frame extent. */
   readonly scope: FrameScope;
   /**
-   * The window frame extent expression. This value should be null
-   * in the case of current row or unbounded extent values.
+   * The window frame extent expression. This value should be null in the case of current row or
+   * unbounded extent values.
    */
   readonly expr: FrameValue | null;
 
   /**
    * Instantiate a window frame definition node.
+   *
    * @param scope The frame scope, one of PRECEDING, FOLLOWING, or CURRENT ROW.
    * @param expr The window frame extent expression.
    */

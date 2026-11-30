@@ -3,6 +3,7 @@ import { aggFn } from '../util/function.js';
 
 /**
  * Compute an arg_max aggregate.
+ *
  * @param y The argument to return.
  * @param x The expression to maximize.
  * @returns A SQL aggregate function call.
@@ -13,6 +14,7 @@ export function argmax(y: ExprValue, x: ExprValue) {
 
 /**
  * Compute an arg_min aggregate.
+ *
  * @param y The argument to return.
  * @param x The expression to minimize.
  * @returns A SQL aggregate function call.
@@ -23,6 +25,7 @@ export function argmin(y: ExprValue, x: ExprValue) {
 
 /**
  * Compute an array aggregation.
+ *
  * @param expr The expression to aggregate.
  * @returns A SQL aggregate function call.
  */
@@ -32,6 +35,7 @@ export function arrayAgg(expr: ExprValue) {
 
 /**
  * Compute an average aggregate.
+ *
  * @param expr The expression to aggregate.
  * @returns A SQL aggregate function call.
  */
@@ -41,6 +45,7 @@ export function avg(expr: ExprValue) {
 
 /**
  * Compute a correlation aggregate.
+ *
  * @param x The x expression to aggregate.
  * @param y The y expression to aggregate.
  * @returns A SQL aggregate function call.
@@ -51,9 +56,9 @@ export function corr(x: ExprValue, y: ExprValue) {
 
 /**
  * Compute a count aggregate.
- * @param [expr] An optional expression
- *  to count. If specified, only non-null expression values are counted.
- *  If omitted, all rows within a group are counted.
+ *
+ * @param [expr] An optional expression to count. If specified, only non-null expression values are
+ *   counted. If omitted, all rows within a group are counted.
  * @returns A SQL aggregate function call.
  */
 export function count(expr?: ExprValue) {
@@ -62,6 +67,7 @@ export function count(expr?: ExprValue) {
 
 /**
  * Compute a sample covariance aggregate.
+ *
  * @param x The x expression to aggregate.
  * @param y The y expression to aggregate.
  * @returns A SQL aggregate function call.
@@ -72,6 +78,7 @@ export function covariance(x: ExprValue, y: ExprValue) {
 
 /**
  * Compute a population covariance aggregate.
+ *
  * @param x The x expression to aggregate.
  * @param y The y expression to aggregate.
  * @returns A SQL aggregate function call.
@@ -82,6 +89,7 @@ export function covarPop(x: ExprValue, y: ExprValue) {
 
 /**
  * Compute an entropy aggregate.
+ *
  * @param expr The expression to aggregate.
  * @returns A SQL aggregate function call.
  */
@@ -91,6 +99,7 @@ export function entropy(expr: ExprValue) {
 
 /**
  * Compute a first aggregate.
+ *
  * @param expr The expression to aggregate.
  * @returns A SQL aggregate function call.
  */
@@ -100,6 +109,7 @@ export function first(expr: ExprValue) {
 
 /**
  * Compute a geomean aggregate.
+ *
  * @param expr The expression to aggregate.
  * @returns A SQL aggregate function call.
  */
@@ -109,6 +119,7 @@ export function geomean(expr: ExprValue) {
 
 /**
  * Compute a sample kurtosis aggregate.
+ *
  * @param expr The expression to aggregate.
  * @returns A SQL aggregate function call.
  */
@@ -118,6 +129,7 @@ export function kurtosis(expr: ExprValue) {
 
 /**
  * Compute a median absolute deviation (MAD) aggregate.
+ *
  * @param expr The expression to aggregate.
  * @returns A SQL aggregate function call.
  */
@@ -127,6 +139,7 @@ export function mad(expr: ExprValue) {
 
 /**
  * Compute a maximum aggregate.
+ *
  * @param expr The expression to aggregate.
  * @returns A SQL aggregate function call.
  */
@@ -136,6 +149,7 @@ export function max(expr: ExprValue) {
 
 /**
  * Compute a median aggregate.
+ *
  * @param expr The expression to aggregate.
  * @returns A SQL aggregate function call.
  */
@@ -145,6 +159,7 @@ export function median(expr: ExprValue) {
 
 /**
  * Compute a minimum aggregate.
+ *
  * @param expr The expression to aggregate.
  * @returns A SQL aggregate function call.
  */
@@ -154,6 +169,7 @@ export function min(expr: ExprValue) {
 
 /**
  * Compute a mode aggregate.
+ *
  * @param expr The expression to aggregate.
  * @returns A SQL aggregate function call.
  */
@@ -163,6 +179,7 @@ export function mode(expr: ExprValue) {
 
 /**
  * Compute a last aggregate.
+ *
  * @param expr The expression to aggregate.
  * @returns A SQL aggregate function call.
  */
@@ -172,6 +189,7 @@ export function last(expr: ExprValue) {
 
 /**
  * Compute a product aggregate.
+ *
  * @param expr The expression to aggregate.
  * @returns A SQL aggregate function call.
  */
@@ -181,6 +199,7 @@ export function product(expr: ExprValue) {
 
 /**
  * Compute a quantile aggregate.
+ *
  * @param expr The expression to aggregate.
  * @param p The quantile value.
  * @returns A SQL aggregate function call.
@@ -191,6 +210,7 @@ export function quantile(expr: ExprValue, p: ExprValue) {
 
 /**
  * Compute a linear regression reg_avgX aggregate.
+ *
  * @param x The x expression to aggregate.
  * @param y The y expression to aggregate.
  * @returns A SQL aggregate function call.
@@ -201,6 +221,7 @@ export function regrAvgX(x: ExprValue, y: ExprValue) {
 
 /**
  * Compute a linear regression reg_avgY aggregate.
+ *
  * @param x The x expression to aggregate.
  * @param y The y expression to aggregate.
  * @returns A SQL aggregate function call.
@@ -210,8 +231,9 @@ export function regrAvgY(x: ExprValue, y: ExprValue) {
 }
 
 /**
- * Compute a linear regression count aggregate.
- * This returns the count of rows where both x and y are non-null.
+ * Compute a linear regression count aggregate. This returns the count of rows where both x and y
+ * are non-null.
+ *
  * @param x The x expression to aggregate.
  * @param y The y expression to aggregate.
  * @returns A SQL aggregate function call.
@@ -222,6 +244,7 @@ export function regrCount(x: ExprValue, y: ExprValue) {
 
 /**
  * Compute a linear regression intercept aggregate.
+ *
  * @param x The x expression to aggregate.
  * @param y The y expression to aggregate.
  * @returns A SQL aggregate function call.
@@ -232,6 +255,7 @@ export function regrIntercept(x: ExprValue, y: ExprValue) {
 
 /**
  * Compute a linear regression R^2 aggregate.
+ *
  * @param x The x expression to aggregate.
  * @param y The y expression to aggregate.
  * @returns A SQL aggregate function call.
@@ -242,6 +266,7 @@ export function regrR2(x: ExprValue, y: ExprValue) {
 
 /**
  * Compute a linear regression regr_sxx aggregate.
+ *
  * @param x The x expression to aggregate.
  * @param y The y expression to aggregate.
  * @returns A SQL aggregate function call.
@@ -252,6 +277,7 @@ export function regrSXX(x: ExprValue, y: ExprValue) {
 
 /**
  * Compute a linear regression regr_sxy aggregate.
+ *
  * @param x The x expression to aggregate.
  * @param y The y expression to aggregate.
  * @returns A SQL aggregate function call.
@@ -262,6 +288,7 @@ export function regrSXY(x: ExprValue, y: ExprValue) {
 
 /**
  * Compute a linear regression regr_syy aggregate.
+ *
  * @param x The x expression to aggregate.
  * @param y The y expression to aggregate.
  * @returns A SQL aggregate function call.
@@ -272,6 +299,7 @@ export function regrSYY(x: ExprValue, y: ExprValue) {
 
 /**
  * Compute a linear regression slope aggregate.
+ *
  * @param x The x expression to aggregate.
  * @param y The y expression to aggregate.
  * @returns A SQL aggregate function call.
@@ -282,6 +310,7 @@ export function regrSlope(x: ExprValue, y: ExprValue) {
 
 /**
  * Compute a skewness aggregate.
+ *
  * @param expr The expression to aggregate.
  * @returns A SQL aggregate function call.
  */
@@ -291,6 +320,7 @@ export function skewness(expr: ExprValue) {
 
 /**
  * Compute a sample standard deviation aggregate.
+ *
  * @param expr The expression to aggregate.
  * @returns A SQL aggregate function call.
  */
@@ -300,6 +330,7 @@ export function stddev(expr: ExprValue) {
 
 /**
  * Compute a population standard deviation aggregate.
+ *
  * @param expr The expression to aggregate.
  * @returns A SQL aggregate function call.
  */
@@ -309,6 +340,7 @@ export function stddevPop(expr: ExprValue) {
 
 /**
  * Compute a string aggregation.
+ *
  * @param expr The expression to aggregate.
  * @returns A SQL aggregate function call.
  */
@@ -318,6 +350,7 @@ export function stringAgg(expr: ExprValue) {
 
 /**
  * Compute a sum aggregate.
+ *
  * @param expr The expression to aggregate.
  * @returns A SQL aggregate function call.
  */
@@ -327,6 +360,7 @@ export function sum(expr: ExprValue) {
 
 /**
  * Compute a sample variance aggregate.
+ *
  * @param expr The expression to aggregate.
  * @returns A SQL aggregate function call.
  */
@@ -336,6 +370,7 @@ export function variance(expr: ExprValue) {
 
 /**
  * Compute a population variance aggregate.
+ *
  * @param expr The expression to aggregate.
  * @returns A SQL aggregate function call.
  */

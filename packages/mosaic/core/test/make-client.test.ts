@@ -1,18 +1,17 @@
 import { Query } from '@uwdata/mosaic-sql';
 import { describe, expect, it } from 'vitest';
-import { Coordinator, makeClient, Selection } from '../src/index.js';
+
 import { NodeConnector } from '../src/connectors/NodeConnector.js';
+import { Coordinator, makeClient, Selection } from '../src/index.js';
 
 describe('makeClient', () => {
   it('should create a connected client and destroy it', async () => {
-    const mc = new Coordinator(await NodeConnector.make(), {
-      logger: null,
-    });
+    const mc = new Coordinator(await NodeConnector.make(), { logger: null });
 
     await mc.exec(
       `CREATE TABLE foo AS (
         SELECT 1
-      )`
+      )`,
     );
 
     const client = makeClient({
@@ -30,7 +29,7 @@ describe('makeClient', () => {
       clients: new Set([client]),
       predicate: null,
       fields: [],
-      value: null
+      value: null,
     });
 
     // await pending queries before destroying the client

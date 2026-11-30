@@ -53,7 +53,7 @@ import type {
   WindowFunctionNode,
   WindowFrameNode,
   WindowFrameExprNode,
-  WithClauseNode
+  WithClauseNode,
 } from '../../ast/index.js';
 import {
   AGGREGATE,
@@ -109,15 +109,14 @@ import {
   WINDOW_EXTENT_EXPR,
   WINDOW_FRAME,
   WINDOW_FUNCTION,
-  WITH_CLAUSE
+  WITH_CLAUSE,
 } from '../../constants.js';
 
-/**
- * Abstract base class for SQL code generation visitors.
- */
+/** Abstract base class for SQL code generation visitors. */
 export abstract class SQLCodeGenerator {
   /**
    * Convert a SQL AST node to a string using this visitor.
+   *
    * @param node The SQL AST node to convert.
    * @returns The SQL string representation.
    */
@@ -143,60 +142,114 @@ export abstract class SQLCodeGenerator {
 
   protected getVisitMethod(nodeType: string) {
     switch (nodeType) {
-      case AGGREGATE: return this.visitAggregate;
-      case ALL: return this.visitAll;
-      case BETWEEN_OPERATOR: return this.visitBetween;
-      case BINARY_OPERATOR: return this.visitBinary;
-      case CASE: return this.visitCase;
-      case CAST: return this.visitCast;
-      case COLLATE: return this.visitCollate;
-      case COLUMN_PARAM: return this.visitColumnParam;
-      case COLUMN_REF: return this.visitColumnRef;
-      case COLUMNS: return this.visitColumns;
-      case CREATE_QUERY: return this.visitCreateQuery;
-      case CREATE_SCHEMA_QUERY: return this.visitCreateSchemaQuery;
-      case DESCRIBE_QUERY: return this.visitDescribeQuery;
-      case EXPRESSION: return this.visitExpression;
-      case FRAGMENT: return this.visitFragment;
-      case FROM_CLAUSE: return this.visitFromClause;
-      case FUNCTION: return this.visitFunction;
-      case IN_OPERATOR: return this.visitIn;
-      case INTERVAL: return this.visitInterval;
-      case JOIN_CLAUSE: return this.visitJoinClause;
-      case LAMBDA: return this.visitLambda;
-      case LAMBDA_VAR: return this.visitLambdaVar;
-      case LIST: return this.visitList;
-      case LITERAL: return this.visitLiteral;
-      case LOGICAL_OPERATOR: return this.visitLogicalOperator;
-      case NAMED_ARG: return this.visitNamedArg;
-      case NOT_BETWEEN_OPERATOR: return this.visitNotBetween;
-      case ORDER_BY: return this.visitOrderBy;
-      case PARAM: return this.visitParam;
-      case PIVOT_QUERY: return this.visitPivotQuery;
-      case POSITIONAL_REF: return this.visitPositionalRef;
-      case QUANTIFIED_OPERATOR: return this.visitQuantified;
-      case SAMPLE_CLAUSE: return this.visitSampleClause;
-      case SCALAR_SUBQUERY: return this.visitScalarSubquery;
-      case SELECT_CLAUSE: return this.visitSelectClause;
-      case SELECT_QUERY: return this.visitSelectQuery;
-      case SET_OPERATION: return this.visitSetOperation;
-      case SLICE: return this.visitSlice;
-      case SUBSCRIPT: return this.visitSubscript;
-      case TABLE_REF: return this.visitTableRef;
-      case TUPLE: return this.visitTuple;
-      case UNARY_OPERATOR: return this.visitUnary;
-      case UNARY_POSTFIX_OPERATOR: return this.visitUnaryPostfix;
-      case UNNEST: return this.visitUnnest;
-      case VALUES: return this.visitValues;
-      case VERBATIM: return this.visitVerbatim;
-      case WHEN: return this.visitWhen;
-      case WINDOW: return this.visitWindow;
-      case WINDOW_CLAUSE: return this.visitWindowClause;
-      case WINDOW_DEF: return this.visitWindowDef;
-      case WINDOW_EXTENT_EXPR: return this.visitWindowExtentExpr;
-      case WINDOW_FRAME: return this.visitWindowFrame;
-      case WINDOW_FUNCTION: return this.visitWindowFunction;
-      case WITH_CLAUSE: return this.visitWithClause;
+      case AGGREGATE:
+        return this.visitAggregate;
+      case ALL:
+        return this.visitAll;
+      case BETWEEN_OPERATOR:
+        return this.visitBetween;
+      case BINARY_OPERATOR:
+        return this.visitBinary;
+      case CASE:
+        return this.visitCase;
+      case CAST:
+        return this.visitCast;
+      case COLLATE:
+        return this.visitCollate;
+      case COLUMN_PARAM:
+        return this.visitColumnParam;
+      case COLUMN_REF:
+        return this.visitColumnRef;
+      case COLUMNS:
+        return this.visitColumns;
+      case CREATE_QUERY:
+        return this.visitCreateQuery;
+      case CREATE_SCHEMA_QUERY:
+        return this.visitCreateSchemaQuery;
+      case DESCRIBE_QUERY:
+        return this.visitDescribeQuery;
+      case EXPRESSION:
+        return this.visitExpression;
+      case FRAGMENT:
+        return this.visitFragment;
+      case FROM_CLAUSE:
+        return this.visitFromClause;
+      case FUNCTION:
+        return this.visitFunction;
+      case IN_OPERATOR:
+        return this.visitIn;
+      case INTERVAL:
+        return this.visitInterval;
+      case JOIN_CLAUSE:
+        return this.visitJoinClause;
+      case LAMBDA:
+        return this.visitLambda;
+      case LAMBDA_VAR:
+        return this.visitLambdaVar;
+      case LIST:
+        return this.visitList;
+      case LITERAL:
+        return this.visitLiteral;
+      case LOGICAL_OPERATOR:
+        return this.visitLogicalOperator;
+      case NAMED_ARG:
+        return this.visitNamedArg;
+      case NOT_BETWEEN_OPERATOR:
+        return this.visitNotBetween;
+      case ORDER_BY:
+        return this.visitOrderBy;
+      case PARAM:
+        return this.visitParam;
+      case PIVOT_QUERY:
+        return this.visitPivotQuery;
+      case POSITIONAL_REF:
+        return this.visitPositionalRef;
+      case QUANTIFIED_OPERATOR:
+        return this.visitQuantified;
+      case SAMPLE_CLAUSE:
+        return this.visitSampleClause;
+      case SCALAR_SUBQUERY:
+        return this.visitScalarSubquery;
+      case SELECT_CLAUSE:
+        return this.visitSelectClause;
+      case SELECT_QUERY:
+        return this.visitSelectQuery;
+      case SET_OPERATION:
+        return this.visitSetOperation;
+      case SLICE:
+        return this.visitSlice;
+      case SUBSCRIPT:
+        return this.visitSubscript;
+      case TABLE_REF:
+        return this.visitTableRef;
+      case TUPLE:
+        return this.visitTuple;
+      case UNARY_OPERATOR:
+        return this.visitUnary;
+      case UNARY_POSTFIX_OPERATOR:
+        return this.visitUnaryPostfix;
+      case UNNEST:
+        return this.visitUnnest;
+      case VALUES:
+        return this.visitValues;
+      case VERBATIM:
+        return this.visitVerbatim;
+      case WHEN:
+        return this.visitWhen;
+      case WINDOW:
+        return this.visitWindow;
+      case WINDOW_CLAUSE:
+        return this.visitWindowClause;
+      case WINDOW_DEF:
+        return this.visitWindowDef;
+      case WINDOW_EXTENT_EXPR:
+        return this.visitWindowExtentExpr;
+      case WINDOW_FRAME:
+        return this.visitWindowFrame;
+      case WINDOW_FUNCTION:
+        return this.visitWindowFunction;
+      case WITH_CLAUSE:
+        return this.visitWithClause;
       default:
         throw new Error(`Unknown node type: '${nodeType}'`);
     }
@@ -204,11 +257,12 @@ export abstract class SQLCodeGenerator {
 
   /**
    * Helper method to convert child nodes to strings.
+   *
    * @param nodes Array of child nodes.
    * @returns Array of SQL strings.
    */
   mapToString(nodes: SQLNode[]): string[] {
-    return nodes.map(node => this.toString(node));
+    return nodes.map((node) => this.toString(node));
   }
 
   // Abstract methods that must be implemented by concrete visitors

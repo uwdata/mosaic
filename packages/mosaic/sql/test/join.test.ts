@@ -1,6 +1,17 @@
 import { expect, describe, it } from 'vitest';
-import { asof_join, column, cross_join, eq, from, join, JoinNode, positional_join, walk } from '../src/index.js';
+
 import { FROM_CLAUSE, JOIN_CLAUSE, TABLE_REF } from '../src/constants.js';
+import {
+  asof_join,
+  column,
+  cross_join,
+  eq,
+  from,
+  join,
+  JoinNode,
+  positional_join,
+  walk,
+} from '../src/index.js';
 import { validateQuery } from './util/validate.js';
 
 /** Validate a join clause fragment by wrapping it in a SELECT. */
@@ -25,20 +36,53 @@ describe('Join functions', () => {
     // regular joins
     const on = eq(column('num1', 't1'), column('num2', 't2'));
     await validateJoin(join('t1', 't2', { on }), '"t1" JOIN "t2" ON ("t1"."num1" = "t2"."num2")');
-    await validateJoin(join('t1', 't2', { type: 'INNER', on }), '"t1" JOIN "t2" ON ("t1"."num1" = "t2"."num2")');
-    await validateJoin(join('t1', 't2', { type: 'RIGHT', on }), '"t1" RIGHT JOIN "t2" ON ("t1"."num1" = "t2"."num2")');
-    await validateJoin(join('t1', 't2', { type: 'LEFT', on }), '"t1" LEFT JOIN "t2" ON ("t1"."num1" = "t2"."num2")');
-    await validateJoin(join('t1', 't2', { type: 'FULL', on }), '"t1" FULL JOIN "t2" ON ("t1"."num1" = "t2"."num2")');
-    await validateJoin(join('t1', 't2', { type: 'SEMI', on }), '"t1" SEMI JOIN "t2" ON ("t1"."num1" = "t2"."num2")');
-    await validateJoin(join('t1', 't2', { type: 'ANTI', on }), '"t1" ANTI JOIN "t2" ON ("t1"."num1" = "t2"."num2")');
+    await validateJoin(
+      join('t1', 't2', { type: 'INNER', on }),
+      '"t1" JOIN "t2" ON ("t1"."num1" = "t2"."num2")',
+    );
+    await validateJoin(
+      join('t1', 't2', { type: 'RIGHT', on }),
+      '"t1" RIGHT JOIN "t2" ON ("t1"."num1" = "t2"."num2")',
+    );
+    await validateJoin(
+      join('t1', 't2', { type: 'LEFT', on }),
+      '"t1" LEFT JOIN "t2" ON ("t1"."num1" = "t2"."num2")',
+    );
+    await validateJoin(
+      join('t1', 't2', { type: 'FULL', on }),
+      '"t1" FULL JOIN "t2" ON ("t1"."num1" = "t2"."num2")',
+    );
+    await validateJoin(
+      join('t1', 't2', { type: 'SEMI', on }),
+      '"t1" SEMI JOIN "t2" ON ("t1"."num1" = "t2"."num2")',
+    );
+    await validateJoin(
+      join('t1', 't2', { type: 'ANTI', on }),
+      '"t1" ANTI JOIN "t2" ON ("t1"."num1" = "t2"."num2")',
+    );
     const using = ['num1'];
     await validateJoin(join('t1', 't2', { using }), '"t1" JOIN "t2" USING ("num1")');
     await validateJoin(join('t1', 't2', { type: 'INNER', using }), '"t1" JOIN "t2" USING ("num1")');
-    await validateJoin(join('t1', 't2', { type: 'RIGHT', using }), '"t1" RIGHT JOIN "t2" USING ("num1")');
-    await validateJoin(join('t1', 't2', { type: 'LEFT', using }), '"t1" LEFT JOIN "t2" USING ("num1")');
-    await validateJoin(join('t1', 't2', { type: 'FULL', using }), '"t1" FULL JOIN "t2" USING ("num1")');
-    await validateJoin(join('t1', 't2', { type: 'SEMI', using }), '"t1" SEMI JOIN "t2" USING ("num1")');
-    await validateJoin(join('t1', 't2', { type: 'ANTI', using }), '"t1" ANTI JOIN "t2" USING ("num1")');
+    await validateJoin(
+      join('t1', 't2', { type: 'RIGHT', using }),
+      '"t1" RIGHT JOIN "t2" USING ("num1")',
+    );
+    await validateJoin(
+      join('t1', 't2', { type: 'LEFT', using }),
+      '"t1" LEFT JOIN "t2" USING ("num1")',
+    );
+    await validateJoin(
+      join('t1', 't2', { type: 'FULL', using }),
+      '"t1" FULL JOIN "t2" USING ("num1")',
+    );
+    await validateJoin(
+      join('t1', 't2', { type: 'SEMI', using }),
+      '"t1" SEMI JOIN "t2" USING ("num1")',
+    );
+    await validateJoin(
+      join('t1', 't2', { type: 'ANTI', using }),
+      '"t1" ANTI JOIN "t2" USING ("num1")',
+    );
 
     // redundant aliases on schema-qualified operands are not serialized
     expect(String(join(['s', 't1'], 't2'))).toBe('"s"."t1" NATURAL JOIN "t2"');
@@ -47,7 +91,10 @@ describe('Join functions', () => {
     const X = from('t1').as('X');
     const Y = from('t2').as('Y');
     await validateJoin(join(X, Y, { using }), '"t1" AS "X" JOIN "t2" AS "Y" USING ("num1")');
-    await validateJoin(join(X, Y, { on: eq(column('num1', 'X'), column('num1', 'Y')) }), '"t1" AS "X" JOIN "t2" AS "Y" ON ("X"."num1" = "Y"."num1")');
+    await validateJoin(
+      join(X, Y, { on: eq(column('num1', 'X'), column('num1', 'Y')) }),
+      '"t1" AS "X" JOIN "t2" AS "Y" ON ("X"."num1" = "Y"."num1")',
+    );
 
     // throw on double condition
     expect(() => join('t1', 't2', { on, using })).toThrow();
@@ -63,26 +110,46 @@ describe('Join functions', () => {
 
   it('include asof_join', async () => {
     const using = ['num1', 'num2'];
-    await validateJoin(asof_join('t1', 't2', { using }), '"t1" ASOF JOIN "t2" USING ("num1", "num2")');
-    await validateJoin(asof_join('t1', 't2', { type: 'INNER', using }), '"t1" ASOF JOIN "t2" USING ("num1", "num2")');
-    await validateJoin(asof_join('t1', 't2', { type: 'RIGHT', using }), '"t1" ASOF RIGHT JOIN "t2" USING ("num1", "num2")');
-    await validateJoin(asof_join('t1', 't2', { type: 'LEFT', using }), '"t1" ASOF LEFT JOIN "t2" USING ("num1", "num2")');
-    await validateJoin(asof_join('t1', 't2', { type: 'FULL', using }), '"t1" ASOF FULL JOIN "t2" USING ("num1", "num2")');
-    await validateJoin(asof_join('t1', 't2', { type: 'SEMI', using }), '"t1" ASOF SEMI JOIN "t2" USING ("num1", "num2")');
-    await validateJoin(asof_join('t1', 't2', { type: 'ANTI', using }), '"t1" ASOF ANTI JOIN "t2" USING ("num1", "num2")');
+    await validateJoin(
+      asof_join('t1', 't2', { using }),
+      '"t1" ASOF JOIN "t2" USING ("num1", "num2")',
+    );
+    await validateJoin(
+      asof_join('t1', 't2', { type: 'INNER', using }),
+      '"t1" ASOF JOIN "t2" USING ("num1", "num2")',
+    );
+    await validateJoin(
+      asof_join('t1', 't2', { type: 'RIGHT', using }),
+      '"t1" ASOF RIGHT JOIN "t2" USING ("num1", "num2")',
+    );
+    await validateJoin(
+      asof_join('t1', 't2', { type: 'LEFT', using }),
+      '"t1" ASOF LEFT JOIN "t2" USING ("num1", "num2")',
+    );
+    await validateJoin(
+      asof_join('t1', 't2', { type: 'FULL', using }),
+      '"t1" ASOF FULL JOIN "t2" USING ("num1", "num2")',
+    );
+    await validateJoin(
+      asof_join('t1', 't2', { type: 'SEMI', using }),
+      '"t1" ASOF SEMI JOIN "t2" USING ("num1", "num2")',
+    );
+    await validateJoin(
+      asof_join('t1', 't2', { type: 'ANTI', using }),
+      '"t1" ASOF ANTI JOIN "t2" USING ("num1", "num2")',
+    );
 
     // throw on missing condition
     expect(() => asof_join('t1', 't2', { type: 'RIGHT' })).toThrow();
   });
 
   it('are walkable', () => {
-    expect(() => walk(
-      join('t1', 't2'),
-      (x) => {
+    expect(() =>
+      walk(join('t1', 't2'), (x) => {
         if (x.type !== JOIN_CLAUSE && x.type !== FROM_CLAUSE && x.type !== TABLE_REF) {
           throw new Error('Unexpected node type.');
         }
-      }
-    )).not.toThrow();
+      }),
+    ).not.toThrow();
   });
 });

@@ -3,6 +3,7 @@ import { fn } from '../util/function.js';
 
 /**
  * Returns the first non-null argument.
+ *
  * @param expr The input expressions.
  */
 export function coalesce(...expr: ExprValue[]) {
@@ -11,6 +12,7 @@ export function coalesce(...expr: ExprValue[]) {
 
 /**
  * Returns null if the two arguments are equal, otherwise returns the first.
+ *
  * @param a The input expression.
  * @param b The expression to compare against.
  */

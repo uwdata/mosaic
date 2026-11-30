@@ -1,6 +1,6 @@
-import type { Query } from './query.js';
 import { SCALAR_SUBQUERY } from '../constants.js';
 import { ExprNode } from './node.js';
+import type { Query } from './query.js';
 
 export class ScalarSubqueryNode extends ExprNode {
   /** The scalar subquery. */
@@ -8,6 +8,7 @@ export class ScalarSubqueryNode extends ExprNode {
 
   /**
    * Instantiate a scalar subquery node.
+   *
    * @param subquery The scalar subquery.
    */
   constructor(subquery: Query) {

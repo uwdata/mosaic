@@ -3,6 +3,7 @@ import { asNode } from '../util/ast.js';
 
 /**
  * Perform a type cast.
+ *
  * @param expr The expression to type cast.
  * @param type The type to cast to.
  */
@@ -12,6 +13,7 @@ export function cast(expr: unknown, type: string) {
 
 /**
  * Cast an expression to a 32-bit integer type.
+ *
  * @param expr The expression to type cast.
  */
 export function int32(expr: unknown) {
@@ -20,6 +22,7 @@ export function int32(expr: unknown) {
 
 /**
  * Cast an expression to a 32-bit floating point number type.
+ *
  * @param expr The expression to type cast.
  */
 export function float32(expr: unknown) {
@@ -28,6 +31,7 @@ export function float32(expr: unknown) {
 
 /**
  * Cast an expression to a 64-bit floating point number type.
+ *
  * @param expr The expression to type cast.
  */
 export function float64(expr: unknown) {
@@ -36,6 +40,7 @@ export function float64(expr: unknown) {
 
 /**
  * Perform a type cast that returns NULL if the cast fails.
+ *
  * @param expr The expression to type cast.
  * @param type The type to cast to.
  */

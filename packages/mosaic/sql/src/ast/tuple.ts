@@ -7,6 +7,7 @@ export class TupleNode extends ExprNode {
 
   /**
    * Instantiate a tuple node.
+   *
    * @param values
    */
   constructor(values: ExprNode[]) {

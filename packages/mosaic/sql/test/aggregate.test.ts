@@ -1,6 +1,46 @@
 import { expect, describe, it } from 'vitest';
+
+import {
+  argmax,
+  argmin,
+  arrayAgg,
+  avg,
+  column,
+  corr,
+  count,
+  covariance,
+  covarPop,
+  entropy,
+  first,
+  geomean,
+  gt,
+  kurtosis,
+  last,
+  mad,
+  max,
+  median,
+  min,
+  mode,
+  product,
+  quantile,
+  regrAvgX,
+  regrAvgY,
+  regrCount,
+  regrIntercept,
+  regrR2,
+  regrSlope,
+  regrSXX,
+  regrSXY,
+  regrSYY,
+  skewness,
+  stddev,
+  stddevPop,
+  stringAgg,
+  sum,
+  variance,
+  varPop,
+} from '../src/index.js';
 import { columns } from './util/columns.js';
-import { argmax, argmin, arrayAgg, avg, column, corr, count, covariance, covarPop, entropy, first, geomean, gt, kurtosis, last, mad, max, median, min, mode, product, quantile, regrAvgX, regrAvgY, regrCount, regrIntercept, regrR2, regrSlope, regrSXX, regrSXY, regrSYY, skewness, stddev, stddevPop, stringAgg, sum, variance, varPop } from '../src/index.js';
 
 describe('Aggregate functions', () => {
   it('include accessible metadata', () => {
@@ -18,8 +58,9 @@ describe('Aggregate functions', () => {
 
   it('support filter', async () => {
     const foo = column('num1');
-    await expect(avg(foo).where(gt(foo, 5)))
-      .toBeValidExpr('avg("num1") FILTER (WHERE ("num1" > 5))');
+    await expect(avg(foo).where(gt(foo, 5))).toBeValidExpr(
+      'avg("num1") FILTER (WHERE ("num1" > 5))',
+    );
   });
 
   it('include arg_max', async () => {

@@ -1,4 +1,5 @@
 import { expect, describe, it } from 'vitest';
+
 import { literal } from '../src/index.js';
 
 describe('literal', () => {
@@ -8,7 +9,7 @@ describe('literal', () => {
   });
 
   it('handles strings', () => {
-    expect(`${literal('foo')}`).toBe('\'foo\'');
+    expect(`${literal('foo')}`).toBe("'foo'");
   });
 
   it('handles numbers', () => {
@@ -32,11 +33,11 @@ describe('literal', () => {
   it('handles dates and timestamps', () => {
     const d = new Date(2010, 2, 3, 4, 5, 6);
     expect(`${literal(d)}`).toBe(`epoch_ms(${+d})`);
-    expect(`${literal(new Date(Date.UTC(2000, 0, 1)))}`).toBe('DATE \'2000-01-01\'');
+    expect(`${literal(new Date(Date.UTC(2000, 0, 1)))}`).toBe("DATE '2000-01-01'");
     expect(`${literal(new Date(NaN))}`).toBe('NULL');
   });
 
   it('handles regular expressions', () => {
-    expect(`${literal(/\w+/)}`).toBe('\'\\w+\'');
+    expect(`${literal(/\w+/)}`).toBe("'\\w+'");
   });
 });

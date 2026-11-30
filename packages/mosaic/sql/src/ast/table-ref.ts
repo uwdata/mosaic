@@ -3,6 +3,7 @@ import { ExprNode } from './node.js';
 
 /**
  * Check if a value is a table reference node.
+ *
  * @param value The value to check.
  */
 export function isTableRef(value: unknown): value is TableRefNode {
@@ -15,6 +16,7 @@ export class TableRefNode extends ExprNode {
 
   /**
    * Instantiate a table reference node.
+   *
    * @param table The table name.
    */
   constructor(table: string | string[]) {
@@ -22,9 +24,7 @@ export class TableRefNode extends ExprNode {
     this.table = [table].flat();
   }
 
-  /**
-   * The table name without database or schema namespaces.
-   */
+  /** The table name without database or schema namespaces. */
   get name() {
     return this.table[this.table.length - 1];
   }

@@ -1,7 +1,16 @@
+import {
+  Query,
+  TableRefNode,
+  column,
+  createSchema,
+  createTable,
+  loadParquet,
+  sql,
+} from '@uwdata/mosaic-sql';
 import { describe, it, expect } from 'vitest';
-import { Query, TableRefNode, column, createSchema, createTable, loadParquet, sql } from '@uwdata/mosaic-sql';
-import { intersects, queryTables, union } from '../src/util/query-tables.js';
+
 import type { QueryRequest } from '../src/types.js';
+import { intersects, queryTables, union } from '../src/util/query-tables.js';
 
 const arrow = (query: QueryRequest['query']) => queryTables({ type: 'arrow', query });
 const exec = (query: QueryRequest['query']) => queryTables({ type: 'exec', query });
@@ -51,7 +60,10 @@ describe('queryTables', () => {
   });
 
   it('marks reads unknown for a create from a SQL string', () => {
-    expect(exec(createTable('t', 'SELECT * FROM base'))).toEqual({ reads: null, writes: new Set(['t']) });
+    expect(exec(createTable('t', 'SELECT * FROM base'))).toEqual({
+      reads: null,
+      writes: new Set(['t']),
+    });
   });
 
   it('touches no tables for a schema create', () => {

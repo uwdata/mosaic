@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { lruCache } from '../src/util/cache.js';
 
 describe('lruCache', () => {

@@ -1,5 +1,5 @@
-import type { ParamLike } from '../types.js';
 import { PARAM } from '../constants.js';
+import type { ParamLike } from '../types.js';
 import { ExprNode } from './node.js';
 
 export class ParamNode extends ExprNode {
@@ -8,6 +8,7 @@ export class ParamNode extends ExprNode {
 
   /**
    * Instantiate a param node with a dynamic parameter.
+   *
    * @param param The dynamic parameter.
    */
   constructor(param: ParamLike) {
@@ -15,9 +16,7 @@ export class ParamNode extends ExprNode {
     this.param = param;
   }
 
-  /**
-   * Returns the current parameter value.
-   */
+  /** Returns the current parameter value. */
   get value() {
     return this.param.value;
   }

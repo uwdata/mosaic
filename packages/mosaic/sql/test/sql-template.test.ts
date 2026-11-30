@@ -1,7 +1,8 @@
 import { expect, describe, it } from 'vitest';
-import { stubParam } from './util/stub-param.js';
+
 import { column, isParamLike, sql } from '../src/index.js';
 import { columns, params } from './util/columns.js';
+import { stubParam } from './util/stub-param.js';
 
 describe('sql expression', () => {
   it('creates basic SQL expressions', async () => {

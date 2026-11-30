@@ -21,7 +21,7 @@ export {
   clausePoints,
   clauseMatch,
   clauseMatchAny,
-  clauseNone
+  clauseNone,
 } from './clause/index.js';
 
 export { lruCache, voidCache } from './util/cache.js';

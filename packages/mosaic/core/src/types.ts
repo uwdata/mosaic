@@ -1,15 +1,18 @@
-import type { CreateQuery, CreateSchemaQuery, DescribeQuery, ExprNode, MaybeArray, Query, TableRefNode } from '@uwdata/mosaic-sql';
+import type {
+  CreateQuery,
+  CreateSchemaQuery,
+  DescribeQuery,
+  ExprNode,
+  MaybeArray,
+  Query,
+  TableRefNode,
+} from '@uwdata/mosaic-sql';
 
 /** Arrow IPC bytes as returned by a connector. */
 export type ArrowIPCBytes = ArrayBuffer | Uint8Array | Uint8Array[];
 
 /** Query type accepted by a coordinator. */
-export type QueryType =
-  | string
-  | Query
-  | CreateQuery
-  | CreateSchemaQuery
-  | DescribeQuery;
+export type QueryType = string | Query | CreateQuery | CreateSchemaQuery | DescribeQuery;
 
 /** Type for a query request. */
 export interface QueryRequest {
@@ -27,66 +30,44 @@ export interface QueryEntry {
 }
 
 /** String indicating a JavaScript data type. */
-export type JSType =
-  | 'null'
-  | 'number'
-  | 'date'
-  | 'boolean'
-  | 'string'
-  | 'array'
-  | 'object';
+export type JSType = 'null' | 'number' | 'date' | 'boolean' | 'string' | 'array' | 'object';
 
 /** String indicating a requested summary statistic. */
-export type Stat =
-  | 'count'
-  | 'nulls'
-  | 'max'
-  | 'min'
-  | 'distinct';
+export type Stat = 'count' | 'nulls' | 'max' | 'min' | 'distinct';
 
 /** A reference to a database column or expression. */
 export type FieldRef = string | ExprNode;
 
-/**
- * A request for metadata information about a database column.
- */
+/** A request for metadata information about a database column. */
 export interface FieldInfoRequest {
   table: string | TableRefNode;
   column: FieldRef;
   stats?: Stat[];
 }
 
-/**
- * A response with metadata information about a database column.
- */
+/** A response with metadata information about a database column. */
 export interface FieldInfo extends Partial<Record<Stat, number>> {
-  table: string | TableRefNode,
-  column: string,
-  sqlType: string,
-  type: JSType,
-  nullable: boolean
+  table: string | TableRefNode;
+  column: string;
+  sqlType: string;
+  type: JSType;
+  nullable: boolean;
 }
 
 /** A result row from a DESCRIBE query. */
 export interface ColumnDescription {
-  column_name: string,
-  column_type: string,
-  null: 'YES' | 'NO'
+  column_name: string;
+  column_type: string;
+  null: 'YES' | 'NO';
 }
 
-/**
- * Interface for components that perform selection activation.
- */
+/** Interface for components that perform selection activation. */
 export interface Activatable {
-  /**
-   * Activate the selection that this component publishes to.
-   */
+  /** Activate the selection that this component publishes to. */
   activate(): void;
 }
 
-/**
- * Interface for cache implementations.
- */
+/** Interface for cache implementations. */
 export interface Cache {
   get(key: string): unknown;
   set(key: string, value: unknown, bytes: number): unknown;
@@ -94,9 +75,7 @@ export interface Cache {
   bytes(): number;
 }
 
-/**
- * Interface for logger implementations
- */
+/** Interface for logger implementations */
 export interface Logger {
   debug(...args: unknown[]): void;
   info(...args: unknown[]): void;

@@ -1,12 +1,12 @@
 import { defineConfig, type Plugin } from 'vitepress';
 import llmstxt from 'vitepress-plugin-llms';
+
 import { sourceCondition } from '../../vite.config.js';
 
 /**
- * Derives llm-only/llm-exclude markers for vitepress-plugin-llms from the
- * JS/Python language toggle convention (LangToggle + v-if="language === ...").
- * The LLM output gets labeled language sections instead of toggle markup;
- * pages need no extra syntax. Must run before the llmstxt() plugin.
+ * Derives llm-only/llm-exclude markers for vitepress-plugin-llms from the JS/Python language toggle
+ * convention (LangToggle + v-if="language === ..."). The LLM output gets labeled language sections
+ * instead of toggle markup; pages need no extra syntax. Must run before the llmstxt() plugin.
  */
 function langToggleLLMMarkers(): Plugin {
   return {
@@ -27,8 +27,9 @@ function langToggleLLMMarkers(): Plugin {
           const closing = lang;
           lang = null;
           return closing ? `${marker(`end ${closing} API`)}\n\n${line}` : line;
-        });
-    }
+        },
+      );
+    },
   };
 }
 
@@ -43,32 +44,29 @@ export default defineConfig({
     plugins: [
       langToggleLLMMarkers(),
       llmstxt({
-        description: 'An extensible framework for linking databases and interactive views, for scalable data visualization and exploration.',
+        description:
+          'An extensible framework for linking databases and interactive views, for scalable data visualization and exploration.',
         details: [
           'Mosaic is a framework for linking data visualizations, tables, input widgets, and other data-driven components, while leveraging a database (DuckDB, server-side or in-browser via WebAssembly) for scalable processing of millions or even billions of data points. Components are linked through reactive params and selections that enable cross-filtering and other coordinated interactions.',
           '',
-          'Key packages: mosaic-core (client-coordinator architecture), mosaic-sql (SQL query builder), mosaic-inputs (menus, sliders, tables), vgplot (a grammar of interactive graphics built on Mosaic; optional — any component can be a Mosaic client), and mosaic-spec (a declarative JSON/YAML format for vgplot plots and dashboards).'
-        ].join('\n')
-      }) as [Plugin, Plugin]
-    ]
+          'Key packages: mosaic-core (client-coordinator architecture), mosaic-sql (SQL query builder), mosaic-inputs (menus, sliders, tables), vgplot (a grammar of interactive graphics built on Mosaic; optional — any component can be a Mosaic client), and mosaic-spec (a declarative JSON/YAML format for vgplot plots and dashboards).',
+        ].join('\n'),
+      }) as [Plugin, Plugin],
+    ],
   },
   themeConfig: {
     // https://vitepress.dev/reference/default-theme-config
-    logo: {
-      light: '/mosaic.svg',
-      dark: '/mosaic-dark.svg',
-      alt: 'Mosaic'
-    },
+    logo: { light: '/mosaic.svg', dark: '/mosaic-dark.svg', alt: 'Mosaic' },
     siteTitle: false,
 
     footer: {
-      message: 'Mosaic is a collaboration of the <a href="https://idl.uw.edu/">UW Interactive Data Lab</a> and the <a href="https://dig.cmu.edu/">CMU Data Interaction Group</a>.',
-      copyright: 'Released under the BSD License. Copyright © 2023-Present UW Interactive Data Lab.'
+      message:
+        'Mosaic is a collaboration of the <a href="https://idl.uw.edu/">UW Interactive Data Lab</a> and the <a href="https://dig.cmu.edu/">CMU Data Interaction Group</a>.',
+      copyright:
+        'Released under the BSD License. Copyright © 2023-Present UW Interactive Data Lab.',
     },
 
-    search: {
-      provider: "local"
-    },
+    search: { provider: 'local' },
 
     nav: [
       { text: 'Overview', link: '/what-is-mosaic/' },
@@ -82,11 +80,11 @@ export default defineConfig({
           { text: 'Mosaic Spec', link: '/spec/' },
           { text: 'Mosaic Server', link: '/server/' },
           { text: 'Jupyter Widget', link: '/jupyter/' },
-          { text: 'Web Clients', link: '/web-clients/' }
-        ]
+          { text: 'Web Clients', link: '/web-clients/' },
+        ],
       },
       { text: 'Examples', link: '/examples/' },
-      { text: 'Reference', link: '/api/' }
+      { text: 'Reference', link: '/api/' },
     ],
 
     sidebar: {
@@ -97,8 +95,8 @@ export default defineConfig({
           items: [
             { text: 'What is Mosaic?', link: '/what-is-mosaic/' },
             { text: 'Why Mosaic?', link: '/why-mosaic/' },
-            { text: 'Get Started', link: '/get-started/' }
-          ]
+            { text: 'Get Started', link: '/get-started/' },
+          ],
         },
         {
           text: 'Guide',
@@ -111,21 +109,15 @@ export default defineConfig({
             { text: 'Mosaic Spec', link: '/spec/' },
             { text: 'Mosaic Server', link: '/server/' },
             { text: 'Jupyter Widget', link: '/jupyter/' },
-            { text: 'Web Clients', link: '/web-clients/' }
-          ]
+            { text: 'Web Clients', link: '/web-clients/' },
+          ],
         },
         { text: 'Examples', link: '/examples/' },
-        { text: 'API Reference', link: '/api/' }
+        { text: 'API Reference', link: '/api/' },
       ],
 
       '/examples/': [
-        {
-          text: 'Examples',
-          collapsed: true,
-          items: [
-            { text: 'Overview', link: '/examples/' }
-          ],
-        },
+        { text: 'Examples', collapsed: true, items: [{ text: 'Overview', link: '/examples/' }] },
         {
           text: 'Basic Marks & Inputs',
           collapsed: true,
@@ -142,8 +134,8 @@ export default defineConfig({
             { text: 'Voronoi Diagram', link: '/examples/voronoi' },
             { text: 'Seattle Temperatures', link: '/examples/seattle-temp' },
             { text: 'Sorted Bars', link: '/examples/sorted-bars' },
-            { text: 'Sortable Table', link: '/examples/table' }
-          ]
+            { text: 'Sortable Table', link: '/examples/table' },
+          ],
         },
         {
           text: 'Data Transformation',
@@ -160,8 +152,8 @@ export default defineConfig({
             { text: 'Seattle Weather Pivot', link: '/examples/seattle-weather-pivot' },
             { text: 'Overview + Detail', link: '/examples/overview-detail' },
             { text: 'Wind Map', link: '/examples/wind-map' },
-            { text: 'WNBA Shot Chart', link: '/examples/wnba-shots' }
-          ]
+            { text: 'WNBA Shot Chart', link: '/examples/wnba-shots' },
+          ],
         },
         {
           text: 'Maps & Spatial Data',
@@ -173,8 +165,8 @@ export default defineConfig({
             { text: 'U.S. Counties', link: '/examples/us-county-map' },
             { text: 'U.S. Unemployment', link: '/examples/unemployment' },
             { text: 'Walmart Openings', link: '/examples/walmart-openings' },
-            { text: 'NYC Taxi Rides', link: '/examples/nyc-taxi-rides' }
-          ]
+            { text: 'NYC Taxi Rides', link: '/examples/nyc-taxi-rides' },
+          ],
         },
         {
           text: 'Multi-View Coordination',
@@ -189,8 +181,8 @@ export default defineConfig({
             { text: 'Pan & Zoom', link: '/examples/pan-zoom' },
             { text: 'Scatter Plot Matrix', link: '/examples/splom' },
             { text: 'Seattle Weather', link: '/examples/weather' },
-            { text: 'Sketch Aggregates', link: '/examples/sketch-aggregates' }
-          ]
+            { text: 'Sketch Aggregates', link: '/examples/sketch-aggregates' },
+          ],
         },
         {
           text: 'Density Visualizations',
@@ -202,19 +194,13 @@ export default defineConfig({
             { text: 'Density 2D', link: '/examples/density2d' },
             { text: 'Flights Density', link: '/examples/flights-density' },
             { text: 'Flights Hexbin', link: '/examples/flights-hexbin' },
-            { text: 'Line Density', link: '/examples/line-density' }
-          ]
-        }
+            { text: 'Line Density', link: '/examples/line-density' },
+          ],
+        },
       ],
 
       '/api/': [
-        {
-          text: 'API Reference',
-          collapsed: true,
-          items: [
-            { text: 'Overview', link: '/api/' }
-          ],
-        },
+        { text: 'API Reference', collapsed: true, items: [{ text: 'Overview', link: '/api/' }] },
         {
           text: 'Mosaic Core',
           collapsed: true,
@@ -224,8 +210,8 @@ export default defineConfig({
             { text: 'Connectors', link: '/api/core/connectors' },
             { text: 'Param', link: '/api/core/param' },
             { text: 'Selection', link: '/api/core/selection' },
-            { text: 'Multi-Database Support', link: '/api/core/multi-database-support' }
-          ]
+            { text: 'Multi-Database Support', link: '/api/core/multi-database-support' },
+          ],
         },
 
         {
@@ -238,8 +224,8 @@ export default defineConfig({
             { text: 'Date Functions', link: '/api/sql/date-functions' },
             { text: 'Aggregate Functions', link: '/api/sql/aggregate-functions' },
             { text: 'Window Functions', link: '/api/sql/window-functions' },
-            { text: 'Data Loading', link: '/api/sql/data-loading' }
-          ]
+            { text: 'Data Loading', link: '/api/sql/data-loading' },
+          ],
         },
         {
           text: 'Mosaic Inputs',
@@ -248,8 +234,8 @@ export default defineConfig({
             { text: 'Menu', link: '/api/inputs/menu' },
             { text: 'Search', link: '/api/inputs/search' },
             { text: 'Slider', link: '/api/inputs/slider' },
-            { text: 'Table', link: '/api/inputs/table' }
-          ]
+            { text: 'Table', link: '/api/inputs/table' },
+          ],
         },
         {
           text: 'Mosaic vgplot',
@@ -261,31 +247,31 @@ export default defineConfig({
             { text: 'Interactors', link: '/api/vgplot/interactors' },
             { text: 'Legends', link: '/api/vgplot/legends' },
             { text: 'Layout', link: '/api/vgplot/layout' },
-            { text: 'API Context', link: '/api/vgplot/context' }
-          ]
+            { text: 'API Context', link: '/api/vgplot/context' },
+          ],
         },
         {
           text: 'Mosaic Spec',
           collapsed: true,
           items: [
             { text: 'Specification Format', link: '/api/spec/format' },
-            { text: 'Parser & Generators', link: '/api/spec/parser-generators' }
-          ]
+            { text: 'Parser & Generators', link: '/api/spec/parser-generators' },
+          ],
         },
         {
           text: 'Mosaic DuckDB',
           collapsed: true,
           items: [
             { text: 'DuckDB API', link: '/api/duckdb/duckdb' },
-            { text: 'Data Server', link: '/api/duckdb/data-server' }
-          ]
+            { text: 'Data Server', link: '/api/duckdb/data-server' },
+          ],
         },
-      ]
+      ],
     },
 
     socialLinks: [
       { icon: 'github', link: 'https://github.com/uwdata/mosaic' },
-      { icon: 'bluesky', link: 'https://bsky.app/profile/idl.uw.edu' }
-    ]
-  }
+      { icon: 'bluesky', link: 'https://bsky.app/profile/idl.uw.edu' },
+    ],
+  },
 });

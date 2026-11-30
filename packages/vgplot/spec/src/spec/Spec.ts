@@ -1,20 +1,20 @@
 import { DataDefinition } from './Data.js';
-import { ParamDefinition, ParamRef } from './Param.js';
 import { HConcat } from './HConcat.js';
-import { VConcat } from './VConcat.js';
 import { HSpace } from './HSpace.js';
-import { VSpace } from './VSpace.js';
 import { Menu, Search, Slider, Table } from './Input.js';
+import { ParamDefinition, ParamRef } from './Param.js';
 import { Plot } from './Plot.js';
-import { PlotMark } from './PlotMark.js';
-import { Legend } from './PlotLegend.js';
 import { PlotAttributes } from './PlotAttribute.js';
+import { Legend } from './PlotLegend.js';
+import { PlotMark } from './PlotMark.js';
+import { VConcat } from './VConcat.js';
+import { VSpace } from './VSpace.js';
 
 /** Specification metadata. */
 export interface Meta extends Record<string, any> {
   /** The specification title. */
   title?: string;
-  /** A description of the specification content.  */
+  /** A description of the specification content. */
   description?: string;
   /** Credits or other acknowledgements. */
   credit?: string;
@@ -34,9 +34,10 @@ export type Params = Record<string, ParamDefinition>;
 /** Top-level specification properties. */
 export interface SpecHead {
   /**
-   * A [JSON schema](http://json-schema.org/) URL for this specification,
-   * such as https://uwdata.github.io/mosaic/schema/latest.json. This property
-   * enables validation and autocomplete in editors with JSON schema support.
+   * A [JSON schema](http://json-schema.org/) URL for this specification, such as
+   * https://uwdata.github.io/mosaic/schema/latest.json. This property enables validation and
+   * autocomplete in editors with JSON schema support.
+   *
    * @format uri
    */
   $schema?: string;

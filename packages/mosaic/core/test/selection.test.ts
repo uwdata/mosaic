@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { clauseNone, clausePoint, Selection } from '../src/index.js';
 
 describe('Selection', () => {
@@ -29,9 +30,7 @@ describe('Selection', () => {
   it('relays reset downstream ', () => {
     const selectionA = new Selection();
     const selectionB = new Selection();
-    const upstreamSelection = Selection.crossfilter({
-      include: [selectionA, selectionB],
-    });
+    const upstreamSelection = Selection.crossfilter({ include: [selectionA, selectionB] });
 
     const clauseA = clausePoint('a', 1, { source: {} });
     const clauseB = clausePoint('b', 2, { source: {} });
@@ -54,9 +53,7 @@ describe('Selection', () => {
   it('can specify a clause to reset', () => {
     const selectionA = new Selection();
     const selectionB = new Selection();
-    const upstreamSelection = Selection.crossfilter({
-      include: [selectionA, selectionB],
-    });
+    const upstreamSelection = Selection.crossfilter({ include: [selectionA, selectionB] });
 
     const clauseA = clausePoint('a', 1, { source: {} });
     const clauseB = clausePoint('b', 2, { source: {} });
@@ -71,6 +68,5 @@ describe('Selection', () => {
     upstreamSelection.reset([clauseB]);
     expect(upstreamSelection.clauses).toHaveLength(1);
     expect(upstreamSelection.clauses).toContain(clauseA);
-
   });
 });

@@ -1,4 +1,5 @@
 import { expect, describe, it } from 'vitest';
+
 import { Query, cte, values } from '../src/index.js';
 import { validateQuery } from './util/validate.js';
 

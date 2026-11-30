@@ -1,5 +1,24 @@
 import { expect, describe, it } from 'vitest';
-import { abs, add, asVerbatim, collectAggregates, collectColumns, collectParams, column, count, div, eq, isAggregateExpression, join, Query, ScalarSubqueryNode, sql, sum, WindowDefNode } from '../src/index.js';
+
+import {
+  abs,
+  add,
+  asVerbatim,
+  collectAggregates,
+  collectColumns,
+  collectParams,
+  column,
+  count,
+  div,
+  eq,
+  isAggregateExpression,
+  join,
+  Query,
+  ScalarSubqueryNode,
+  sql,
+  sum,
+  WindowDefNode,
+} from '../src/index.js';
 import type { ExprNode } from '../src/index.js';
 import { stubParam } from './util/stub-param.js';
 import { validateQuery } from './util/validate.js';
@@ -9,9 +28,7 @@ import { validateQuery } from './util/validate.js';
 function markStyleQuery(fields: Record<string, ExprNode>) {
   const q = Query.from('t1').select(fields);
   const entries = Object.entries(fields);
-  const dims = entries
-    .filter(([, f]) => !isAggregateExpression(f))
-    .map(([as]) => as);
+  const dims = entries.filter(([, f]) => !isAggregateExpression(f)).map(([as]) => as);
   if (dims.length < entries.length) q.groupby(dims);
   return q;
 }
@@ -41,18 +58,16 @@ describe('Visitor functions', () => {
 
   it('include columns inside a join condition', () => {
     const q = Query.select('*').from(
-      join('t1', 't2', { on: eq(column('a', 't1'), column('b', 't2')) })
+      join('t1', 't2', { on: eq(column('a', 't1'), column('b', 't2')) }),
     );
-    const cols = collectColumns(q).map(c => c.column);
+    const cols = collectColumns(q).map((c) => c.column);
     expect(cols).toContain('a');
     expect(cols).toContain('b');
   });
 
   it('include params inside a join condition', () => {
     const p = stubParam(1);
-    const q = Query.select('*').from(
-      join('t1', 't2', { on: eq(column('a', 't1'), p) })
-    );
+    const q = Query.select('*').from(join('t1', 't2', { on: eq(column('a', 't1'), p) }));
     expect(collectParams(q)).toStrictEqual([p]);
   });
 
@@ -60,13 +75,13 @@ describe('Visitor functions', () => {
     const aggQuery = Query.select({
       count: count(),
       sum: sum('num1'),
-      mix: add(sum('num1'), sum('num2'))
+      mix: add(sum('num1'), sum('num2')),
     }).from('t1');
     expect(collectAggregates(aggQuery)).toHaveLength(4);
     await validateQuery(aggQuery);
 
     const normQuery = Query.select({
-      norm: div(1, new ScalarSubqueryNode(Query.select({ count: count() }).from('t1')))
+      norm: div(1, new ScalarSubqueryNode(Query.select({ count: count() }).from('t1'))),
     }).from('t1');
     expect(collectAggregates(normQuery)).toHaveLength(0);
     await validateQuery(normQuery);
@@ -95,12 +110,12 @@ describe('Visitor functions', () => {
       ['avg(num1) OVER(PARTITION BY txt1)', sql`avg(num1) OVER(PARTITION BY txt1)`],
       ['avg(num1)\nOVER (PARTITION BY txt1)', sql`avg(num1)\nOVER (PARTITION BY txt1)`],
       ['avg(num1)  over (partition by txt1)', sql`avg(num1)  over (partition by txt1)`],
-      ['avg(num1) OVER (PARTITION BY txt1)', sql`avg(num1) OVER (PARTITION BY txt1)`]
+      ['avg(num1) OVER (PARTITION BY txt1)', sql`avg(num1) OVER (PARTITION BY txt1)`],
     ];
     for (const [text, expr] of variants) {
       expect(isAggregateExpression(expr)).toBe(0);
       await expect(markStyleQuery({ y: expr, d: sql`txt2` })).toBeValidQuery(
-        `SELECT ${text} AS "y", txt2 AS "d" FROM "t1"`
+        `SELECT ${text} AS "y", txt2 AS "d" FROM "t1"`,
       );
     }
   });
@@ -108,11 +123,12 @@ describe('Visitor functions', () => {
   it('include named-window verbatim window detection', async () => {
     const expr = sql`avg(num1) OVER win`;
     expect(isAggregateExpression(expr)).toBe(0);
-    const q = markStyleQuery({ y: expr, d: sql`txt2` })
-      .window({ win: new WindowDefNode().partitionby('txt1') });
+    const q = markStyleQuery({ y: expr, d: sql`txt2` }).window({
+      win: new WindowDefNode().partitionby('txt1'),
+    });
     await expect(q).toBeValidQuery(
-      'SELECT avg(num1) OVER win AS "y", txt2 AS "d" FROM "t1" '
-      + 'WINDOW "win" AS (PARTITION BY "txt1")'
+      'SELECT avg(num1) OVER win AS "y", txt2 AS "d" FROM "t1" ' +
+        'WINDOW "win" AS (PARTITION BY "txt1")',
     );
   });
 });
@@ -126,14 +142,15 @@ describe('Verbatim aggregate detection', () => {
     'count_if(flag1)',
     "group_concat(txt1, ', ')",
     "listagg(txt1, ', ')",
-    'sem(num1)'
+    'sem(num1)',
   ];
 
   for (const expr of exprs) {
     const name = expr.slice(0, expr.indexOf('('));
     it(`covers ${name}`, async () => {
-      await expect(markStyleQuery({ y: asVerbatim(expr), x: count() }))
-        .toBeValidQuery(`SELECT ${expr} AS "y", count(*) AS "x" FROM "t1"`);
+      await expect(markStyleQuery({ y: asVerbatim(expr), x: count() })).toBeValidQuery(
+        `SELECT ${expr} AS "y", count(*) AS "x" FROM "t1"`,
+      );
     });
   }
 });

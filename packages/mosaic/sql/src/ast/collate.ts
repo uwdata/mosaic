@@ -9,6 +9,7 @@ export class CollateNode extends ExprNode {
 
   /**
    * Instantiate a collate node.
+   *
    * @param expr The expression to collate.
    * @param collation The collation type.
    */

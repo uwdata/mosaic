@@ -1,5 +1,5 @@
-import type { ExprNode } from './node.js';
 import { SELECT_CLAUSE } from '../constants.js';
+import type { ExprNode } from './node.js';
 import { SQLNode } from './node.js';
 
 export class SelectClauseNode extends SQLNode {
@@ -10,6 +10,7 @@ export class SelectClauseNode extends SQLNode {
 
   /**
    * Instantiate a select node.
+   *
    * @param expr The select expression.
    * @param alias The output name.
    */
