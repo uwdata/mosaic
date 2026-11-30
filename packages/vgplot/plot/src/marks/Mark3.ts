@@ -8,7 +8,7 @@ import { fromArrow, InlineColumns, type Table, type TableSource } from '../data.
 import { map } from '../itertools.js';
 import type { Plot } from '../plot.js';
 import { BinTransformNode } from '../transforms/bin.js';
-import type { MarkType } from '../types.js';
+import type { MarkDataOptional, MarkDecorator, MarkType } from '../types.js';
 import type { ChannelKey, Field, Value, ObjectValue } from './construction/index.js';
 import type { EmitFieldsValues, EmitValues } from './construction/parse-options.js';
 import type { Requirements } from './Mark2.js';
@@ -24,17 +24,18 @@ const CHANNEL_TO_SCALE: ReadonlyMap<ChannelKey, 'color' | 'opacity'> = new Map([
 
 type AtLeast2<T> = [T, T, ...T[]];
 
-export interface WithoutDataSpec<T extends MarkType> {
+export type WithoutDataType = MarkDataOptional | MarkDecorator;
+export type WithDataType = Exclude<MarkType, MarkDecorator>;
+
+interface SpecBase<T extends MarkType> {
   type: T;
   options: Record<string, any>;
 }
 
-export interface WithDataSpec<T extends MarkType> extends WithoutDataSpec<T> {
+export type WithoutDataSpec<T extends WithoutDataType> = SpecBase<T>;
+export interface WithDataSpec<T extends WithDataType> extends SpecBase<T> {
   data: { length: number };
 }
-
-/** An Observable Plot mark specification. */
-export type ObservableMarkSpec<T extends MarkType> = WithDataSpec<T> | WithoutDataSpec<T>;
 
 export type MarkAny = MarkBase<any, any>;
 
@@ -53,10 +54,7 @@ export type MarkAny = MarkBase<any, any>;
  *   - Most marks require data, so it should be a compile time error if they don't have it
  *   - Mark that don't need it can have shorter implementations
  */
-export abstract class MarkBase<
-  T extends MarkType,
-  Spec extends ObservableMarkSpec<T>,
-> extends MosaicClient {
+export abstract class MarkBase<T extends MarkType, Spec extends SpecBase<T>> extends MosaicClient {
   public readonly params: Set<mc.Param<any>>;
   protected readonly values: Map<ChannelKey, Value | ObjectValue>;
   // NOTE: Fixing these being "optional" requires rewriting `vgplot/vgplot` and `plot/src/plot`
@@ -93,18 +91,13 @@ export abstract class MarkBase<
     return this.plot?.update(this);
   }
 
+  /** Return an Observable Plot mark specification. */
   public abstract plotSpecs(): Spec[];
   public abstract query(filter: msql.FilterExpr): msql.SelectQuery | undefined;
   public abstract prepare(): Promise<void>;
 }
 
-/**
- * A mark that doesn't support data.
- *
- * `'axisFx' | 'axisFy' | 'axisX' | 'axisY' | 'frame' | 'graticule' | 'gridFx' | 'gridFy' | 'gridX'
- * | 'gridY' | 'hexgrid' | 'sphere' `
- */
-export class MarkWithoutData<T extends MarkType> extends MarkBase<T, WithoutDataSpec<T>> {
+export class MarkWithoutData<T extends WithoutDataType> extends MarkBase<T, WithoutDataSpec<T>> {
   public channel(name: ChannelKey): Value | ObjectValue | undefined {
     return this.values.get(name);
   }
@@ -159,7 +152,7 @@ function markQuery(channels: Iterable<Field>, table: string): msql.SelectQuery {
 }
 
 /** The majority of marks require data. */
-export class MarkWithData<T extends MarkType> extends MarkBase<T, WithDataSpec<T>> {
+export class MarkWithData<T extends WithDataType> extends MarkBase<T, WithDataSpec<T>> {
   protected readonly fields: Map<ChannelKey, Field>;
 
   // Required but arrives late
