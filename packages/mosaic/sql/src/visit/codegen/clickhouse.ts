@@ -596,4 +596,4 @@ function collectUnnests(exprs: ExprNode[]): UnnestNode[] {
   return [...unnests];
 }
 
-export const clickHouseCodeGenerator = /* @__PURE__ */ new ClickHouseCodeGenerator();
+export const clickHouseCodeGenerator = new ClickHouseCodeGenerator();
