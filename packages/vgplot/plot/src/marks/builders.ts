@@ -101,6 +101,28 @@ export type FinishInitMark<Mark extends MarkWithData<any> | MarkWithoutData<any>
  */
 export type IntoPlotDirective<M extends MarkAny> = (mark: M) => (plot: Plot) => void;
 
+function maybeWrapData<O extends MarkOptions>(
+  name: MarkName,
+  args: DataOptional<O>,
+): [TableSourceAny | undefined, O] {
+  let data: TableSourceAny | undefined = undefined;
+  let channels = {} as O;
+  if (args.length) {
+    const [dataOrOptions, options] = args;
+    if ('table' in dataOrOptions) {
+      data = source(dataOrOptions);
+      channels = options ?? channels;
+    } else if (options) {
+      throw new Error(
+        `Invalid arguments for ${name}. Expected a single options argument, got: ${dataOrOptions}, ${options}`,
+      );
+    } else {
+      channels = dataOrOptions;
+    }
+  }
+  return [data, channels];
+}
+
 /** Most marks require data and accept options. */
 export function barX(data: From, options: BarXOptions = {}): MarkReturn {
   /**
@@ -136,25 +158,15 @@ export function axisX(options: AxisXOptions = {}): MarkReturn {
 export function ruleX(data: From, options?: RuleXOptions): MarkReturn;
 export function ruleX(options?: RuleXOptions): MarkReturn;
 export function ruleX(...args: DataOptional<RuleXOptions>): MarkReturn {
-  let data: From | undefined = undefined;
-  // oxlint-disable-next-line init-declarations
-  let channels: RuleXOptions;
-  if (!args.length) {
-    channels = {};
+  const type = 'ruleX';
+  const [data, options] = maybeWrapData(type, args);
+  if (data) {
+    const parser = new ParseFieldsValues();
+    const mark = parser.finish(new MarkWithData(type, parser.parse(options), data));
   } else {
-    const [dataOrOptions, options] = args;
-    if ('table' in dataOrOptions) {
-      data = dataOrOptions;
-      channels = options ?? {};
-    } else if (options) {
-      throw new Error(
-        `Invalid arguments expected a single options argument, got: ${dataOrOptions}, ${options}`,
-      );
-    } else {
-      channels = dataOrOptions;
-    }
+    const parser = new ParseValues();
+    const mark = parser.finish(new MarkWithoutData(type, parser.parse(options)));
   }
-
   throw new Error('not yet implemented');
 }
 
