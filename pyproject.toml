@@ -76,6 +76,9 @@ ignore = [
 strict_xfail = true
 # convert unhandled warnings into errors
 filterwarnings = ["error"]
+markers = [
+  "smoke: a subset of tests to run cross-platform in ci",
+]
 
 [tool.pyright]
 include = [
