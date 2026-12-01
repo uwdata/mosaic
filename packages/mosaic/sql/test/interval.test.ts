@@ -1,5 +1,17 @@
 import { expect, describe, it } from 'vitest';
-import { IntervalNode, days, hours, interval, microseconds, milliseconds, minutes, months, seconds, years } from '../src/index.js';
+
+import {
+  IntervalNode,
+  days,
+  hours,
+  interval,
+  microseconds,
+  milliseconds,
+  minutes,
+  months,
+  seconds,
+  years,
+} from '../src/index.js';
 
 describe('Interval functions', () => {
   it('includes interval', async () => {

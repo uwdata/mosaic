@@ -9,6 +9,7 @@ export class UnnestNode extends ExprNode {
 
   /**
    * Instantiate an Unnest node.
+   *
    * @param expr
    * @param recursive
    * @param maxDepth

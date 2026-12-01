@@ -1,5 +1,16 @@
 import { expect, describe, it } from 'vitest';
-import { cpcEstimate, cpcSketch, cpcUnion, hllEstimate, hllSketch, hllUnion, kllQuantile, kllSketch, loadExtension } from '../src/index.js';
+
+import {
+  cpcEstimate,
+  cpcSketch,
+  cpcUnion,
+  hllEstimate,
+  hllSketch,
+  hllUnion,
+  kllQuantile,
+  kllSketch,
+  loadExtension,
+} from '../src/index.js';
 
 describe('Sketch functions', () => {
   it('include hll sketches', () => {
@@ -7,16 +18,18 @@ describe('Sketch functions', () => {
     expect(String(hllSketch('num1', 16))).toBe('datasketch_hll(16, "num1")');
     expect(String(hllUnion('s'))).toBe('datasketch_hll_union(12, "s")');
     expect(String(hllUnion('s', 16))).toBe('datasketch_hll_union(16, "s")');
-    expect(String(hllEstimate(hllSketch('num1'))))
-      .toBe('datasketch_hll_estimate(datasketch_hll(12, "num1"))');
+    expect(String(hllEstimate(hllSketch('num1')))).toBe(
+      'datasketch_hll_estimate(datasketch_hll(12, "num1"))',
+    );
   });
 
   it('include cpc sketches', () => {
     expect(String(cpcSketch('num1'))).toBe('datasketch_cpc(11, "num1")');
     expect(String(cpcSketch('num1', 12))).toBe('datasketch_cpc(12, "num1")');
     expect(String(cpcUnion('s'))).toBe('datasketch_cpc_union(11, "s")');
-    expect(String(cpcEstimate(cpcUnion('s'))))
-      .toBe('datasketch_cpc_estimate(datasketch_cpc_union(11, "s"))');
+    expect(String(cpcEstimate(cpcUnion('s')))).toBe(
+      'datasketch_cpc_estimate(datasketch_cpc_union(11, "s"))',
+    );
   });
 
   it('include kll sketches', () => {
@@ -38,7 +51,8 @@ describe('Sketch functions', () => {
 describe('loadExtension', () => {
   it('installs from a repository', () => {
     expect(loadExtension('spatial')).toBe('INSTALL spatial; LOAD spatial');
-    expect(loadExtension('datasketches', 'community'))
-      .toBe('INSTALL datasketches FROM community; LOAD datasketches');
+    expect(loadExtension('datasketches', 'community')).toBe(
+      'INSTALL datasketches FROM community; LOAD datasketches',
+    );
   });
 });

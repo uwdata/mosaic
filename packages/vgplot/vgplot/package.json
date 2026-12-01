@@ -32,7 +32,7 @@
     "clean": "rimraf dist && mkdir dist",
     "prebuild": "pnpm run clean",
     "lint": "oxlint src test",
-    "format": "eslint src test",
+    "format": "oxfmt src test",
     "typecheck": "tsc -p test/tsconfig.json",
     "test": "vitest run --root ../../.. --project vgplot",
     "prepublishOnly": "tsc --build"

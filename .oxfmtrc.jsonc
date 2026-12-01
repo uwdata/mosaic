@@ -1,0 +1,27 @@
+{
+    "ignorePatterns": [
+        "bin/",
+        "data/",
+        "dev/notebooks/",
+        "docs/public/",
+        "specs/",
+        "**/*.cff",
+        "**/*.css",
+        "**/*.js",
+        "**/*.jsx",
+        "**/*.json",
+        "**/*.jsonc",
+        "**/*.html",
+        "**/*.toml",
+        "**/*.md",
+        "**/*.yaml",
+        "**/*.yml",
+        "*.code-workspace"
+    ],
+    "jsdoc": true,
+    "objectWrap": "collapse",
+    "printWidth": 100,
+    "singleQuote": true,
+    "sortImports": true,
+    "sortPackageJson": false
+}

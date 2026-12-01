@@ -44,7 +44,7 @@ import {
   WINDOW_EXTENT_EXPR,
   WINDOW_FRAME,
   WINDOW_FUNCTION,
-  WITH_CLAUSE
+  WITH_CLAUSE,
 } from '../constants.js';
 
 export const recurse: Record<string, string[]> = {
@@ -77,7 +77,19 @@ export const recurse: Record<string, string[]> = {
   [QUANTIFIED_OPERATOR]: ['expr', 'subquery'],
   [SCALAR_SUBQUERY]: ['subquery'],
   [SELECT_CLAUSE]: ['expr'],
-  [SELECT_QUERY]: ['_with', '_select', '_distinctOn', '_from', '_where', '_sample', '_groupby', '_having', '_window', '_qualify', '_orderby'],
+  [SELECT_QUERY]: [
+    '_with',
+    '_select',
+    '_distinctOn',
+    '_from',
+    '_where',
+    '_sample',
+    '_groupby',
+    '_having',
+    '_window',
+    '_qualify',
+    '_orderby',
+  ],
   [SET_OPERATION]: ['queries', '_orderby'],
   [SLICE]: ['expr', 'start', 'end', 'step'],
   [SUBSCRIPT]: ['expr', 'index'],
@@ -93,5 +105,5 @@ export const recurse: Record<string, string[]> = {
   [WINDOW_EXTENT_EXPR]: ['expr'],
   [WINDOW_FRAME]: ['extent'],
   [WINDOW_FUNCTION]: ['args'],
-  [WITH_CLAUSE]: ['query']
+  [WITH_CLAUSE]: ['query'],
 };

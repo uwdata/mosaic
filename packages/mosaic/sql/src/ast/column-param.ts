@@ -1,10 +1,11 @@
-import type { ParamNode } from './param.js';
-import type { TableRefNode } from './table-ref.js';
 import { COLUMN_PARAM } from '../constants.js';
 import { ColumnRefNode } from './column-ref.js';
+import type { ParamNode } from './param.js';
+import type { TableRefNode } from './table-ref.js';
 
 /**
  * Check if a value is a dynamic column reference node.
+ *
  * @param value The value to check.
  */
 export function isColumnParam(value: unknown): value is ColumnParamNode {
@@ -17,6 +18,7 @@ export class ColumnParamNode extends ColumnRefNode {
 
   /**
    * Instantiate a column param node.
+   *
    * @param param The column name as a parameter node.
    * @param table The table reference.
    */
@@ -25,9 +27,7 @@ export class ColumnParamNode extends ColumnRefNode {
     this.param = param;
   }
 
-  /**
-   * Returns the column name.
-   */
+  /** Returns the column name. */
   get column() {
     return `${this.param.value}`;
   }

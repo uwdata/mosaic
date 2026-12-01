@@ -1,6 +1,7 @@
 import { expect, describe, it } from 'vitest';
-import { unnest } from '../src/functions/unnest.js';
+
 import { list } from '../src/functions/list.js';
+import { unnest } from '../src/functions/unnest.js';
 import { columns } from './util/columns.js';
 
 describe('Unnest functions', () => {
@@ -33,9 +34,7 @@ describe('Unnest functions', () => {
 
   it('include unnest, recursive, maxDepth', async () => {
     const expr = unnest('lst2', true, 5);
-    await expect(expr).toBeValidExpr(
-      'UNNEST("lst2", recursive := true, max_depth := 5)',
-    );
+    await expect(expr).toBeValidExpr('UNNEST("lst2", recursive := true, max_depth := 5)');
     expect(String(expr.expr)).toBe('"lst2"');
     expect(expr.recursive).toBe(true);
     expect(expr.maxDepth).toBe(5);
@@ -44,9 +43,7 @@ describe('Unnest functions', () => {
 
   it('include unnest, hardcoded list, recursive, maxDepth', async () => {
     const expr = unnest(list([1, 2, 3]), true, 5);
-    await expect(expr).toBeValidExpr(
-      'UNNEST([1, 2, 3], recursive := true, max_depth := 5)',
-    );
+    await expect(expr).toBeValidExpr('UNNEST([1, 2, 3], recursive := true, max_depth := 5)');
     expect(String(expr.expr)).toBe('[1, 2, 3]');
     expect(expr.recursive).toBe(true);
     expect(expr.maxDepth).toBe(5);

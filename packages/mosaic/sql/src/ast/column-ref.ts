@@ -1,9 +1,10 @@
-import type { TableRefNode } from './table-ref.js';
 import { COLUMN_REF } from '../constants.js';
 import { ExprNode } from './node.js';
+import type { TableRefNode } from './table-ref.js';
 
 /**
  * Check if a value is a column reference node.
+ *
  * @param value The value to check.
  */
 export function isColumnRef(value: unknown): value is ColumnRefNode {
@@ -16,6 +17,7 @@ export class ColumnRefNode extends ExprNode {
 
   /**
    * Instantiate a column reference node.
+   *
    * @param type The AST node type.
    * @param table The table reference.
    */
@@ -24,9 +26,7 @@ export class ColumnRefNode extends ExprNode {
     this.table = table;
   }
 
-  /**
-   * Returns the column name.
-   */
+  /** Returns the column name. */
   get column() {
     return ''; // subclasses to override
   }
@@ -38,6 +38,7 @@ export class ColumnNameRefNode extends ColumnRefNode {
 
   /**
    * Instantiate a column reference node.
+   *
    * @param name The column name.
    * @param table The table reference.
    */
@@ -46,9 +47,7 @@ export class ColumnNameRefNode extends ColumnRefNode {
     this.name = name;
   }
 
-  /**
-   * Returns the column name.
-   */
+  /** Returns the column name. */
   get column() {
     return this.name;
   }

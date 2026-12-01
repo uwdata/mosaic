@@ -1,10 +1,71 @@
-import { describe, it, expect } from 'vitest';
 import type { CreateQuery, ExprNode, FilterExpr, ScaleOptions } from '@uwdata/mosaic-sql';
-import { Query, add, argmax, argmin, asTableRef, avg, corr, count, covarPop, covariance, cte, desc, eq, filterPushdown, geomean, gt, literal, loadObjects, max, min, mul, neq, product, regrAvgX, regrAvgY, regrCount, regrIntercept, regrR2, regrSXX, regrSXY, regrSYY, regrSlope, sql, stddev, stddevPop, sum, upper, varPop, columns, cpcEstimate, cpcSketch, hllEstimate, hllSketch, hllUnion, kllQuantile, kllSketch, median, quantile, variance } from '@uwdata/mosaic-sql';
-import { clauseComposite, clauseInterval, clauseIntervals, clausePoint, type CompositeMetadata, Coordinator, Param, Selection, SelectionClause } from '../src/index.js';
-import type { PreAggregateInfo, PreAggregateOptions } from '../src/preagg/PreAggregator.js';
-import { preaggColumns } from '../src/preagg/preagg-columns.js';
+import {
+  Query,
+  add,
+  argmax,
+  argmin,
+  asTableRef,
+  avg,
+  corr,
+  count,
+  covarPop,
+  covariance,
+  cte,
+  desc,
+  eq,
+  filterPushdown,
+  geomean,
+  gt,
+  literal,
+  loadObjects,
+  max,
+  min,
+  mul,
+  neq,
+  product,
+  regrAvgX,
+  regrAvgY,
+  regrCount,
+  regrIntercept,
+  regrR2,
+  regrSXX,
+  regrSXY,
+  regrSYY,
+  regrSlope,
+  sql,
+  stddev,
+  stddevPop,
+  sum,
+  upper,
+  varPop,
+  columns,
+  cpcEstimate,
+  cpcSketch,
+  hllEstimate,
+  hllSketch,
+  hllUnion,
+  kllQuantile,
+  kllSketch,
+  median,
+  quantile,
+  variance,
+} from '@uwdata/mosaic-sql';
+import { describe, it, expect } from 'vitest';
+
 import { NodeConnector } from '../src/connectors/NodeConnector.js';
+import {
+  clauseComposite,
+  clauseInterval,
+  clauseIntervals,
+  clausePoint,
+  type CompositeMetadata,
+  Coordinator,
+  Param,
+  Selection,
+  SelectionClause,
+} from '../src/index.js';
+import { preaggColumns } from '../src/preagg/preagg-columns.js';
+import type { PreAggregateInfo, PreAggregateOptions } from '../src/preagg/PreAggregator.js';
 import { TestClient } from './util/test-client.js';
 
 async function setup(loadQuery: CreateQuery | string, preagg?: PreAggregateOptions) {
@@ -12,7 +73,7 @@ async function setup(loadQuery: CreateQuery | string, preagg?: PreAggregateOptio
     logger: null,
     cache: false,
     consolidate: false,
-    preagg
+    preagg,
   });
   await mc.exec(loadQuery);
   return mc;
@@ -26,61 +87,66 @@ const loadQuery = loadObjects('testData', [
   { dim: 'a', cat: 'c', order: 2, x: 2, y: 8 },
   { dim: 'b', cat: 'd', order: 1, x: 3, y: 7 },
   { dim: 'b', cat: 'd', order: 2, x: 4, y: 6 },
-  { dim: 'b', cat: 'd', order: 3, x: null, y: null }
+  { dim: 'b', cat: 'd', order: 3, x: null, y: null },
 ]);
 
 /**
  * Query the test dataset with the given measure, filtered by the clause.
+ *
  * @param measure The aggregate measure or query function for the client.
  * @param clause The selection clause to apply.
  * @param preagg Pre-aggregation options.
  * @param load Data loading query.
  * @returns The measure value, the pre-aggregation entry (if any),
- *  and the coordinator.
+ * and the coordinator.
  */
 async function runQuery(
   measure: RunMeasure,
   clause: SelectionClause,
   preagg?: PreAggregateOptions,
-  load: CreateQuery | string = loadQuery
+  load: CreateQuery | string = loadQuery,
 ) {
   const mc = await setup(load, preagg);
   const sel = Selection.single({ cross: true });
 
-  return new Promise<{ value: number, info?: PreAggregateInfo, mc: Coordinator }>((resolve, reject) => {
-    let iter = 0;
-    const client = new TestClient(null, sel, {
-      query(filter = []) {
-        return typeof measure === 'function'
-          ? measure(filter)
-          : Query.from('testData').select({ measure }).where(filter);
-      },
-      queryResult(data: unknown) {
-        if (iter) {
-          resolve({
-            value: (Array.from(data as Iterable<Datum>))[0].measure,
-            info: mc.preaggregator.entries.get(client) as PreAggregateInfo | undefined,
-            mc
-          });
-        }
-        ++iter;
-        return this;
-      },
-      queryError(err: Error) {
-        console.error('QUERY ERROR', err);
-        reject(err);
-      }
-    });
-    mc.connect(client);
-    client.pending.then(() => sel.update(clause)).catch(err => {
-      console.error(err);
-    });
-  });
+  return new Promise<{ value: number; info?: PreAggregateInfo; mc: Coordinator }>(
+    (resolve, reject) => {
+      let iter = 0;
+      const client = new TestClient(null, sel, {
+        query(filter = []) {
+          return typeof measure === 'function'
+            ? measure(filter)
+            : Query.from('testData').select({ measure }).where(filter);
+        },
+        queryResult(data: unknown) {
+          if (iter) {
+            resolve({
+              value: Array.from(data as Iterable<Datum>)[0].measure,
+              info: mc.preaggregator.entries.get(client) as PreAggregateInfo | undefined,
+              mc,
+            });
+          }
+          ++iter;
+          return this;
+        },
+        queryError(err: Error) {
+          console.error('QUERY ERROR', err);
+          reject(err);
+        },
+      });
+      mc.connect(client);
+      client.pending
+        .then(() => sel.update(clause))
+        .catch((err) => {
+          console.error(err);
+        });
+    },
+  );
 }
 
 /**
- * Query the test dataset with the given measure, filtered by a point
- * selection on dim = 'b'.
+ * Query the test dataset with the given measure, filtered by a point selection on dim = 'b'.
+ *
  * @param measure The aggregate measure or query function for the client.
  * @returns The measure value and whether pre-aggregation was applied.
  */
@@ -97,9 +163,7 @@ describe('PreAggregator', () => {
 
   it('supports empty count aggregate', async () => {
     const query = (predicate: FilterExpr = []) => {
-      return Query.from('testData')
-        .select({ measure: count() })
-        .where(predicate, false);
+      return Query.from('testData').select({ measure: count() }).where(predicate, false);
     };
     expect(await run(query)).toStrictEqual([0, true]);
   });
@@ -210,9 +274,7 @@ describe('PreAggregator', () => {
     expect(await run(query)).toStrictEqual([6, true]);
 
     const queryNoGroup = (predicate: FilterExpr = []) => {
-      const counts = Query.from('testData')
-        .select({ freq: count() })
-        .where(predicate);
+      const counts = Query.from('testData').select({ freq: count() }).where(predicate);
       return Query.with({ counts })
         .from('counts')
         .select({ measure: add(1, sum('freq')) });
@@ -226,7 +288,7 @@ describe('PreAggregator', () => {
         .select({ measure: avg('x'), dim: 'dim' })
         .groupby(literal(2))
         .where(predicate)
-        .orderby(desc(literal(1)))
+        .orderby(desc(literal(1)));
     };
     expect(await run(query)).toStrictEqual([3.5, true]);
   });
@@ -237,7 +299,7 @@ describe('PreAggregator', () => {
         .select({ measure: avg('x'), dim: 'dim' })
         .groupby('dim')
         .where(predicate)
-        .orderby(sum('y'))
+        .orderby(sum('y'));
     };
     expect(await run(query)).toStrictEqual([3.5, true]);
   });
@@ -304,7 +366,7 @@ describe('PreAggregator', () => {
         .select({ measure: avg('x'), Cat: 'cat' })
         .groupby('cat')
         .where(predicate)
-        .orderby(desc('measure'))
+        .orderby(desc('measure'));
     };
     expect(await run(query)).toStrictEqual([3.5, true]);
   });
@@ -315,7 +377,7 @@ describe('PreAggregator', () => {
         .select({ measure: avg('x'), Cat: 'cat' })
         .groupby('Cat', upper('cat'))
         .where(predicate)
-        .orderby(desc('measure'))
+        .orderby(desc('measure'));
     };
     expect(await run(query)).toStrictEqual([3.5, true]);
   });
@@ -337,7 +399,7 @@ describe('PreAggregator', () => {
         .select({ measure: avg('x') })
         .groupby('cat', 'CAT')
         .where(predicate)
-        .orderby(desc('measure'))
+        .orderby(desc('measure'));
     };
     expect(await run(query)).toStrictEqual([3.5, true]);
   });
@@ -348,7 +410,7 @@ describe('PreAggregator', () => {
         .select({ measure: avg('x') })
         .groupby('cat', 'cat')
         .where(predicate)
-        .orderby(desc('measure'))
+        .orderby(desc('measure'));
     };
     expect(await run(query)).toStrictEqual([3.5, true]);
   });
@@ -374,47 +436,54 @@ describe('PreAggregator', () => {
       .select({ measure: variance('x') })
       .groupby('cat');
     const cols = preaggColumns(new TestClient(query));
-    const exprs = Object.values(cols!.preagg).map(e => `${e}`).join('\n');
+    const exprs = Object.values(cols!.preagg)
+      .map((e) => `${e}`)
+      .join('\n');
     expect(exprs).toContain('FROM "schema_name"."table_name"');
   });
 
   it('supports grouping column pushdown', async () => {
-     const query = (predicate: FilterExpr = []) => {
+    const query = (predicate: FilterExpr = []) => {
       return Query.from(
-          Query
-            .with({
-              level2: Query.unionAll([
-                Query.from('testData').select({ v: 'x', u: 'cat' }).where(eq('cat', literal('c')), predicate),
-                Query.from('testData').select({ v: 'x', u: 'cat' }).where(eq('cat', literal('d')), predicate)
-              ]),
-              level1: Query.from('level2').select('u', 'v')
-            })
-            .from('level1')
-            .select({ value: add('v', 1), type: 'u' })
-        )
-        .select({
-          measure: avg('value'), type: 'type'
+        Query.with({
+          level2: Query.unionAll([
+            Query.from('testData')
+              .select({ v: 'x', u: 'cat' })
+              .where(eq('cat', literal('c')), predicate),
+            Query.from('testData')
+              .select({ v: 'x', u: 'cat' })
+              .where(eq('cat', literal('d')), predicate),
+          ]),
+          level1: Query.from('level2').select('u', 'v'),
         })
+          .from('level1')
+          .select({ value: add('v', 1), type: 'u' }),
+      )
+        .select({ measure: avg('value'), type: 'type' })
         .groupby('type');
     };
     expect(await run(query)).toStrictEqual([4.5, true]);
 
     const query2 = (predicate: FilterExpr = []) => {
       return Query.from(
-          Query
-            .with(
-              cte('level2', Query.unionAll([
-                Query.from('testData').select({ v: 'x', u: 'cat' }).where(eq('cat', literal('c')), predicate),
-                Query.from('testData').select({ v: 'x', u: 'cat' }).where(eq('cat', literal('d')), predicate)
-              ])),
-              cte('level1', Query.from('level2').select('u', 'v'))
-            )
-            .from('level1')
-            .select({ value: add('v', 1), type: 'u' })
+        Query.with(
+          cte(
+            'level2',
+            Query.unionAll([
+              Query.from('testData')
+                .select({ v: 'x', u: 'cat' })
+                .where(eq('cat', literal('c')), predicate),
+              Query.from('testData')
+                .select({ v: 'x', u: 'cat' })
+                .where(eq('cat', literal('d')), predicate),
+            ]),
+          ),
+          cte('level1', Query.from('level2').select('u', 'v')),
         )
-        .select({
-          measure: avg('value'), type: 'type'
-        })
+          .from('level1')
+          .select({ value: add('v', 1), type: 'u' }),
+      )
+        .select({ measure: avg('value'), type: 'type' })
         .groupby('type');
     };
     expect(await run(query2)).toStrictEqual([4.5, true]);
@@ -422,14 +491,13 @@ describe('PreAggregator', () => {
 
   it('supports grouping column pushdown into positional set operation inputs', async () => {
     const query = (predicate: FilterExpr = []) => {
-      return Query
-        .with({
-          r: Query.from('testData').select('dim', 'x', 'y').where(predicate),
-          s: Query.unionAll([
-            Query.from('r').select({ series: 'dim', v: 'x' }),
-            Query.from('r').select('dim', 'y')
-          ])
-        })
+      return Query.with({
+        r: Query.from('testData').select('dim', 'x', 'y').where(predicate),
+        s: Query.unionAll([
+          Query.from('r').select({ series: 'dim', v: 'x' }),
+          Query.from('r').select('dim', 'y'),
+        ]),
+      })
         .from('s')
         .select({ measure: sum('v') });
     };
@@ -438,31 +506,28 @@ describe('PreAggregator', () => {
 
   it('does not support grouping column pushdown into set operations with star inputs', async () => {
     const query = (predicate: FilterExpr = []) => {
-      return Query
-        .from(Query.unionAll([
+      return Query.from(
+        Query.unionAll([
           Query.from('testData').select({ d: 'cat' }, 'cat', 'order', 'x', 'y'),
-          Query.from('testData').select('*').where(predicate)
-        ]))
-        .select({ measure: sum('x') });
+          Query.from('testData').select('*').where(predicate),
+        ]),
+      ).select({ measure: sum('x') });
     };
     expect(await run(query)).toStrictEqual([17, false]);
   });
 
   it('does not support grouping column pushdown into COLUMNS subqueries', async () => {
     const query = (predicate: FilterExpr = []) => {
-      return Query
-        .from(Query.from('testData').select(columns('^[xy]$')).where(predicate))
-        .select({ measure: sum('x') });
+      return Query.from(Query.from('testData').select(columns('^[xy]$')).where(predicate)).select({
+        measure: sum('x'),
+      });
     };
     expect(await run(query)).toStrictEqual([7, false]);
   });
 
   it('supports mean-centered aggregates over derived columns', async () => {
     const query = (predicate: FilterExpr = []) => {
-      return Query
-        .with({
-          derived: Query.from('testData').select({ v: 'x' }).where(predicate)
-        })
+      return Query.with({ derived: Query.from('testData').select({ v: 'x' }).where(predicate) })
         .from('derived')
         .select({ measure: variance('v') });
     };
@@ -471,15 +536,21 @@ describe('PreAggregator', () => {
 });
 
 describe('PreAggregator selection clauses', () => {
-  const linear = (domain: [number, number]): ScaleOptions => (
-    { type: 'linear', domain, range: [0, 100] }
-  );
+  const linear = (domain: [number, number]): ScaleOptions => ({
+    type: 'linear',
+    domain,
+    range: [0, 100],
+  });
 
   it('supports interval clauses', async () => {
-    const clause = clauseIntervals(['x', 'y'], [[1, 3], [7, 9]], {
-      source: {},
-      scales: [linear([0, 10]), linear([0, 10])]
-    });
+    const clause = clauseIntervals(
+      ['x', 'y'],
+      [
+        [1, 3],
+        [7, 9],
+      ],
+      { source: {}, scales: [linear([0, 10]), linear([0, 10])] },
+    );
     const { value, info } = await runQuery(sum('x'), clause);
     expect([value, !!info]).toStrictEqual([6, true]);
   });
@@ -491,9 +562,10 @@ describe('PreAggregator selection clauses', () => {
   });
 
   it('supports single-field composite interval clauses', async () => {
-    const clause = clauseComposite([
-      { type: 'interval', field: 'x', value: [1, 3], scale: linear([0, 10]) }
-    ], { source: {} });
+    const clause = clauseComposite(
+      [{ type: 'interval', field: 'x', value: [1, 3], scale: linear([0, 10]) }],
+      { source: {} },
+    );
     const { value, info } = await runQuery(sum('x'), clause);
     expect([value, !!info]).toStrictEqual([6, true]);
   });
@@ -518,56 +590,74 @@ describe('PreAggregator selection clauses', () => {
   });
 
   it('supports composite interval and point clauses', async () => {
-    const clause = clauseComposite([
-      { type: 'interval', field: 'x', value: [1, 3], scale: linear([0, 10]) },
-      { type: 'point', field: 'dim', value: ['b'] }
-    ], { source: {} });
+    const clause = clauseComposite(
+      [
+        { type: 'interval', field: 'x', value: [1, 3], scale: linear([0, 10]) },
+        { type: 'point', field: 'dim', value: ['b'] },
+      ],
+      { source: {} },
+    );
     const { value, info } = await runQuery(sum('x'), clause);
     expect([value, !!info]).toStrictEqual([3, true]);
   });
 
   it('supports composite clauses with null dimensions', async () => {
-    const clause = clauseComposite([
-      { type: 'interval', field: 'x', value: null, scale: linear([0, 10]) },
-      { type: 'point', field: 'dim', value: ['b'] }
-    ], { source: {} });
+    const clause = clauseComposite(
+      [
+        { type: 'interval', field: 'x', value: null, scale: linear([0, 10]) },
+        { type: 'point', field: 'dim', value: ['b'] },
+      ],
+      { source: {} },
+    );
     const { value, info } = await runQuery(sum('x'), clause);
     expect([value, !!info]).toStrictEqual([7, true]);
   });
 
   it('supports composite clauses with null point values', async () => {
-    const clause = clauseComposite([
-      { type: 'point', field: 'dim', value: ['b'] },
-      { type: 'point', field: 'x', value: [null, 4] }
-    ], { source: {} });
+    const clause = clauseComposite(
+      [
+        { type: 'point', field: 'dim', value: ['b'] },
+        { type: 'point', field: 'x', value: [null, 4] },
+      ],
+      { source: {} },
+    );
     const { value, info } = await runQuery(count(), clause);
     expect([Number(value), !!info]).toStrictEqual([2, true]);
   });
 
   it('supports composite clauses with empty point values', async () => {
-    const clause = clauseComposite([
-      { type: 'interval', field: 'x', value: [1, 3], scale: linear([0, 10]) },
-      { type: 'point', field: 'dim', value: [] }
-    ], { source: {} });
+    const clause = clauseComposite(
+      [
+        { type: 'interval', field: 'x', value: [1, 3], scale: linear([0, 10]) },
+        { type: 'point', field: 'dim', value: [] },
+      ],
+      { source: {} },
+    );
     const { value, info } = await runQuery(count(), clause);
     expect([Number(value), !!info]).toStrictEqual([0, true]);
   });
 
   it('does not support composite clauses with unsupported scales', async () => {
     const band = { type: 'band', domain: [1, 3] } as unknown as ScaleOptions;
-    const clause = clauseComposite([
-      { type: 'interval', field: 'order', value: [1, 2], scale: band },
-      { type: 'point', field: 'x', value: [3, 4] }
-    ], { source: {} });
+    const clause = clauseComposite(
+      [
+        { type: 'interval', field: 'order', value: [1, 2], scale: band },
+        { type: 'point', field: 'x', value: [3, 4] },
+      ],
+      { source: {} },
+    );
     const { value, info } = await runQuery(sum('x'), clause);
     expect([value, !!info]).toStrictEqual([7, false]);
   });
 
   it('does not support composite clauses with mismatched dimensions', async () => {
-    const clause = clauseComposite([
-      { type: 'point', field: 'dim', value: ['b'] },
-      { type: 'point', field: 'x', value: [3, 4] }
-    ], { source: {} });
+    const clause = clauseComposite(
+      [
+        { type: 'point', field: 'dim', value: ['b'] },
+        { type: 'point', field: 'x', value: [3, 4] },
+      ],
+      { source: {} },
+    );
     clause.meta = { type: 'composite', dims: [{ type: 'point' }] } as CompositeMetadata;
     const { value, info } = await runQuery(sum('x'), clause);
     expect([value, !!info]).toStrictEqual([7, false]);
@@ -584,19 +674,21 @@ describe('PreAggregator sketches', () => {
   const point = () => clausePoint('dim', 'b', { source: {} });
 
   /**
-   * Query the test dataset with the given measure, filtered by a point
-   * selection on dim = 'b'. Also queries the pre-aggregated table directly,
-   * as standard queries are used as a fallback if pre-aggregation fails.
+   * Query the test dataset with the given measure, filtered by a point selection on dim = 'b'. Also
+   * queries the pre-aggregated table directly, as standard queries are used as a fallback if
+   * pre-aggregation fails.
+   *
    * @param measure The aggregate measure or query function for the client.
    * @param useSketches The sketch approximation setting.
    * @returns The client measure value and the pre-aggregated measure value.
    */
-  async function runSketch(measure: RunMeasure, useSketches: PreAggregateOptions['useSketches'] = false) {
+  async function runSketch(
+    measure: RunMeasure,
+    useSketches: PreAggregateOptions['useSketches'] = false,
+  ) {
     const clause = point();
     const { value, info, mc } = await runQuery(measure, clause, { useSketches }, sketchLoadQuery);
-    const preagg = info
-      ? (await mc.query(info.query(clause))).toArray()[0].measure
-      : undefined;
+    const preagg = info ? (await mc.query(info.query(clause))).toArray()[0].measure : undefined;
     return [value, preagg];
   }
 
@@ -663,7 +755,10 @@ describe('PreAggregator sketches', () => {
     expect(await runSketch(median('x'), quantiles)).toStrictEqual([3, 3]);
     const both = { distinct: true, quantile: true };
     expect(await runSketch(add(count('x').distinct(), median('x')), both)).toStrictEqual([5, 5]);
-    expect(await runSketch(add(count('x').distinct(), median('x')), distinct)).toStrictEqual([5.5, undefined]);
+    expect(await runSketch(add(count('x').distinct(), median('x')), distinct)).toStrictEqual([
+      5.5,
+      undefined,
+    ]);
   });
 
   it('normalizes the useSketches setting', async () => {
@@ -701,16 +796,22 @@ describe('PreAggregator sketches', () => {
   it('merges sketches across interval bins', async () => {
     const scale: ScaleOptions = { type: 'linear', domain: [0, 10], range: [0, 100] };
     const clause = clauseInterval('x', [1, 3], { source: {}, scale });
-    const { value, info, mc } = await runQuery(count('y').distinct(), clause, { useSketches: true }, sketchLoadQuery);
+    const { value, info, mc } = await runQuery(
+      count('y').distinct(),
+      clause,
+      { useSketches: true },
+      sketchLoadQuery,
+    );
     const preagg = (await mc.query(info!.query(clause))).toArray()[0].measure;
     expect([value, preagg]).toStrictEqual([3, 3]);
   });
 
   it('includes sketch columns only when needed', () => {
-    const client = new TestClient(Query
-      .from('testData')
-      .select({ dim: 'dim', a: count('x').distinct(), b: median('x') })
-      .groupby('dim'));
+    const client = new TestClient(
+      Query.from('testData')
+        .select({ dim: 'dim', a: count('x').distinct(), b: median('x') })
+        .groupby('dim'),
+    );
     expect(preaggColumns(client)).toBeNull();
     expect(preaggColumns(client, { distinct: true })).toBeNull();
     const cols = preaggColumns(client, { distinct: true, quantile: true })!;
@@ -718,9 +819,13 @@ describe('PreAggregator sketches', () => {
     expect(Object.values(cols.preagg).map(String)).toStrictEqual([
       '"dim"',
       'datasketch_cpc(11, hash("x")) FILTER (WHERE ("x" IS NOT NULL))',
-      'datasketch_kll(200, "x") FILTER (WHERE (NOT isnan("x")))'
+      'datasketch_kll(200, "x") FILTER (WHERE (NOT isnan("x")))',
     ]);
-    expect(String(cols.output.a)).toMatch(/^coalesce\(round\(datasketch_cpc_estimate\(datasketch_cpc_union\(11, "pre_[0-9a-f]+"\)\)\), 0\)$/);
-    expect(String(cols.output.b)).toMatch(/^datasketch_kll_quantile\(datasketch_kll\(200, "pre_[0-9a-f]+"\), 0.5, TRUE\)$/);
+    expect(String(cols.output.a)).toMatch(
+      /^coalesce\(round\(datasketch_cpc_estimate\(datasketch_cpc_union\(11, "pre_[0-9a-f]+"\)\)\), 0\)$/,
+    );
+    expect(String(cols.output.b)).toMatch(
+      /^datasketch_kll_quantile\(datasketch_kll\(200, "pre_[0-9a-f]+"\), 0.5, TRUE\)$/,
+    );
   });
 });

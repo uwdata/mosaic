@@ -1,6 +1,14 @@
 import { expect, describe, it } from 'vitest';
+
+import {
+  add,
+  deepClone,
+  PositionalRefNode,
+  positionalRef,
+  Query,
+  subscript,
+} from '../src/index.js';
 import { columns } from './util/columns.js';
-import { add, deepClone, PositionalRefNode, positionalRef, Query, subscript } from '../src/index.js';
 
 describe('positionalRef', () => {
   it('generates positional references', async () => {
@@ -10,8 +18,11 @@ describe('positionalRef', () => {
   });
 
   it('generates positional references in queries', async () => {
-    await expect(Query.select({ x: positionalRef(2) }).from('t1').orderby(positionalRef(1)))
-      .toBeValidQuery('SELECT #2 AS "x" FROM "t1" ORDER BY #1');
+    await expect(
+      Query.select({ x: positionalRef(2) })
+        .from('t1')
+        .orderby(positionalRef(1)),
+    ).toBeValidQuery('SELECT #2 AS "x" FROM "t1" ORDER BY #1');
   });
 
   it('collects positional references as all columns', () => {

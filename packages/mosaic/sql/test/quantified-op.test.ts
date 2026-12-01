@@ -1,18 +1,21 @@
 import { expect, describe, it } from 'vitest';
-import { columns } from './util/columns.js';
+
 import { compareAll, compareAny, isAggregateExpression, max, Query } from '../src/index.js';
+import { columns } from './util/columns.js';
 
 describe('Quantified comparison operators', () => {
   const sub = Query.select('num2').from('t2');
 
   it('include compareAny', async () => {
-    await expect(compareAny('num1', '>', sub))
-      .toBeValidExpr('("num1" > ANY (SELECT "num2" FROM "t2"))');
+    await expect(compareAny('num1', '>', sub)).toBeValidExpr(
+      '("num1" > ANY (SELECT "num2" FROM "t2"))',
+    );
   });
 
   it('include compareAll', async () => {
-    await expect(compareAll('num1', '<=', sub))
-      .toBeValidExpr('("num1" <= ALL (SELECT "num2" FROM "t2"))');
+    await expect(compareAll('num1', '<=', sub)).toBeValidExpr(
+      '("num1" <= ALL (SELECT "num2" FROM "t2"))',
+    );
   });
 
   it('collect columns from both sides', () => {

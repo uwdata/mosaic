@@ -1,28 +1,24 @@
-import { SCALAR_SUBQUERY } from '../constants.js';
-import type { FilterExpr } from '../types.js';
 import { ColumnRefNode } from '../ast/column-ref.js';
 import { FromClauseNode } from '../ast/from.js';
 import { Query } from '../ast/query.js';
 import { isTableRef, type TableRefNode } from '../ast/table-ref.js';
+import { WithClauseNode } from '../ast/with.js';
+import { SCALAR_SUBQUERY } from '../constants.js';
+import type { FilterExpr } from '../types.js';
 import { asTableRef } from '../util/ast.js';
 import { deepClone } from '../visit/clone.js';
 import { walk } from '../visit/walk.js';
-import { WithClauseNode } from '../ast/with.js';
 
 /**
- * Perform filter pushdown on a query: clone a query and push a filter into
- * the given base table via a CTE, so every reference to the table sees the
- * filtered rows. Skips scalar subqueries.
+ * Perform filter pushdown on a query: clone a query and push a filter into the given base table via
+ * a CTE, so every reference to the table sees the filtered rows. Skips scalar subqueries.
+ *
  * @param query The query to clone and extend.
  * @param table The base table as a table name or table reference node.
- * @param filter The filter predicate expression to add. May only reference
- *  columns of the table, not aliases assigned elsewhere in the query.
+ * @param filter The filter predicate expression to add. May only reference columns of the table,
+ *   not aliases assigned elsewhere in the query.
  */
-export function filterPushdown(
-  query: Query,
-  table: string | TableRefNode,
-  filter: FilterExpr
-) {
+export function filterPushdown(query: Query, table: string | TableRefNode, filter: FilterExpr) {
   const clone = deepClone(query);
   const tableRef = asTableRef(table);
 
@@ -69,17 +65,15 @@ export function filterPushdown(
   });
 
   // add filtered table as CTE node
-  const cte = new WithClauseNode(
-    filteredName,
-    Query.select('*').from(tableRef).where(filter)
-  );
+  const cte = new WithClauseNode(filteredName, Query.select('*').from(tableRef).where(filter));
   clone._with = [cte, ...clone._with];
   return clone;
 }
 
 /**
- * Returns a generator function that clones the given query and adds
- * a WHERE clause for the specified base table.
+ * Returns a generator function that clones the given query and adds a WHERE clause for the
+ * specified base table.
+ *
  * @param query The query to clone and extend.
  * @param table The base table as a table name or table reference node.
  * @returns The generator function.

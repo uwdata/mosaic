@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import DefaultTheme from "vitepress/theme";
+import DefaultTheme from 'vitepress/theme';
 </script>
 
 <template>
@@ -18,16 +18,16 @@ import DefaultTheme from "vitepress/theme";
   position: absolute;
   top: 50%;
   left: 50%;
-  transform:translate(-50%, -50%);
+  transform: translate(-50%, -50%);
   max-height: 190px;
 }
 
 html:not(.dark) .video.dark {
-  display:none
+  display: none;
 }
 
 .dark .video.light {
-  display:none
+  display: none;
 }
 
 @media (min-width: 640px) {

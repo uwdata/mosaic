@@ -11,6 +11,7 @@ export class OrderByNode extends ExprNode {
 
   /**
    * Instantiate an order by entry node.
+   *
    * @param expr The expression to order by.
    * @param desc Flag indicating descending order.
    * @param nullsFirst Flag indicating if null values should be sorted first.

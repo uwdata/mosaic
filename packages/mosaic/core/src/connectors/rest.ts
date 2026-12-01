@@ -1,31 +1,30 @@
+import { abortable, sleep } from '../util/abort.js';
 import type {
   ArrowQueryRequest,
   Connector,
   ConnectorQueryOptions,
   ConnectorQueryRequest,
-  ExecQueryRequest
+  ExecQueryRequest,
 } from './Connector.js';
-import { abortable, sleep } from '../util/abort.js';
 
 interface RestOptions {
   /** The URI for the DuckDB REST server. */
   uri?: string;
   /**
-   * Request headers as a Headers object, a plain object, or name-value pairs,
-   * or a function that returns them before each request.
+   * Request headers as a Headers object, a plain object, or name-value pairs, or a function that
+   * returns them before each request.
    */
   headers?: HeadersInit | (() => HeadersInit | Promise<HeadersInit>);
   /** A fetch implementation to use instead of the global fetch. */
   fetch?: typeof fetch;
   /**
-   * The HTTP method for arrow queries. GET sends the query as URL parameters
-   * so that the result can be cached. Exec queries, and queries with fields
-   * other than type and sql, fall back to POST.
+   * The HTTP method for arrow queries. GET sends the query as URL parameters so that the result can
+   * be cached. Exec queries, and queries with fields other than type and sql, fall back to POST.
    */
   method?: 'GET' | 'POST';
   /**
-   * The number of times to retry an arrow query after a network error or an
-   * HTTP 502 or 503 response. A retried query may run more than once.
+   * The number of times to retry an arrow query after a network error or an HTTP 502 or 503
+   * response. A retried query may run more than once.
    */
   retries?: number;
 }
@@ -36,18 +35,17 @@ const RETRY_MAX_DELAY = 5000;
 
 /**
  * Connect to a DuckDB server over an HTTP REST interface.
+ *
  * @param options Connector options.
  * @param options.uri The URI for the DuckDB REST server.
- * @param options.headers Request headers as a Headers object, a plain object,
- *  or name-value pairs, or a function that returns them before each request.
- * @param options.fetch A fetch implementation to use instead of the global
- *  fetch.
- * @param options.method The HTTP method for arrow queries. GET sends the
- *  query as URL parameters so that the result can be cached. Exec queries,
- *  and queries with fields other than type and sql, fall back to POST.
- * @param options.retries The number of times to retry an arrow query after a
- *  network error or an HTTP 502 or 503 response. A retried query may run
- *  more than once.
+ * @param options.headers Request headers as a Headers object, a plain object, or name-value pairs,
+ *   or a function that returns them before each request.
+ * @param options.fetch A fetch implementation to use instead of the global fetch.
+ * @param options.method The HTTP method for arrow queries. GET sends the query as URL parameters so
+ *   that the result can be cached. Exec queries, and queries with fields other than type and sql,
+ *   fall back to POST.
+ * @param options.retries The number of times to retry an arrow query after a network error or an
+ *   HTTP 502 or 503 response. A retried query may run more than once.
  * @returns A connector instance.
  */
 export function restConnector(options?: RestOptions) {
@@ -66,7 +64,7 @@ export class RestConnector implements Connector {
     headers,
     fetch,
     method = 'POST',
-    retries = 0
+    retries = 0,
   }: RestOptions = {}) {
     if (method !== 'GET' && method !== 'POST') {
       throw new RangeError(`Invalid method: ${method}`);
@@ -83,9 +81,14 @@ export class RestConnector implements Connector {
 
   async query(query: ArrowQueryRequest, options?: ConnectorQueryOptions): Promise<ArrayBuffer>;
   async query(query: ExecQueryRequest, options?: ConnectorQueryOptions): Promise<void>;
-  async query(query: ConnectorQueryRequest, { signal }: ConnectorQueryOptions = {}): Promise<unknown> {
-    const get = this._method === 'GET' && query.type === 'arrow'
-      && Object.keys(query).every(key => key === 'type' || key === 'sql');
+  async query(
+    query: ConnectorQueryRequest,
+    { signal }: ConnectorQueryOptions = {},
+  ): Promise<unknown> {
+    const get =
+      this._method === 'GET' &&
+      query.type === 'arrow' &&
+      Object.keys(query).every((key) => key === 'type' || key === 'sql');
     const retries = query.type === 'arrow' ? this._retries : 0;
     const url = get ? queryURL(this._uri, query) : this._uri;
     const body = get ? undefined : JSON.stringify(query);
@@ -93,9 +96,7 @@ export class RestConnector implements Connector {
     for (let attempt = 0; ; ++attempt) {
       signal?.throwIfAborted();
       const init = typeof this._headers === 'function' ? this._headers() : this._headers;
-      const headers = new Headers(
-        await (signal ? abortable(Promise.resolve(init), signal) : init)
-      );
+      const headers = new Headers(await (signal ? abortable(Promise.resolve(init), signal) : init));
       signal?.throwIfAborted();
       if (get) {
         headers.delete('Content-Type');
@@ -113,7 +114,7 @@ export class RestConnector implements Connector {
           credentials: 'omit',
           headers,
           body,
-          signal
+          signal,
         });
         if (res.ok) {
           return query.type === 'exec' ? undefined : await res.arrayBuffer();

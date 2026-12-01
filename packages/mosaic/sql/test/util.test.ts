@@ -1,4 +1,5 @@
 import { expect, describe, it } from 'vitest';
+
 import { nullif } from '../src/index.js';
 import { columns } from './util/columns.js';
 

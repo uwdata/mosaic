@@ -1,11 +1,7 @@
 import { expect, describe, it } from 'vitest';
+
+import { list, listContains, listHasAll, listHasAny } from '../src/functions/list.js';
 import { columns } from './util/columns.js';
-import {
-  list,
-  listContains,
-  listHasAll,
-  listHasAny,
-} from '../src/functions/list.js';
 
 describe('List functions', () => {
   it('include listContains', async () => {
@@ -18,7 +14,7 @@ describe('List functions', () => {
 
   it('include listContains no columns', async () => {
     const expr = listContains(list(['foo', 'bar']), 'bar');
-    await expect(expr).toBeValidExpr('list_contains([\'foo\', \'bar\'], \'bar\')');
+    await expect(expr).toBeValidExpr("list_contains(['foo', 'bar'], 'bar')");
     expect(expr.name).toBe('list_contains');
     expect(expr.args.length).toBe(2);
     expect(columns(expr)).toStrictEqual([]);
@@ -26,7 +22,7 @@ describe('List functions', () => {
 
   it('include listHasAll one column', async () => {
     const expr = listHasAll('lst2', list(['bar', 'baz']));
-    await expect(expr).toBeValidExpr('list_has_all("lst2", [\'bar\', \'baz\'])');
+    await expect(expr).toBeValidExpr("list_has_all(\"lst2\", ['bar', 'baz'])");
     expect(expr.name).toBe('list_has_all');
     expect(expr.args.length).toBe(2);
     expect(columns(expr)).toStrictEqual(['lst2']);
@@ -34,7 +30,7 @@ describe('List functions', () => {
 
   it('include listHasAll no columns', async () => {
     const expr = listHasAll(list(['bar', 'baz']), list(['bar', 'baz']));
-    await expect(expr).toBeValidExpr('list_has_all([\'bar\', \'baz\'], [\'bar\', \'baz\'])');
+    await expect(expr).toBeValidExpr("list_has_all(['bar', 'baz'], ['bar', 'baz'])");
     expect(expr.name).toBe('list_has_all');
     expect(expr.args.length).toBe(2);
     expect(columns(expr)).toStrictEqual([]);
@@ -50,7 +46,7 @@ describe('List functions', () => {
 
   it('include listHasAny', async () => {
     const expr = listHasAny('lst2', list(['bar', 'baz']));
-    await expect(expr).toBeValidExpr('list_has_any("lst2", [\'bar\', \'baz\'])');
+    await expect(expr).toBeValidExpr("list_has_any(\"lst2\", ['bar', 'baz'])");
     expect(expr.name).toBe('list_has_any');
     expect(expr.args.length).toBe(2);
     expect(columns(expr)).toStrictEqual(['lst2']);
@@ -58,7 +54,7 @@ describe('List functions', () => {
 
   it('include listHasAny no columns', async () => {
     const expr = listHasAny(list(['bar', 'baz']), list(['bar', 'baz']));
-    await expect(expr).toBeValidExpr('list_has_any([\'bar\', \'baz\'], [\'bar\', \'baz\'])');
+    await expect(expr).toBeValidExpr("list_has_any(['bar', 'baz'], ['bar', 'baz'])");
     expect(expr.name).toBe('list_has_any');
     expect(expr.args.length).toBe(2);
     expect(columns(expr)).toStrictEqual([]);

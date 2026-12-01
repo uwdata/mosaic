@@ -1,5 +1,39 @@
 import type { ColumnRefNode, ExprNode } from '@uwdata/mosaic-sql';
-import { AggregateNode, FunctionNode, LiteralNode, and, argmax, argmin, asNode, coalesce, count, cpcEstimate, cpcSketch, cpcUnion, div, exp, isNaN, isNotNull, kllQuantile, kllSketch, ln, max, min, mul, not, pow, regrAvgX, regrAvgY, regrCount, round, sql, sqrt, sub, sum } from '@uwdata/mosaic-sql';
+import {
+  AggregateNode,
+  FunctionNode,
+  LiteralNode,
+  and,
+  argmax,
+  argmin,
+  asNode,
+  coalesce,
+  count,
+  cpcEstimate,
+  cpcSketch,
+  cpcUnion,
+  div,
+  exp,
+  isNaN,
+  isNotNull,
+  kllQuantile,
+  kllSketch,
+  ln,
+  max,
+  min,
+  mul,
+  not,
+  pow,
+  regrAvgX,
+  regrAvgY,
+  regrCount,
+  round,
+  sql,
+  sqrt,
+  sub,
+  sum,
+} from '@uwdata/mosaic-sql';
+
 import { fnv_hash } from '../util/hash.js';
 
 /** Selects which aggregates to approximate using mergeable sketches. */
@@ -11,22 +45,21 @@ export interface SketchOptions {
 }
 
 /**
- * Determine sufficient statistics to preaggregate the given node. This
- * method populates the *preagg* and *aggrs* arguments with necessary
- * information for preaggregation optimization.
+ * Determine sufficient statistics to preaggregate the given node. This method populates the
+ * _preagg_ and _aggrs_ arguments with necessary information for preaggregation optimization.
+ *
  * @param node An aggregate function.
- * @param preagg Map of column names to
- *  expressions to include in the preaggregation table.
+ * @param preagg Map of column names to expressions to include in the preaggregation table.
  * @param avg Global average query generator.
  * @param sketches Selects aggregates to approximate using mergeable sketches.
- * @returns Output aggregate expression that uses preaggregated
- *  sufficient statistics to service updates.
+ * @returns Output aggregate expression that uses preaggregated sufficient statistics to service
+ *   updates.
  */
 export function sufficientStatistics(
   node: AggregateNode,
   preagg: Record<string, ExprNode>,
   avg: (field: ColumnRefNode) => ExprNode,
-  sketches: SketchOptions = {}
+  sketches: SketchOptions = {},
 ): ExprNode | null {
   const expr = sketchStatistics(node, preagg, sketches);
   if (expr) return expr;
@@ -116,25 +149,25 @@ export function sufficientStatistics(
       return sketchMergeExpr(preagg, node);
 
     // unsupported aggregate, return null to indicate failure
-    default: return null;
+    default:
+      return null;
   }
 }
 
 /**
- * Determine sketch-based approximations for distinct count and quantile
- * aggregates. As a side effect, this method adds sketch columns to the
- * input *preagg* object.
+ * Determine sketch-based approximations for distinct count and quantile aggregates. As a side
+ * effect, this method adds sketch columns to the input _preagg_ object.
+ *
  * @param node An aggregate function.
- * @param preagg A map of columns (such as
- *  sufficient statistics) to pre-aggregate.
+ * @param preagg A map of columns (such as sufficient statistics) to pre-aggregate.
  * @param sketches Selects aggregates to approximate using mergeable sketches.
- * @returns Output aggregate expression over pre-aggregated sketches, or
- *  null if the aggregate does not have a sketch approximation.
+ * @returns Output aggregate expression over pre-aggregated sketches, or null if the aggregate does
+ *   not have a sketch approximation.
  */
 function sketchStatistics(
   node: AggregateNode,
   preagg: Record<string, ExprNode>,
-  { distinct, quantile }: SketchOptions
+  { distinct, quantile }: SketchOptions,
 ): ExprNode | null {
   if (distinct) {
     switch (node.name) {
@@ -165,6 +198,7 @@ function sketchStatistics(
 
 /**
  * Determine if the given expression is a sketch aggregate.
+ *
  * @param expr The expression to test.
  */
 export function isSketchAggregate(expr: ExprNode): boolean {
@@ -172,8 +206,9 @@ export function isSketchAggregate(expr: ExprNode): boolean {
 }
 
 /**
- * Generate a column name for the given aggregate node. The name is
- * made from a hash of the string-serialized SQL expression.
+ * Generate a column name for the given aggregate node. The name is made from a hash of the
+ * string-serialized SQL expression.
+ *
  * @param node The aggregate node to name.
  * @returns The generated column name.
  */
@@ -182,22 +217,23 @@ function colName(node: AggregateNode): string {
 }
 
 /**
- * Add a sufficient statistic to the preaggregation column set.
- * Generates a unique column name for the statistic and propagates
- * a FILTER clause if one exists on the original aggregate node.
- * @param preagg A map of columns (such as
- *  sufficient statistics) to pre-aggregate.
+ * Add a sufficient statistic to the preaggregation column set. Generates a unique column name for
+ * the statistic and propagates a FILTER clause if one exists on the original aggregate node.
+ *
+ * @param preagg A map of columns (such as sufficient statistics) to pre-aggregate.
  * @param expr The aggregate statistic to add.
  * @param node The originating aggregate function call.
  * @returns The name of the statistic column.
  */
-function addStat(preagg: Record<string, ExprNode>, expr: AggregateNode, node?: AggregateNode): string {
+function addStat(
+  preagg: Record<string, ExprNode>,
+  expr: AggregateNode,
+  node?: AggregateNode,
+): string {
   const filter = node?.filter;
   if (filter) {
     // push filter clause to preaggregate expr
-    expr = expr.filter
-      ? expr.where(and(filter, expr.filter))
-      : expr.where(filter);
+    expr = expr.filter ? expr.where(and(filter, expr.filter)) : expr.where(filter);
   }
   const name = colName(expr);
   preagg[name] = expr;
@@ -205,26 +241,27 @@ function addStat(preagg: Record<string, ExprNode>, expr: AggregateNode, node?: A
 }
 
 /**
- * Generate an expression for calculating counts over data dimensions.
- * As a side effect, this method adds a column to the input *preagg* object
- * to track the count of non-null values per-partition.
- * @param preagg A map of columns (such as
- *  sufficient statistics) to pre-aggregate.
+ * Generate an expression for calculating counts over data dimensions. As a side effect, this method
+ * adds a column to the input _preagg_ object to track the count of non-null values per-partition.
+ *
+ * @param preagg A map of columns (such as sufficient statistics) to pre-aggregate.
  * @param node The originating aggregate function call.
  * @returns An aggregate expression over
- *  pre-aggregated dimensions and associated column name.
+ * pre-aggregated dimensions and associated column name.
  */
-function countExpr(preagg: Record<string, ExprNode>, node: AggregateNode): { expr: ExprNode; name: string } {
+function countExpr(
+  preagg: Record<string, ExprNode>,
+  node: AggregateNode,
+): { expr: ExprNode; name: string } {
   const name = addStat(preagg, count(node.args[0]), node);
   return { expr: coalesce(sum(name), 0), name };
 }
 
 /**
- * Generate an expression for calculating counts over data dimensions.
- * The expression is a summation with an additional coalesce operation
- * to map null sums to zero-valued counts.
- * @param preagg A map of columns (such as
- *  sufficient statistics) to pre-aggregate.
+ * Generate an expression for calculating counts over data dimensions. The expression is a summation
+ * with an additional coalesce operation to map null sums to zero-valued counts.
+ *
+ * @param preagg A map of columns (such as sufficient statistics) to pre-aggregate.
  * @param node The originating aggregate function call.
  * @returns An aggregate expression over pre-aggregated dimensions.
  */
@@ -234,8 +271,8 @@ function sumCountExpr(preagg: Record<string, ExprNode>, node: AggregateNode): Ex
 
 /**
  * Generate an expression for calculating sums over data dimensions.
- * @param preagg A map of columns (such as
- *  sufficient statistics) to pre-aggregate.
+ *
+ * @param preagg A map of columns (such as sufficient statistics) to pre-aggregate.
  * @param node The originating aggregate function call.
  * @returns An aggregate expression over pre-aggregated dimensions.
  */
@@ -244,11 +281,11 @@ function sumExpr(preagg: Record<string, ExprNode>, node: AggregateNode): ExprNod
 }
 
 /**
- * Generate an expression for calculating averages over data dimensions.
- * As a side effect, this method adds a column to the input *preagg* object
- * to track the count of non-null values per-partition.
- * @param preagg A map of columns (such as
- *  sufficient statistics) to pre-aggregate.
+ * Generate an expression for calculating averages over data dimensions. As a side effect, this
+ * method adds a column to the input _preagg_ object to track the count of non-null values
+ * per-partition.
+ *
+ * @param preagg A map of columns (such as sufficient statistics) to pre-aggregate.
  * @param node The originating aggregate function call.
  * @returns An aggregate expression over pre-aggregated dimensions.
  */
@@ -259,13 +296,12 @@ function avgExpr(preagg: Record<string, ExprNode>, node: AggregateNode): ExprNod
 }
 
 /**
- * Generate an expression for calculating geometric means over data dimensions.
- * This method uses log-based computations to ensure numerical stability. The
- * geomean calculation uses two sufficient statistics: the sum of log values
- * and the count of non-null values. As a side effect, this method adds columns
- * for these statistics to the input *preagg* object.
- * @param preagg A map of columns (such as
- *  sufficient statistics) to pre-aggregate.
+ * Generate an expression for calculating geometric means over data dimensions. This method uses
+ * log-based computations to ensure numerical stability. The geomean calculation uses two sufficient
+ * statistics: the sum of log values and the count of non-null values. As a side effect, this method
+ * adds columns for these statistics to the input _preagg_ object.
+ *
+ * @param preagg A map of columns (such as sufficient statistics) to pre-aggregate.
  * @param node The originating aggregate function call.
  * @returns An aggregate expression over pre-aggregated dimensions.
  */
@@ -277,11 +313,10 @@ function geomeanExpr(preagg: Record<string, ExprNode>, node: AggregateNode): Exp
 }
 
 /**
- * Generate an expression for calculating argmax over data dimensions.
- * As a side effect, this method adds a column to the input *preagg* object
- * to track a maximum value per-partition.
- * @param preagg A map of columns (such as
- *  sufficient statistics) to pre-aggregate.
+ * Generate an expression for calculating argmax over data dimensions. As a side effect, this method
+ * adds a column to the input _preagg_ object to track a maximum value per-partition.
+ *
+ * @param preagg A map of columns (such as sufficient statistics) to pre-aggregate.
  * @param node The originating aggregate function call.
  * @returns An aggregate expression over pre-aggregated dimensions.
  */
@@ -292,11 +327,10 @@ function argmaxExpr(preagg: Record<string, ExprNode>, node: AggregateNode): Expr
 }
 
 /**
- * Generate an expression for calculating argmin over data dimensions.
- * As a side effect, this method adds a column to the input *preagg* object
- * to track a minimum value per-partition.
- * @param preagg A map of columns (such as
- *  sufficient statistics) to pre-aggregate.
+ * Generate an expression for calculating argmin over data dimensions. As a side effect, this method
+ * adds a column to the input _preagg_ object to track a minimum value per-partition.
+ *
+ * @param preagg A map of columns (such as sufficient statistics) to pre-aggregate.
  * @param node The originating aggregate function call.
  * @returns An aggregate expression over pre-aggregated dimensions.
  */
@@ -307,27 +341,24 @@ function argminExpr(preagg: Record<string, ExprNode>, node: AggregateNode): Expr
 }
 
 /**
- * Generate an expression for calculating variance over data dimensions.
- * This method uses the "textbook" definition of variance (E[X^2] - E[X]^2),
- * but on mean-centered data to reduce floating point error. The variance
- * calculation uses three sufficient statistics: the count of non-null values,
- * the residual sum of squares and the sum of residual (mean-centered) values.
- * As a side effect, this method adds columns for these statistics to the
- * input *preagg* object.
- * @param preagg A map of columns (such as
- *  sufficient statistics) to pre-aggregate.
+ * Generate an expression for calculating variance over data dimensions. This method uses the
+ * "textbook" definition of variance (E[X^2] - E[X]^2), but on mean-centered data to reduce floating
+ * point error. The variance calculation uses three sufficient statistics: the count of non-null
+ * values, the residual sum of squares and the sum of residual (mean-centered) values. As a side
+ * effect, this method adds columns for these statistics to the input _preagg_ object.
+ *
+ * @param preagg A map of columns (such as sufficient statistics) to pre-aggregate.
  * @param node The originating aggregate function call.
  * @param avg Global average query generator.
- * @param correction A flag for whether a Bessel
- *  correction should be applied to compute the sample variance
- *  rather than the populatation variance.
+ * @param correction A flag for whether a Bessel correction should be applied to compute the sample
+ *   variance rather than the populatation variance.
  * @returns An aggregate expression over pre-aggregated dimensions.
  */
 function varianceExpr(
   preagg: Record<string, ExprNode>,
   node: AggregateNode,
   avg: (field: ColumnRefNode) => ExprNode,
-  correction: boolean = true
+  correction: boolean = true,
 ): ExprNode {
   const x = node.args[0];
   const { expr: n } = countExpr(preagg, node);
@@ -339,48 +370,46 @@ function varianceExpr(
 }
 
 /**
- * Generate an expression for calculating covariance over data dimensions.
- * This method uses mean-centered data to reduce floating point error. The
- * covariance calculation uses four sufficient statistics: the count of
- * non-null value pairs, the sum of residual products, and residual sums
- * (of mean-centered values) for x and y. As a side effect, this method
- * adds columns for these statistics to the input *preagg* object.
- * @param preagg A map of columns (such as
- *  sufficient statistics) to pre-aggregate.
+ * Generate an expression for calculating covariance over data dimensions. This method uses
+ * mean-centered data to reduce floating point error. The covariance calculation uses four
+ * sufficient statistics: the count of non-null value pairs, the sum of residual products, and
+ * residual sums (of mean-centered values) for x and y. As a side effect, this method adds columns
+ * for these statistics to the input _preagg_ object.
+ *
+ * @param preagg A map of columns (such as sufficient statistics) to pre-aggregate.
  * @param node The originating aggregate function call.
  * @param avg Global average query generator.
- * @param correction A flag for whether a Bessel
- *  correction should be applied to compute the sample covariance rather
- *  than the populatation covariance. If null, an expression for the
- *  unnormalized covariance (no division by sample count) is returned.
+ * @param correction A flag for whether a Bessel correction should be applied to compute the sample
+ *   covariance rather than the populatation covariance. If null, an expression for the unnormalized
+ *   covariance (no division by sample count) is returned.
  * @returns An aggregate expression over pre-aggregated dimensions.
  */
 function covarianceExpr(
   preagg: Record<string, ExprNode>,
   node: AggregateNode,
   avg: (field: ColumnRefNode) => ExprNode,
-  correction: boolean | null = true
+  correction: boolean | null = true,
 ): ExprNode {
   const { expr: n } = regrCountExpr(preagg, node);
   const sxy = regrSumXYExpr(preagg, node, avg);
   const sx = regrSumExpr(preagg, 1, node, avg);
   const sy = regrSumExpr(preagg, 0, node, avg);
   const num = sub(sxy, div(mul(sx, sy), n));
-  return correction === null ? num // do not divide by count
-    : correction ? div(num, sub(n, 1)) // Bessel correction (sample)
-    : div(num, n); // no correction (population)
+  return correction === null
+    ? num // do not divide by count
+    : correction
+      ? div(num, sub(n, 1)) // Bessel correction (sample)
+      : div(num, n); // no correction (population)
 }
 
 /**
- * Generate an expression for calculating Pearson product-moment correlation
- * coefficients over data dimensions. This method uses mean-centered data
- * to reduce floating point error. The correlation calculation uses six
- * sufficient statistics: the count of non-null value pairs, the sum of
- * residual products, and both residual sums and sums of squares for x and y.
- * As a side effect, this method adds columns for these statistics to the
- * input *preagg* object.
- * @param preagg A map of columns (such as
- *  sufficient statistics) to pre-aggregate.
+ * Generate an expression for calculating Pearson product-moment correlation coefficients over data
+ * dimensions. This method uses mean-centered data to reduce floating point error. The correlation
+ * calculation uses six sufficient statistics: the count of non-null value pairs, the sum of
+ * residual products, and both residual sums and sums of squares for x and y. As a side effect, this
+ * method adds columns for these statistics to the input _preagg_ object.
+ *
+ * @param preagg A map of columns (such as sufficient statistics) to pre-aggregate.
  * @param node The originating aggregate function call.
  * @param avg Global average query generator.
  * @returns An aggregate expression over pre-aggregated dimensions.
@@ -388,7 +417,7 @@ function covarianceExpr(
 function corrExpr(
   preagg: Record<string, ExprNode>,
   node: AggregateNode,
-  avg: (field: ColumnRefNode) => ExprNode
+  avg: (field: ColumnRefNode) => ExprNode,
 ): ExprNode {
   const { expr: n } = regrCountExpr(preagg, node);
   const sxy = regrSumXYExpr(preagg, node, avg);
@@ -398,36 +427,34 @@ function corrExpr(
   const sy = regrSumExpr(preagg, 0, node, avg);
   const vx = sub(sxx, div(pow(sx, 2), n));
   const vy = sub(syy, div(pow(sy, 2), n));
-  return div(
-    sub(sxy, div(mul(sx, sy), n)),
-    sqrt(mul(vx, vy))
-  );
+  return div(sub(sxy, div(mul(sx, sy), n)), sqrt(mul(vx, vy)));
 }
 
 /**
- * Generate an expression for the count of non-null (x, y) pairs. As a side
- * effect, this method adds columns to the input *preagg* object to the
- * partition-level count of non-null pairs.
- * @param preagg A map of columns (such as
- *  sufficient statistics) to pre-aggregate.
+ * Generate an expression for the count of non-null (x, y) pairs. As a side effect, this method adds
+ * columns to the input _preagg_ object to the partition-level count of non-null pairs.
+ *
+ * @param preagg A map of columns (such as sufficient statistics) to pre-aggregate.
  * @param node The originating aggregate function call.
  * @returns An aggregate expression over
- *  pre-aggregated dimensions and associated column name.
+ * pre-aggregated dimensions and associated column name.
  */
-function regrCountExpr(preagg: Record<string, ExprNode>, node: AggregateNode): { expr: ExprNode; name: string } {
+function regrCountExpr(
+  preagg: Record<string, ExprNode>,
+  node: AggregateNode,
+): { expr: ExprNode; name: string } {
   const [x, y] = node.args;
   const n = addStat(preagg, regrCount(x, y), node);
   return { expr: sum(n), name: n };
 }
 
 /**
- * Generate an expression for calculating sums of residual values for use in
- * covariance and regression queries. Only values corresponding to non-null
- * (x, y) pairs are included. This method uses mean-centered data to reduce
- * floating point error. As a side effect, this method adds a column for
- * partition-level sums to the input *preagg* object.
- * @param preagg A map of columns (such as
- *  sufficient statistics) to pre-aggregate.
+ * Generate an expression for calculating sums of residual values for use in covariance and
+ * regression queries. Only values corresponding to non-null (x, y) pairs are included. This method
+ * uses mean-centered data to reduce floating point error. As a side effect, this method adds a
+ * column for partition-level sums to the input _preagg_ object.
+ *
+ * @param preagg A map of columns (such as sufficient statistics) to pre-aggregate.
  * @param i An index indicating which argument column to sum.
  * @param node The originating aggregate function call.
  * @param avg Global average query generator.
@@ -437,7 +464,7 @@ function regrSumExpr(
   preagg: Record<string, ExprNode>,
   i: number,
   node: AggregateNode,
-  avg: (field: ColumnRefNode) => ExprNode
+  avg: (field: ColumnRefNode) => ExprNode,
 ): ExprNode {
   const args = node.args;
   const v = args[i];
@@ -447,13 +474,12 @@ function regrSumExpr(
 }
 
 /**
- * Generate an expressios for calculating sums of squared residual values for
- * use in covariance and regression queries. Only values corresponding to
- * non-null (x, y) pairs are included. This method uses mean-centered data to
- * reduce floating point error. As a side effect, this method adds a column
- * for partition-level sums to the input *preagg* object.
- * @param preagg A map of columns (such as
- *  sufficient statistics) to pre-aggregate.
+ * Generate an expressios for calculating sums of squared residual values for use in covariance and
+ * regression queries. Only values corresponding to non-null (x, y) pairs are included. This method
+ * uses mean-centered data to reduce floating point error. As a side effect, this method adds a
+ * column for partition-level sums to the input _preagg_ object.
+ *
+ * @param preagg A map of columns (such as sufficient statistics) to pre-aggregate.
  * @param i An index indicating which argument column to sum.
  * @param node The originating aggregate function call.
  * @param avg Global average query generator.
@@ -463,7 +489,7 @@ function regrSumSqExpr(
   preagg: Record<string, ExprNode>,
   i: number,
   node: AggregateNode,
-  avg: (field: ColumnRefNode) => ExprNode
+  avg: (field: ColumnRefNode) => ExprNode,
 ): ExprNode {
   const args = node.args;
   const v = args[i];
@@ -473,13 +499,12 @@ function regrSumSqExpr(
 }
 
 /**
- * Generate an expression for calculating sums of residual product values for
- * use in covariance and regression queries. Only values corresponding to
- * non-null (x, y) pairs are included. This method uses mean-centered data to
- * reduce floating point error. As a side effect, this method adds a column
- * for partition-level sums to the input *preagg* object.
- * @param preagg A map of columns (such as
- *  sufficient statistics) to pre-aggregate.
+ * Generate an expression for calculating sums of residual product values for use in covariance and
+ * regression queries. Only values corresponding to non-null (x, y) pairs are included. This method
+ * uses mean-centered data to reduce floating point error. As a side effect, this method adds a
+ * column for partition-level sums to the input _preagg_ object.
+ *
+ * @param preagg A map of columns (such as sufficient statistics) to pre-aggregate.
  * @param node The originating aggregate function call.
  * @param avg Global average query generator.
  * @returns An aggregate expression over pre-aggregated dimensions.
@@ -487,25 +512,19 @@ function regrSumSqExpr(
 function regrSumXYExpr(
   preagg: Record<string, ExprNode>,
   node: AggregateNode,
-  avg: (field: ColumnRefNode) => ExprNode
+  avg: (field: ColumnRefNode) => ExprNode,
 ): ExprNode {
   const [y, x] = node.args;
-  const sxy = sum(
-    mul(
-      sub(x, avg(x as ColumnRefNode)),
-      sub(y, avg(y as ColumnRefNode))
-    )
-  );
+  const sxy = sum(mul(sub(x, avg(x as ColumnRefNode)), sub(y, avg(y as ColumnRefNode))));
   return sum(addStat(preagg, sxy, node));
 }
 
 /**
- * Generate an expression for the average x value in a regression context.
- * Only values corresponding to non-null (x, y) pairs are included. As a side
- * effect, this method adds columns to the input *preagg* object to track both
- * the count of non-null pairs and partition-level averages.
- * @param preagg A map of columns (such as
- *  sufficient statistics) to pre-aggregate.
+ * Generate an expression for the average x value in a regression context. Only values corresponding
+ * to non-null (x, y) pairs are included. As a side effect, this method adds columns to the input
+ * _preagg_ object to track both the count of non-null pairs and partition-level averages.
+ *
+ * @param preagg A map of columns (such as sufficient statistics) to pre-aggregate.
  * @param node The originating aggregate function call.
  * @returns An aggregate expression over pre-aggregated dimensions.
  */
@@ -517,12 +536,11 @@ function regrAvgXExpr(preagg: Record<string, ExprNode>, node: AggregateNode): Ex
 }
 
 /**
- * Generate an expression for the average y value in a regression context.
- * Only values corresponding to non-null (x, y) pairs are included. As a side
- * effect, this method adds columns to the input *preagg* object to track both
- * the count of non-null pairs and partition-level averages.
- * @param preagg A map of columns (such as
- *  sufficient statistics) to pre-aggregate.
+ * Generate an expression for the average y value in a regression context. Only values corresponding
+ * to non-null (x, y) pairs are included. As a side effect, this method adds columns to the input
+ * _preagg_ object to track both the count of non-null pairs and partition-level averages.
+ *
+ * @param preagg A map of columns (such as sufficient statistics) to pre-aggregate.
  * @param node The originating aggregate function call.
  * @returns An aggregate expression over pre-aggregated dimensions.
  */
@@ -534,24 +552,23 @@ function regrAvgYExpr(preagg: Record<string, ExprNode>, node: AggregateNode): Ex
 }
 
 /**
- * Generate an expression for calculating variance over data dimensions for
- * use in covariance and regression queries. Only values corresponding to
- * non-null (x, y) pairs are included. This method uses mean-centered data to
- * reduce floating point error. As a side effect, this method adds columns
- * for partition-level count and sums to the input *preagg* object.
- * @param preagg A map of columns (such as
- *  sufficient statistics) to pre-aggregate.
+ * Generate an expression for calculating variance over data dimensions for use in covariance and
+ * regression queries. Only values corresponding to non-null (x, y) pairs are included. This method
+ * uses mean-centered data to reduce floating point error. As a side effect, this method adds
+ * columns for partition-level count and sums to the input _preagg_ object.
+ *
+ * @param preagg A map of columns (such as sufficient statistics) to pre-aggregate.
  * @param i The index of the argument to compute the variance for.
  * @param node The originating aggregate function call.
  * @param avg Global average query generator.
  * @returns An aggregate expression for calculating variance
- *  over pre-aggregated data dimensions.
+ * over pre-aggregated data dimensions.
  */
 function regrVarExpr(
   preagg: Record<string, ExprNode>,
   i: number,
   node: AggregateNode,
-  avg: (field: ColumnRefNode) => ExprNode
+  avg: (field: ColumnRefNode) => ExprNode,
 ): ExprNode {
   const { expr: n } = regrCountExpr(preagg, node);
   const sum = regrSumExpr(preagg, i, node, avg);
@@ -560,21 +577,20 @@ function regrVarExpr(
 }
 
 /**
- * Generate an expression for calculating a regression slope. The slope is
- * computed as the covariance divided by the variance of the x variable. As a
- * side effect, this method adds columns for sufficient statistics to the
- * input *preagg* object.
- * @param preagg A map of columns (such as
- *  sufficient statistics) to pre-aggregate.
+ * Generate an expression for calculating a regression slope. The slope is computed as the
+ * covariance divided by the variance of the x variable. As a side effect, this method adds columns
+ * for sufficient statistics to the input _preagg_ object.
+ *
+ * @param preagg A map of columns (such as sufficient statistics) to pre-aggregate.
  * @param node The originating aggregate function call.
  * @param avg Global average query generator.
- * @returns An aggregate expression for calculating regression
- *  slopes over pre-aggregated data dimensions.
+ * @returns An aggregate expression for calculating regression slopes over pre-aggregated data
+ *   dimensions.
  */
 function regrSlopeExpr(
   preagg: Record<string, ExprNode>,
   node: AggregateNode,
-  avg: (field: ColumnRefNode) => ExprNode
+  avg: (field: ColumnRefNode) => ExprNode,
 ): ExprNode {
   const cov = covarianceExpr(preagg, node, avg, null);
   const varx = regrVarExpr(preagg, 1, node, avg);
@@ -582,21 +598,20 @@ function regrSlopeExpr(
 }
 
 /**
- * Generate an expression for calculating a regression intercept. The intercept
- * is derived from the regression slope and average x and y values. As a
- * side effect, this method adds columns for sufficient statistics to the
- * input *preagg* object.
- * @param preagg A map of columns (such as
- *  sufficient statistics) to pre-aggregate.
+ * Generate an expression for calculating a regression intercept. The intercept is derived from the
+ * regression slope and average x and y values. As a side effect, this method adds columns for
+ * sufficient statistics to the input _preagg_ object.
+ *
+ * @param preagg A map of columns (such as sufficient statistics) to pre-aggregate.
  * @param node The originating aggregate function call.
  * @param avg Global average query generator.
- * @returns An aggregate expression for calculating regression
- *  intercepts over pre-aggregated data dimensions.
+ * @returns An aggregate expression for calculating regression intercepts over pre-aggregated data
+ *   dimensions.
  */
 function regrInterceptExpr(
   preagg: Record<string, ExprNode>,
   node: AggregateNode,
-  avg: (field: ColumnRefNode) => ExprNode
+  avg: (field: ColumnRefNode) => ExprNode,
 ): ExprNode {
   const ax = regrAvgXExpr(preagg, node);
   const ay = regrAvgYExpr(preagg, node);
@@ -604,29 +619,30 @@ function regrInterceptExpr(
   return sub(ay, mul(m, ax));
 }
 /**
- * Generate an expression for merging sketches over data dimensions. As a
- * side effect, this method adds a column to the input *preagg* object to
- * track a sketch per-partition.
- * @param preagg A map of columns (such as
- *  sufficient statistics) to pre-aggregate.
+ * Generate an expression for merging sketches over data dimensions. As a side effect, this method
+ * adds a column to the input _preagg_ object to track a sketch per-partition.
+ *
+ * @param preagg A map of columns (such as sufficient statistics) to pre-aggregate.
  * @param node The originating sketch aggregate function call.
  * @returns An aggregate expression over pre-aggregated dimensions.
  */
 function sketchMergeExpr(preagg: Record<string, ExprNode>, node: AggregateNode): ExprNode {
   const name = addStat(preagg, node);
-  const merge = node.name === 'datasketch_hll' ? 'datasketch_hll_union'
-    : node.name === 'datasketch_cpc' ? 'datasketch_cpc_union'
-    : node.name;
+  const merge =
+    node.name === 'datasketch_hll'
+      ? 'datasketch_hll_union'
+      : node.name === 'datasketch_cpc'
+        ? 'datasketch_cpc_union'
+        : node.name;
   return new AggregateNode(merge, [...node.args.slice(0, -1), asNode(name)]);
 }
 
 /**
- * Generate an expression for approximate distinct counts over data
- * dimensions, using CPC sketches. Input values are hashed so that
- * any input type can be sketched. As a side effect, this method adds a
- * column to the input *preagg* object to track a sketch per-partition.
- * @param preagg A map of columns (such as
- *  sufficient statistics) to pre-aggregate.
+ * Generate an expression for approximate distinct counts over data dimensions, using CPC sketches.
+ * Input values are hashed so that any input type can be sketched. As a side effect, this method
+ * adds a column to the input _preagg_ object to track a sketch per-partition.
+ *
+ * @param preagg A map of columns (such as sufficient statistics) to pre-aggregate.
  * @param node The originating aggregate function call.
  * @returns An aggregate expression over pre-aggregated dimensions.
  */
@@ -638,16 +654,20 @@ function sketchCountDistinctExpr(preagg: Record<string, ExprNode>, node: Aggrega
 }
 
 /**
- * Generate an expression for approximate quantiles over data dimensions,
- * using KLL sketches. As a side effect, this method adds a column to the
- * input *preagg* object to track a sketch per-partition.
- * @param preagg A map of columns (such as
- *  sufficient statistics) to pre-aggregate.
+ * Generate an expression for approximate quantiles over data dimensions, using KLL sketches. As a
+ * side effect, this method adds a column to the input _preagg_ object to track a sketch
+ * per-partition.
+ *
+ * @param preagg A map of columns (such as sufficient statistics) to pre-aggregate.
  * @param node The originating aggregate function call.
  * @param p The quantile probability.
  * @returns An aggregate expression over pre-aggregated dimensions.
  */
-function sketchQuantileExpr(preagg: Record<string, ExprNode>, node: AggregateNode, p: number): ExprNode {
+function sketchQuantileExpr(
+  preagg: Record<string, ExprNode>,
+  node: AggregateNode,
+  p: number,
+): ExprNode {
   const x = node.args[0];
   const name = addStat(preagg, kllSketch(x).where(not(isNaN(x))), node);
   return kllQuantile(kllSketch(name), p);

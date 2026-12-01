@@ -1,4 +1,5 @@
 import { expect, describe, it } from 'vitest';
+
 import {
   add,
   column,
@@ -13,7 +14,7 @@ import {
   PivotQuery,
   Query,
   sql,
-  sum
+  sum,
 } from '../src/index.js';
 
 describe('PivotQuery', () => {
@@ -96,7 +97,7 @@ describe('PivotQuery', () => {
   it('renders string IN values as SQL string literals', async () => {
     const query = Query.pivot('t1').on('txt1').in('Q1', 'Q2');
 
-    expect(query._in.map(String)).toEqual(['\'Q1\'', '\'Q2\'']);
+    expect(query._in.map(String)).toEqual(["'Q1'", "'Q2'"]);
     await expect(query).toBeValidQuery('PIVOT "t1" ON "txt1" IN (\'Q1\', \'Q2\')');
   });
 
@@ -125,7 +126,9 @@ describe('PivotQuery', () => {
   });
 
   it('adds an aliased USING aggregate expression', async () => {
-    const query = Query.pivot('t1').on('int1').using({ total: sum('num1') });
+    const query = Query.pivot('t1')
+      .on('int1')
+      .using({ total: sum('num1') });
 
     expect(query._using).toHaveLength(1);
     expect(query._using[0].alias).toBe('total');
@@ -134,15 +137,14 @@ describe('PivotQuery', () => {
   });
 
   it('adds multiple USING expressions in caller-supplied order', async () => {
-    const query = Query
-      .pivot('t1')
+    const query = Query.pivot('t1')
       .on('int1')
       .using(sum('num1'), { total_units: sum('num2') })
       .using({ total_cost: sum('num3') });
 
-    expect(query._using.map(node => node.alias)).toEqual(['', 'total_units', 'total_cost']);
+    expect(query._using.map((node) => node.alias)).toEqual(['', 'total_units', 'total_cost']);
     await expect(query).toBeValidQuery(
-      'PIVOT "t1" ON "int1" USING sum("num1"), sum("num2") AS "total_units", sum("num3") AS "total_cost"'
+      'PIVOT "t1" ON "int1" USING sum("num1"), sum("num2") AS "total_units", sum("num3") AS "total_cost"',
     );
   });
 
@@ -169,7 +171,7 @@ describe('PivotQuery', () => {
 
     expect(query._groupby.map(String)).toEqual(['"txt1"', '"txt2"']);
     await expect(query).toBeValidQuery(
-      'PIVOT "t1" ON "int1" USING sum("num1") GROUP BY "txt1", "txt2"'
+      'PIVOT "t1" ON "int1" USING sum("num1") GROUP BY "txt1", "txt2"',
     );
   });
 
@@ -178,7 +180,7 @@ describe('PivotQuery', () => {
 
     expect(query._groupby.map(String)).toEqual(['"txt1"', '"txt2"']);
     await expect(query).toBeValidQuery(
-      'PIVOT "t1" ON "int1" USING sum("num1") GROUP BY "txt1", "txt2"'
+      'PIVOT "t1" ON "int1" USING sum("num1") GROUP BY "txt1", "txt2"',
     );
   });
 
@@ -187,12 +189,16 @@ describe('PivotQuery', () => {
 
     expect(query._groupby.map(String)).toEqual(['"txt1"', '"txt2"']);
     await expect(query).toBeValidQuery(
-      'PIVOT "t1" ON "int1" USING sum("num1") GROUP BY "txt1", "txt2"'
+      'PIVOT "t1" ON "int1" USING sum("num1") GROUP BY "txt1", "txt2"',
     );
   });
 
   it('sets GROUP BY expressions by replacing prior pivot groups', async () => {
-    const query = Query.pivot('t1').on('int1').using(sum('num1')).groupby('txt1').setGroupby('txt2');
+    const query = Query.pivot('t1')
+      .on('int1')
+      .using(sum('num1'))
+      .groupby('txt1')
+      .setGroupby('txt2');
 
     expect(query._groupby.map(String)).toEqual(['"txt2"']);
     await expect(query).toBeValidQuery('PIVOT "t1" ON "int1" USING sum("num1") GROUP BY "txt2"');
@@ -206,45 +212,34 @@ describe('PivotQuery', () => {
 
   it('renders common table expressions from with-pivot helpers', async () => {
     const source = Query.select('*').from('t1');
-    const pivot = Query
-      .with({ sales: source })
-      .pivot('sales')
-      .on('int1')
-      .using(sum('num1'));
+    const pivot = Query.with({ sales: source }).pivot('sales').on('int1').using(sum('num1'));
 
     await expect(pivot).toBeValidQuery(
-      'WITH "sales" AS (SELECT * FROM "t1") PIVOT "sales" ON "int1" USING sum("num1")'
+      'WITH "sales" AS (SELECT * FROM "t1") PIVOT "sales" ON "int1" USING sum("num1")',
     );
   });
 
   it('renders common table expressions added directly to pivot queries', async () => {
-    const pivot = Query
-      .pivot('sales')
+    const pivot = Query.pivot('sales')
       .with({ sales: Query.select('*').from('t1') })
       .on('int1')
       .using(sum('num1'));
 
     await expect(pivot).toBeValidQuery(
-      'WITH "sales" AS (SELECT * FROM "t1") PIVOT "sales" ON "int1" USING sum("num1")'
+      'WITH "sales" AS (SELECT * FROM "t1") PIVOT "sales" ON "int1" USING sum("num1")',
     );
   });
 
   it('renders ORDER BY clauses added to pivot queries', async () => {
-    const pivot = Query
-      .pivot('t1')
-      .on('int1')
-      .using(sum('num1'))
-      .groupby('txt1')
-      .orderby('txt1');
+    const pivot = Query.pivot('t1').on('int1').using(sum('num1')).groupby('txt1').orderby('txt1');
 
     await expect(pivot).toBeValidQuery(
-      'PIVOT "t1" ON "int1" USING sum("num1") GROUP BY "txt1" ORDER BY "txt1"'
+      'PIVOT "t1" ON "int1" USING sum("num1") GROUP BY "txt1" ORDER BY "txt1"',
     );
   });
 
   it('renders LIMIT and OFFSET clauses added to pivot queries', async () => {
-    const pivot = Query
-      .pivot('t1')
+    const pivot = Query.pivot('t1')
       .on('int1')
       .using(sum('num1'))
       .groupby('txt1')
@@ -253,40 +248,33 @@ describe('PivotQuery', () => {
       .offset(20);
 
     await expect(pivot).toBeValidQuery(
-      'PIVOT "t1" ON "int1" USING sum("num1") GROUP BY "txt1" ORDER BY "txt1" LIMIT 10 OFFSET 20'
+      'PIVOT "t1" ON "int1" USING sum("num1") GROUP BY "txt1" ORDER BY "txt1" LIMIT 10 OFFSET 20',
     );
   });
 
   it('renders expression-valued LIMIT and OFFSET clauses added to pivot queries', async () => {
-    const pivot = Query
-      .pivot('t1')
+    const pivot = Query.pivot('t1')
       .on('int1')
       .using(sum('num1'))
       .limit(add(5, 5))
       .offset(add(10, 10));
 
     await expect(pivot).toBeValidQuery(
-      'PIVOT "t1" ON "int1" USING sum("num1") LIMIT (5 + 5) OFFSET (10 + 10)'
+      'PIVOT "t1" ON "int1" USING sum("num1") LIMIT (5 + 5) OFFSET (10 + 10)',
     );
   });
 
   it('renders percentage LIMIT clauses added to pivot queries', async () => {
-    const pivot = Query
-      .pivot('t1')
-      .on('int1')
-      .using(sum('num1'))
-      .limitPercent(10);
+    const pivot = Query.pivot('t1').on('int1').using(sum('num1')).limitPercent(10);
 
-    await expect(pivot).toBeValidQuery(
-      'PIVOT "t1" ON "int1" USING sum("num1") LIMIT 10%'
-    );
+    await expect(pivot).toBeValidQuery('PIVOT "t1" ON "int1" USING sum("num1") LIMIT 10%');
   });
 
   it('rejects empty IN calls', async () => {
     const query = Query.pivot('t1').on('int1');
 
     expect(() => (query.in as (...expr: unknown[]) => PivotQuery)()).toThrow(
-      'PivotQuery.in requires at least one value.'
+      'PivotQuery.in requires at least one value.',
     );
     await expect(query).toBeValidQuery('PIVOT "t1" ON "int1"');
   });
@@ -312,7 +300,7 @@ describe('PivotQuery', () => {
     expect(clone._using).not.toBe(query._using);
   });
 
-  it('clones GROUP BY expressions without aliasing mutable clause arrays', async() => {
+  it('clones GROUP BY expressions without aliasing mutable clause arrays', async () => {
     const query = Query.pivot('t1').on('int1').using(sum('num1')).groupby('txt1');
     const clone = query.clone();
 
@@ -323,8 +311,7 @@ describe('PivotQuery', () => {
   });
 
   it('clones inherited clause arrays without aliasing mutable state', () => {
-    const query = Query
-      .pivot('sales')
+    const query = Query.pivot('sales')
       .with({ sales: Query.select('*').from('t1') })
       .orderby('int1')
       .limit(10)
@@ -337,7 +324,9 @@ describe('PivotQuery', () => {
   });
 
   it('deep clones pivot ON and IN expression nodes', () => {
-    const query = Query.pivot('t1').on(add(column('int1'), 1)).in(literal('Q1'));
+    const query = Query.pivot('t1')
+      .on(add(column('int1'), 1))
+      .in(literal('Q1'));
     const clone = deepClone(query);
 
     expect(String(clone)).toBe(String(query));
@@ -385,24 +374,32 @@ describe('PivotQuery', () => {
     expect(isSelectQuery(query)).toBe(true);
     expect(source).toBeInstanceOf(FromClauseNode);
     expect((source as FromClauseNode).expr).toBe(pivot);
-    await expect(query).toBeValidQuery('SELECT * FROM (PIVOT "t1" ON "int1" IN (2020, 2021)) AS "p"');
+    await expect(query).toBeValidQuery(
+      'SELECT * FROM (PIVOT "t1" ON "int1" IN (2020, 2021)) AS "p"',
+    );
   });
 
   it('can be used as a select query source with USING expressions', async () => {
-    const pivot = Query.pivot('t1').on('int1').in(2020, 2021).using({ total: sum('num1') });
+    const pivot = Query.pivot('t1')
+      .on('int1')
+      .in(2020, 2021)
+      .using({ total: sum('num1') });
     const query = Query.select('*').from({ p: pivot });
 
     await expect(query).toBeValidQuery(
-      'SELECT * FROM (PIVOT "t1" ON "int1" IN (2020, 2021) USING sum("num1") AS "total") AS "p"'
+      'SELECT * FROM (PIVOT "t1" ON "int1" IN (2020, 2021) USING sum("num1") AS "total") AS "p"',
     );
   });
 
   it('can be used as a select query source with GROUP BY expressions', async () => {
-    const pivot = Query.pivot('t1').on('int1').using({ total: sum('num1') }).groupby('txt1');
+    const pivot = Query.pivot('t1')
+      .on('int1')
+      .using({ total: sum('num1') })
+      .groupby('txt1');
     const query = Query.select('*').from({ p: pivot });
 
     await expect(query).toBeValidQuery(
-      'SELECT * FROM (PIVOT "t1" ON "int1" USING sum("num1") AS "total" GROUP BY "txt1") AS "p"'
+      'SELECT * FROM (PIVOT "t1" ON "int1" USING sum("num1") AS "total" GROUP BY "txt1") AS "p"',
     );
   });
 });

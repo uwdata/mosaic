@@ -1,7 +1,17 @@
-import { CreateQuery, type CreateTableOptions, CreateSchemaQuery, type CreateSchemaOptions, type Query } from '../ast/query.js';
+import {
+  CreateQuery,
+  type CreateTableOptions,
+  CreateSchemaQuery,
+  type CreateSchemaOptions,
+  type Query,
+} from '../ast/query.js';
 import type { TableRefNode } from '../ast/table-ref.js';
 
-export function createTable(name: string | TableRefNode, query: string | Query, options: CreateTableOptions = {}) {
+export function createTable(
+  name: string | TableRefNode,
+  query: string | Query,
+  options: CreateTableOptions = {},
+) {
   return new CreateQuery(name, query, options);
 }
 

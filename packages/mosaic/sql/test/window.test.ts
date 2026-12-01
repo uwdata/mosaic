@@ -1,8 +1,30 @@
 import { expect, describe, it } from 'vitest';
-import { stubParam } from './util/stub-param.js';
-import { column, cume_dist, days, dense_rank, desc, first_value, following, frameGroups, frameRange, frameRows, isParamLike, lag, last_value, lead, nth_value, ntile, percent_rank, preceding, rank, row_number } from '../src/index.js';
-import { columns } from './util/columns.js';
+
 import { currentRow } from '../src/functions/window-frame.js';
+import {
+  column,
+  cume_dist,
+  days,
+  dense_rank,
+  desc,
+  first_value,
+  following,
+  frameGroups,
+  frameRange,
+  frameRows,
+  isParamLike,
+  lag,
+  last_value,
+  lead,
+  nth_value,
+  ntile,
+  percent_rank,
+  preceding,
+  rank,
+  row_number,
+} from '../src/index.js';
+import { columns } from './util/columns.js';
+import { stubParam } from './util/stub-param.js';
 import { validateQuery } from './util/validate.js';
 
 describe('Window functions', () => {
@@ -18,7 +40,7 @@ describe('Window functions', () => {
     expect(expr.func.name).toBe('cume_dist');
     expect(expr.def.name).toBe('win');
     expect(String(expr)).toBe('cume_dist() OVER "win"');
-    await validateQuery(`SELECT ${expr} FROM "t1" WINDOW "win" AS ()`)
+    await validateQuery(`SELECT ${expr} FROM "t1" WINDOW "win" AS ()`);
   });
 
   it('support partition by', async () => {
@@ -32,57 +54,106 @@ describe('Window functions', () => {
   });
 
   it('support rows frame', async () => {
-    await expect(first_value('num1').frame(frameRows([0, null])))
-      .toBeValidExpr('first_value("num1") OVER (ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING)');
-    await expect(first_value('num1').frame(frameRows([null, null])))
-      .toBeValidExpr('first_value("num1") OVER (ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)');
-    await expect(first_value('num1').frame(frameRows([0, 2])))
-      .toBeValidExpr('first_value("num1") OVER (ROWS BETWEEN CURRENT ROW AND 2 FOLLOWING)');
-    await expect(first_value('num1').frame(frameRows([2, 0])))
-      .toBeValidExpr('first_value("num1") OVER (ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)');
-    await expect(first_value('num1').frame(frameRows([2, currentRow()])))
-      .toBeValidExpr('first_value("num1") OVER (ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)');
-    await expect(first_value('num1').frame(frameRows([preceding(2), following(3)])))
-      .toBeValidExpr('first_value("num1") OVER (ROWS BETWEEN 2 PRECEDING AND 3 FOLLOWING)');
+    await expect(first_value('num1').frame(frameRows([0, null]))).toBeValidExpr(
+      'first_value("num1") OVER (ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING)',
+    );
+    await expect(first_value('num1').frame(frameRows([null, null]))).toBeValidExpr(
+      'first_value("num1") OVER (ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)',
+    );
+    await expect(first_value('num1').frame(frameRows([0, 2]))).toBeValidExpr(
+      'first_value("num1") OVER (ROWS BETWEEN CURRENT ROW AND 2 FOLLOWING)',
+    );
+    await expect(first_value('num1').frame(frameRows([2, 0]))).toBeValidExpr(
+      'first_value("num1") OVER (ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)',
+    );
+    await expect(first_value('num1').frame(frameRows([2, currentRow()]))).toBeValidExpr(
+      'first_value("num1") OVER (ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)',
+    );
+    await expect(first_value('num1').frame(frameRows([preceding(2), following(3)]))).toBeValidExpr(
+      'first_value("num1") OVER (ROWS BETWEEN 2 PRECEDING AND 3 FOLLOWING)',
+    );
   });
 
   it('support frame exclusion', async () => {
-    await expect(first_value('num1').frame(frameRows([1, 1], 'TIES')).orderby('num1'))
-      .toBeValidExpr('first_value("num1") OVER (ORDER BY "num1" ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING EXCLUDE TIES)');
-    await expect(first_value('num1').frame(frameRange([null, 0], 'CURRENT ROW')).orderby('num1'))
-      .toBeValidExpr('first_value("num1") OVER (ORDER BY "num1" RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW EXCLUDE CURRENT ROW)');
-    await expect(first_value('num1').frame(frameGroups([1, 1], 'GROUP')).orderby('num1'))
-      .toBeValidExpr('first_value("num1") OVER (ORDER BY "num1" GROUPS BETWEEN 1 PRECEDING AND 1 FOLLOWING EXCLUDE GROUP)');
-    await expect(first_value('num1').frame(frameRows([1, 1], 'NO OTHERS')))
-      .toBeValidExpr('first_value("num1") OVER (ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING EXCLUDE NO OTHERS)');
+    await expect(
+      first_value('num1')
+        .frame(frameRows([1, 1], 'TIES'))
+        .orderby('num1'),
+    ).toBeValidExpr(
+      'first_value("num1") OVER (ORDER BY "num1" ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING EXCLUDE TIES)',
+    );
+    await expect(
+      first_value('num1')
+        .frame(frameRange([null, 0], 'CURRENT ROW'))
+        .orderby('num1'),
+    ).toBeValidExpr(
+      'first_value("num1") OVER (ORDER BY "num1" RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW EXCLUDE CURRENT ROW)',
+    );
+    await expect(
+      first_value('num1')
+        .frame(frameGroups([1, 1], 'GROUP'))
+        .orderby('num1'),
+    ).toBeValidExpr(
+      'first_value("num1") OVER (ORDER BY "num1" GROUPS BETWEEN 1 PRECEDING AND 1 FOLLOWING EXCLUDE GROUP)',
+    );
+    await expect(first_value('num1').frame(frameRows([1, 1], 'NO OTHERS'))).toBeValidExpr(
+      'first_value("num1") OVER (ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING EXCLUDE NO OTHERS)',
+    );
   });
 
   it('support range frame', async () => {
-    await expect(first_value('num1').frame(frameRange([0, null])))
-      .toBeValidExpr('first_value("num1") OVER (RANGE BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING)');
-    await expect(first_value('num1').frame(frameRange([null, null])))
-      .toBeValidExpr('first_value("num1") OVER (RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)');
-    await expect(first_value('num1').frame(frameRange([0, 2])).orderby('num1'))
-      .toBeValidExpr('first_value("num1") OVER (ORDER BY "num1" RANGE BETWEEN CURRENT ROW AND 2 FOLLOWING)');
-    await expect(first_value('num1').frame(frameRange([2, 0])).orderby('num1'))
-      .toBeValidExpr('first_value("num1") OVER (ORDER BY "num1" RANGE BETWEEN 2 PRECEDING AND CURRENT ROW)');
-    await expect(first_value('num1').frame(frameRange([2, currentRow()])).orderby('num1'))
-      .toBeValidExpr('first_value("num1") OVER (ORDER BY "num1" RANGE BETWEEN 2 PRECEDING AND CURRENT ROW)');
-    await expect(first_value('num1').frame(frameRange([preceding(days(3)), following(days(2))])).orderby('ts1'))
-      .toBeValidExpr('first_value("num1") OVER (ORDER BY "ts1" RANGE BETWEEN INTERVAL 3 DAYS PRECEDING AND INTERVAL 2 DAYS FOLLOWING)');
+    await expect(first_value('num1').frame(frameRange([0, null]))).toBeValidExpr(
+      'first_value("num1") OVER (RANGE BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING)',
+    );
+    await expect(first_value('num1').frame(frameRange([null, null]))).toBeValidExpr(
+      'first_value("num1") OVER (RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)',
+    );
+    await expect(
+      first_value('num1')
+        .frame(frameRange([0, 2]))
+        .orderby('num1'),
+    ).toBeValidExpr(
+      'first_value("num1") OVER (ORDER BY "num1" RANGE BETWEEN CURRENT ROW AND 2 FOLLOWING)',
+    );
+    await expect(
+      first_value('num1')
+        .frame(frameRange([2, 0]))
+        .orderby('num1'),
+    ).toBeValidExpr(
+      'first_value("num1") OVER (ORDER BY "num1" RANGE BETWEEN 2 PRECEDING AND CURRENT ROW)',
+    );
+    await expect(
+      first_value('num1')
+        .frame(frameRange([2, currentRow()]))
+        .orderby('num1'),
+    ).toBeValidExpr(
+      'first_value("num1") OVER (ORDER BY "num1" RANGE BETWEEN 2 PRECEDING AND CURRENT ROW)',
+    );
+    await expect(
+      first_value('num1')
+        .frame(frameRange([preceding(days(3)), following(days(2))]))
+        .orderby('ts1'),
+    ).toBeValidExpr(
+      'first_value("num1") OVER (ORDER BY "ts1" RANGE BETWEEN INTERVAL 3 DAYS PRECEDING AND INTERVAL 2 DAYS FOLLOWING)',
+    );
   });
 
   it('support groups frame', async () => {
-    await expect(first_value('num1').frame(frameGroups([0, null])))
-      .toBeValidExpr('first_value("num1") OVER (GROUPS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING)');
-    await expect(first_value('num1').frame(frameGroups([null, null])))
-      .toBeValidExpr('first_value("num1") OVER (GROUPS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)');
-    await expect(first_value('num1').frame(frameGroups([0, 2])))
-      .toBeValidExpr('first_value("num1") OVER (GROUPS BETWEEN CURRENT ROW AND 2 FOLLOWING)');
-    await expect(first_value('num1').frame(frameGroups([2, 0])))
-      .toBeValidExpr('first_value("num1") OVER (GROUPS BETWEEN 2 PRECEDING AND CURRENT ROW)');
-    await expect(first_value('num1').frame(frameGroups([2, currentRow()])))
-      .toBeValidExpr('first_value("num1") OVER (GROUPS BETWEEN 2 PRECEDING AND CURRENT ROW)');
+    await expect(first_value('num1').frame(frameGroups([0, null]))).toBeValidExpr(
+      'first_value("num1") OVER (GROUPS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING)',
+    );
+    await expect(first_value('num1').frame(frameGroups([null, null]))).toBeValidExpr(
+      'first_value("num1") OVER (GROUPS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)',
+    );
+    await expect(first_value('num1').frame(frameGroups([0, 2]))).toBeValidExpr(
+      'first_value("num1") OVER (GROUPS BETWEEN CURRENT ROW AND 2 FOLLOWING)',
+    );
+    await expect(first_value('num1').frame(frameGroups([2, 0]))).toBeValidExpr(
+      'first_value("num1") OVER (GROUPS BETWEEN 2 PRECEDING AND CURRENT ROW)',
+    );
+    await expect(first_value('num1').frame(frameGroups([2, currentRow()]))).toBeValidExpr(
+      'first_value("num1") OVER (GROUPS BETWEEN 2 PRECEDING AND CURRENT ROW)',
+    );
   });
 
   it('support window name, partition by, order by, and frame', async () => {
@@ -91,11 +162,12 @@ describe('Window functions', () => {
       .partitionby('num1', 'num2')
       .orderby('num1', desc('num2'))
       .frame(frameRows([0, Infinity]));
-    expect(String(expr)).toBe('cume_dist() OVER ('
-      + '"base" '
-      + 'PARTITION BY "num1", "num2" '
-      + 'ORDER BY "num1", "num2" DESC '
-      + 'ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING)'
+    expect(String(expr)).toBe(
+      'cume_dist() OVER (' +
+        '"base" ' +
+        'PARTITION BY "num1", "num2" ' +
+        'ORDER BY "num1", "num2" DESC ' +
+        'ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING)',
     );
     // A base window reference must be declared in a WINDOW clause to bind.
     await validateQuery(`SELECT ${expr} FROM "t1" WINDOW "base" AS ()`);

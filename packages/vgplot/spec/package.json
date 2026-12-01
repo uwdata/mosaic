@@ -32,7 +32,7 @@
     "prebuild": "pnpm run clean",
     "build": "pnpm run schema",
     "lint": "oxlint src test",
-    "format": "eslint src test",
+    "format": "oxfmt src test",
     "typecheck": "tsc -p test/tsconfig.json",
     "preschema": "tsc --build",
     "schema": "ts-json-schema-generator -f tsconfig.json -p src/spec/Spec.ts -t Spec --no-type-check --no-ref-encode --functions hide > dist/mosaic-schema.json",

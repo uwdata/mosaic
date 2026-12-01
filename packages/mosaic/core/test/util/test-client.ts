@@ -1,5 +1,6 @@
-import { MosaicClient, Selection } from '../../src/index.js';
 import type { FilterExpr, SelectQuery } from '@uwdata/mosaic-sql';
+
+import { MosaicClient, Selection } from '../../src/index.js';
 
 export class TestClient extends MosaicClient {
   private _query: SelectQuery | null;
@@ -7,7 +8,7 @@ export class TestClient extends MosaicClient {
   constructor(
     query: SelectQuery | null,
     filterBy?: Selection,
-    callbacks: Record<string, unknown> = {}
+    callbacks: Record<string, unknown> = {},
   ) {
     super(filterBy);
     this._query = query;

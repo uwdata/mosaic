@@ -1,8 +1,8 @@
-import type { SampleClauseNode } from './sample.js';
 import { JOIN_CLAUSE } from '../constants.js';
 import { ColumnRefNode } from './column-ref.js';
 import { FromNode } from './from.js';
 import { ExprNode } from './node.js';
+import type { SampleClauseNode } from './sample.js';
 
 /** The join variant. Determines what kind of join is performed. */
 export type JoinVariant = 'REGULAR' | 'CROSS' | 'NATURAL' | 'POSITIONAL' | 'ASOF';
@@ -19,14 +19,11 @@ export class JoinNode extends FromNode {
   readonly joinVariant: JoinVariant;
   /** The join type (INNER, LEFT, RIGHT, FULL, SEMI, ANTI). */
   readonly joinType: JoinType;
-  /**
-   * The join condition as a boolean expression.
-   * If specified, *using* should be `undefined`.
-   */
+  /** The join condition as a boolean expression. If specified, _using_ should be `undefined`. */
   readonly condition?: ExprNode;
   /**
-   * The join condition as shared columns to match on.
-   * If specified, *condition* should be `undefined`.
+   * The join condition as shared columns to match on. If specified, _condition_ should be
+   * `undefined`.
    */
   readonly using?: ColumnRefNode[];
   /** A table sample to apply to join output. */
@@ -34,14 +31,15 @@ export class JoinNode extends FromNode {
 
   /**
    * Instantiate a join node.
+   *
    * @param left The left table to join.
    * @param right The right table to join.
    * @param variant The join variant (REGULAR, CROSS, NATURAL, POSITIONAL, ASOF).
    * @param type The join type (INNER, LEFT, RIGHT, FULL, SEMI, ANTI).
-   * @param condition The join condition as a boolean expression.
-   *  If specified, *using* should be `undefined`.
-   * @param using The join condition as shared columns to match on.
-   *  If specified, *condition* should be `undefined`.
+   * @param condition The join condition as a boolean expression. If specified, _using_ should be
+   *   `undefined`.
+   * @param using The join condition as shared columns to match on. If specified, _condition_ should
+   *   be `undefined`.
    * @param sample A table sample to apply to join output.
    */
   constructor(
@@ -51,7 +49,7 @@ export class JoinNode extends FromNode {
     type: JoinType = 'INNER',
     condition?: ExprNode,
     using?: ColumnRefNode[],
-    sample?: SampleClauseNode
+    sample?: SampleClauseNode,
   ) {
     super(JOIN_CLAUSE);
     this.left = left;

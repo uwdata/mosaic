@@ -18,6 +18,6 @@ export function voidLogger(): Logger {
     error(): void {},
     group(): void {},
     groupCollapsed(): void {},
-    groupEnd(): void {}
+    groupEnd(): void {},
   };
 }

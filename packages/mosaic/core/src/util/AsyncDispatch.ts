@@ -12,33 +12,31 @@ interface QueueNode<T = unknown> {
 }
 
 /**
- * Event dispatcher supporting asynchronous updates. If an event handler
- * callback returns a Promise, the dispatcher waits for all such Promises
- * to settle before dispatching future events of the same type.
+ * Event dispatcher supporting asynchronous updates. If an event handler callback returns a Promise,
+ * the dispatcher waits for all such Promises to settle before dispatching future events of the same
+ * type.
  */
 export class AsyncDispatch<T> {
   _callbacks: Map<string, DispatchEntry<T>>;
 
-  /**
-   * Create a new asynchronous dispatcher instance.
-   */
+  /** Create a new asynchronous dispatcher instance. */
   constructor() {
     this._callbacks = new Map();
   }
 
   /**
    * Add an event listener callback for the provided event type.
+   *
    * @param type The event type.
-   * @param callback The event handler
-   *  callback function to add. If the callback has already been
-   *  added for the event type, this method has no effect.
+   * @param callback The event handler callback function to add. If the callback has already been
+   *   added for the event type, this method has no effect.
    */
   addEventListener(type: string, callback: EventCallback<T>): void {
     if (!this._callbacks.has(type)) {
       this._callbacks.set(type, {
         callbacks: new Set<EventCallback<T>>(),
         pending: null,
-        queue: new DispatchQueue<T>()
+        queue: new DispatchQueue<T>(),
       });
     }
     const entry = this._callbacks.get(type)!;
@@ -47,9 +45,9 @@ export class AsyncDispatch<T> {
 
   /**
    * Remove an event listener callback for the provided event type.
+   *
    * @param type The event type.
-   * @param callback The event handler
-   *  callback function to remove.
+   * @param callback The event handler callback function to remove.
    */
   removeEventListener(type: string, callback: EventCallback<T>): void {
     const entry = this._callbacks.get(type);
@@ -59,10 +57,10 @@ export class AsyncDispatch<T> {
   }
 
   /**
-   * Lifecycle method that returns the event value to emit.
-   * This default implementation simply returns the input value as-is.
-   * Subclasses may override this method to implement custom transformations
-   * prior to emitting an event value to all listeners.
+   * Lifecycle method that returns the event value to emit. This default implementation simply
+   * returns the input value as-is. Subclasses may override this method to implement custom
+   * transformations prior to emitting an event value to all listeners.
+   *
    * @param type The event type.
    * @param value The event value.
    * @returns The (possibly transformed) event value to emit.
@@ -72,19 +70,19 @@ export class AsyncDispatch<T> {
   }
 
   /**
-   * Lifecycle method that returns a filter function for updating the
-   * queue of unemitted event values prior to enqueueing a new value.
-   * This default implementation simply returns null, indicating that
-   * unknown other unemitted event values should be dropped (that is, all
-   * queued events are filtered).
+   * Lifecycle method that returns a filter function for updating the queue of unemitted event
+   * values prior to enqueueing a new value. This default implementation simply returns null,
+   * indicating that unknown other unemitted event values should be dropped (that is, all queued
+   * events are filtered).
+   *
    * @param type The event type.
    * @param value The new event value that will be enqueued.
-   * @returns A dispatch queue filter
-   *  function, or null if all unemitted event values should be filtered.
+   * @returns A dispatch queue filter function, or null if all unemitted event values should be
+   *   filtered.
    */
   emitQueueFilter(
     _type: string, // eslint-disable-line @typescript-eslint/no-unused-vars
-    _value: unknown // eslint-disable-line @typescript-eslint/no-unused-vars
+    _value: unknown, // eslint-disable-line @typescript-eslint/no-unused-vars
   ): ((value: unknown) => boolean | null) | null {
     // removes all pending items
     return null;
@@ -92,6 +90,7 @@ export class AsyncDispatch<T> {
 
   /**
    * Cancel all unemitted event values for the given event type.
+   *
    * @param type The event type.
    */
   cancel(type: string): void {
@@ -100,9 +99,10 @@ export class AsyncDispatch<T> {
   }
 
   /**
-   * Returns a promise that resolves when unknown pending updates complete for
-   * the event of the given type currently being processed. The Promise will
-   * resolve immediately if the queue for the given event type is empty.
+   * Returns a promise that resolves when unknown pending updates complete for the event of the
+   * given type currently being processed. The Promise will resolve immediately if the queue for the
+   * given event type is empty.
+   *
    * @param type The event type to wait for.
    * @returns A pending event promise.
    */
@@ -111,16 +111,15 @@ export class AsyncDispatch<T> {
   }
 
   /**
-   * Emit an event value to listeners for the given event type.
-   * If a previous emit has not yet resolved, the event value
-   * will be queued to be emitted later.
-   * The actual event value given to listeners will be the result
-   * of passing the input value through the emitValue() method.
+   * Emit an event value to listeners for the given event type. If a previous emit has not yet
+   * resolved, the event value will be queued to be emitted later. The actual event value given to
+   * listeners will be the result of passing the input value through the emitValue() method.
+   *
    * @param type The event type.
    * @param value The event value.
    */
   emit(type: string, value: T): void {
-    const entry = this._callbacks.get(type) || {} as DispatchEntry<T>;
+    const entry = this._callbacks.get(type) || ({} as DispatchEntry<T>);
     if (entry.pending) {
       // an earlier emit is still processing
       // enqueue the current update, possibly filtering other pending updates
@@ -131,7 +130,7 @@ export class AsyncDispatch<T> {
       if (callbacks?.size) {
         // broadcast update to callbacks, which may return promises
         // wait until promises resolve, then process pending updates
-        const callbackValues = Array.from(callbacks, cb => cb(event));
+        const callbackValues = Array.from(callbacks, (cb) => cb(event));
         entry.pending = Promise.allSettled(callbackValues).then(() => {
           entry.pending = null;
           if (!queue.isEmpty()) {
@@ -143,28 +142,23 @@ export class AsyncDispatch<T> {
   }
 }
 
-/**
- * Queue for managing unemitted event values.
- */
+/** Queue for managing unemitted event values. */
 export class DispatchQueue<T = unknown> {
   next: QueueNode<T> | null = null;
 
-  /**
-   * Create a new dispatch queue instance.
-   */
+  /** Create a new dispatch queue instance. */
   constructor() {
     this.clear();
   }
 
-  /**
-   * Clear the queue state of all event values.
-   */
+  /** Clear the queue state of all event values. */
   clear(): void {
     this.next = null;
   }
 
   /**
    * Indicate if the queue is empty.
+   *
    * @returns True if queue is empty, false otherwise.
    */
   isEmpty(): boolean {
@@ -172,15 +166,13 @@ export class DispatchQueue<T = unknown> {
   }
 
   /**
-   * Add a new value to the queue, and optionally filter the
-   * current queue content in response.
+   * Add a new value to the queue, and optionally filter the current queue content in response.
+   *
    * @param value The value to add.
-   * @param filter An optional filter
-   *  function to apply to existing queue content. If unspecified
-   *  or falsy, all previously queued values are removed. Otherwise,
-   *  the provided function is applied to all queue entries. The
-   *  entry is retained if the filter function returns a truthy value,
-   *  otherwise the entry is removed.
+   * @param filter An optional filter function to apply to existing queue content. If unspecified or
+   *   falsy, all previously queued values are removed. Otherwise, the provided function is applied
+   *   to all queue entries. The entry is retained if the filter function returns a truthy value,
+   *   otherwise the entry is removed.
    */
   enqueue(value: T, filter?: ((value: T) => boolean | null) | null): void {
     const tail: QueueNode<T> = { value };
@@ -202,6 +194,7 @@ export class DispatchQueue<T = unknown> {
 
   /**
    * Remove and return the next queued event value.
+   *
    * @returns The next event value in the queue.
    */
   dequeue(): T | undefined {

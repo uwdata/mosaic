@@ -5,6 +5,7 @@ import { asTableRef } from '../util/ast.js';
 
 /**
  * Create a new table FROM reference, applicable in a query or join.
+ *
  * @param table The table.
  * @param alias An optional table alias.
  * @param sample An optional table sample to apply.
@@ -12,7 +13,7 @@ import { asTableRef } from '../util/ast.js';
 export function from(
   table: string | string[] | TableRefNode,
   alias?: string,
-  sample?: SampleClauseNode
+  sample?: SampleClauseNode,
 ) {
   return new FromClauseNode(asTableRef(table)!, alias, sample);
 }

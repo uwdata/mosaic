@@ -1,4 +1,5 @@
 import { expect, describe, it } from 'vitest';
+
 import { asTableRef, deepClone, parseTableRef, TableRefNode } from '../src/index.js';
 
 describe('Table references', () => {

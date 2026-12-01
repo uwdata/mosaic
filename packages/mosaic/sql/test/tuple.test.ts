@@ -1,4 +1,5 @@
 import { expect, describe, it } from 'vitest';
+
 import { TupleNode, literal, tuple } from '../src/index.js';
 
 describe('tuple', () => {
@@ -13,7 +14,7 @@ describe('tuple', () => {
   });
 
   it('function accepts literal values', async () => {
-    const t = tuple(['a', 'b', 'c'])
-    await expect(t).toBeValidExpr('(\'a\', \'b\', \'c\')');
+    const t = tuple(['a', 'b', 'c']);
+    await expect(t).toBeValidExpr("('a', 'b', 'c')");
   });
 });

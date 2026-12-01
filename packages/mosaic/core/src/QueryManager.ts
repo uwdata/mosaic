@@ -1,12 +1,19 @@
 import type { ExtractionOptions } from '@uwdata/flechette';
+
 import type { Connector } from './connectors/Connector.js';
-import type { Cache, Logger, QueryEntry, QueryRequest } from './types.js';
 import { consolidator } from './QueryConsolidator.js';
+import type { Cache, Logger, QueryEntry, QueryRequest } from './types.js';
 import { abortable } from './util/abort.js';
 import { lruCache, voidCache } from './util/cache.js';
 import { decodeIPC, tableByteLength } from './util/decode-ipc.js';
 import { PriorityQueue } from './util/priority-queue.js';
-import { intersects, queryTables, union, type QueryTables, type Tables } from './util/query-tables.js';
+import {
+  intersects,
+  queryTables,
+  union,
+  type QueryTables,
+  type Tables,
+} from './util/query-tables.js';
 import { voidLogger } from './util/void-logger.js';
 
 export const Priority = Object.freeze({ High: 0, Normal: 1, Low: 2 });
@@ -38,9 +45,7 @@ export class QueryManager {
   private _generation: number;
   private maxConcurrentRequests: number;
 
-  /**
-   * @param maxConcurrentRequests How many requests may be in flight at once.
-   */
+  /** @param maxConcurrentRequests How many requests may be in flight at once. */
   constructor(maxConcurrentRequests: number = 32) {
     this.queue = new PriorityQueue(3);
     this.db = null;
@@ -58,8 +63,8 @@ export class QueryManager {
   }
 
   /**
-   * Submit queued requests to the connector, up to the concurrency limit.
-   * A request waits while an earlier request writes a table it reads or writes.
+   * Submit queued requests to the connector, up to the concurrency limit. A request waits while an
+   * earlier request writes a table it reads or writes.
    */
   next(): void {
     let budget = this.maxConcurrentRequests - this.running.size;
@@ -71,11 +76,10 @@ export class QueryManager {
     }
 
     const ready: ScheduledEntry[] = [];
-    this.queue.remove(entry => {
+    this.queue.remove((entry) => {
       const { tables } = entry;
-      const blocked = budget <= 0
-        || intersects(tables.reads, writes)
-        || intersects(tables.writes, writes);
+      const blocked =
+        budget <= 0 || intersects(tables.reads, writes) || intersects(tables.writes, writes);
       writes = union(writes, tables.writes);
       if (!blocked) {
         ready.push(entry);
@@ -95,6 +99,7 @@ export class QueryManager {
 
   /**
    * Add an entry to the query queue with a priority.
+   *
    * @param entry The entry to add.
    * @param priority The query priority, defaults to `Priority.Normal`.
    */
@@ -105,6 +110,7 @@ export class QueryManager {
 
   /**
    * Submit the query to the connector.
+   *
    * @param request The request.
    * @param result The query result.
    */
@@ -112,7 +118,7 @@ export class QueryManager {
     let sent: Promise<unknown> | undefined;
     try {
       const { query, type, cache = false, options } = request;
-      const sql = Array.isArray(query) ? query.filter(x => x).join(';\n') : String(query);
+      const sql = Array.isArray(query) ? query.filter((x) => x).join(';\n') : String(query);
       const generation = this._generation;
 
       if (cache) {
@@ -134,13 +140,24 @@ export class QueryManager {
       // @ts-expect-error type may be exec | arrow
       const response = this.db!.query({ ...options, type, sql }, { signal: controller.signal });
       sent = response;
-      const promise: Promise<unknown> = type === 'arrow'
-        ? response.then(bytes => decodeIPC(bytes, this._ipc))
-        : response;
-      const flight: Flight = { sql, type, controller, promise: abortable(promise, controller.signal) };
+      const promise: Promise<unknown> =
+        type === 'arrow' ? response.then((bytes) => decodeIPC(bytes, this._ipc)) : response;
+      const flight: Flight = {
+        sql,
+        type,
+        controller,
+        promise: abortable(promise, controller.signal),
+      };
       const ms = this._timeout;
       const timer = ms
-        ? setTimeout(() => this.abortFlight(flight, new DOMException(`Query timed out after ${ms} ms`, 'TimeoutError')), ms)
+        ? setTimeout(
+            () =>
+              this.abortFlight(
+                flight,
+                new DOMException(`Query timed out after ${ms} ms`, 'TimeoutError'),
+              ),
+            ms,
+          )
         : undefined;
       this.flights.add(flight);
       if (cache) this.inflight.set(sql, flight);
@@ -166,17 +183,19 @@ export class QueryManager {
 
   /**
    * Get or set the current query cache.
+   *
    * @param value Cache value to set
    * @returns Current cache
    */
   cache(value?: Cache | boolean): Cache {
     return value !== undefined
-      ? (this.clientCache = value === true ? lruCache() : (value || voidCache()))
+      ? (this.clientCache = value === true ? lruCache() : value || voidCache())
       : this.clientCache;
   }
 
   /**
    * Get or set the current logger.
+   *
    * @param value Logger to set
    * @returns Current logger
    */
@@ -188,29 +207,32 @@ export class QueryManager {
 
   /**
    * Get or set the Arrow IPC extraction options.
+   *
    * @param value Extraction options to set
    * @returns Current extraction options
    */
   ipc(value?: ExtractionOptions): ExtractionOptions | undefined {
     if (value === undefined) return this._ipc;
     this.clientCache.clear();
-    return this._ipc = value;
+    return (this._ipc = value);
   }
 
   /**
    * Get or set if queries should be logged.
+   *
    * @param value Whether to log queries
    * @returns Current logging state
    */
   logQueries(): boolean;
   logQueries(value: boolean): boolean;
   logQueries(value?: boolean): boolean {
-    return value !== undefined ? this._logQueries = !!value : this._logQueries;
+    return value !== undefined ? (this._logQueries = !!value) : this._logQueries;
   }
 
   /**
-   * Get or set the query timeout in milliseconds, measured from when a query
-   * is sent to the connector. A value of zero disables the timeout.
+   * Get or set the query timeout in milliseconds, measured from when a query is sent to the
+   * connector. A value of zero disables the timeout.
+   *
    * @param value The timeout in milliseconds
    * @returns The current timeout
    */
@@ -226,6 +248,7 @@ export class QueryManager {
 
   /**
    * Get or set the database connector.
+   *
    * @param connector Connector to set
    * @returns Current connector
    */
@@ -237,6 +260,7 @@ export class QueryManager {
 
   /**
    * Indicate if query consolidation should be performed.
+   *
    * @param flag Whether to enable consolidation
    */
   consolidate(flag: boolean): void {
@@ -246,7 +270,7 @@ export class QueryManager {
       this._consolidate ??= consolidator(
         this.enqueue.bind(this),
         () => this.clientCache,
-        () => this._generation
+        () => this._generation,
       );
     }
     this._consolidating = flag;
@@ -254,6 +278,7 @@ export class QueryManager {
 
   /**
    * Request a query result.
+   *
    * @param request The request.
    * @param priority The query priority, defaults to `Priority.Normal`.
    * @returns A query result promise.

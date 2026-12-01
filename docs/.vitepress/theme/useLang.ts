@@ -4,7 +4,7 @@ const STORAGE_KEY = 'mosaic-docs-lang';
 
 type Lang = 'js' | 'python';
 
-export function useLang(): { language: Ref<Lang>; setLanguage: (lang: Lang) => void; } {
+export function useLang(): { language: Ref<Lang>; setLanguage: (lang: Lang) => void } {
   const language = ref<Lang>('js');
 
   function parseLang(search: string): Lang {
@@ -55,7 +55,7 @@ export function useLang(): { language: Ref<Lang>; setLanguage: (lang: Lang) => v
     // An explicit ?lang= wins (e.g. shared links); otherwise use the stored preference.
     language.value = new URLSearchParams(search).has('lang')
       ? parseLang(search)
-      : storedLang() ?? 'js';
+      : (storedLang() ?? 'js');
     storeLang(language.value);
     applyLangToUrl(language.value);
     window.addEventListener('popstate', onPopState);

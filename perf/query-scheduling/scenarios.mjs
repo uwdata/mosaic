@@ -1,25 +1,24 @@
 /**
  * Query scheduling benchmark scenarios for uwdata/mosaic#510.
  *
- * Each scenario drives a Coordinator with a mock connector that simulates
- * server latency. Latencies are derived from the query SQL text, so they are
- * identical regardless of the order in which queries are submitted, making
- * results comparable across scheduler implementations.
+ * Each scenario drives a Coordinator with a mock connector that simulates server latency. Latencies
+ * are derived from the query SQL text, so they are identical regardless of the order in which
+ * queries are submitted, making results comparable across scheduler implementations.
  *
- * The mosaic modules are passed in, so the same scenarios can run against
- * different builds (e.g. this branch versus main).
+ * The mosaic modules are passed in, so the same scenarios can run against different builds (e.g.
+ * this branch versus main).
  */
 
 const now = () => performance.now();
 
 function sleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**
- * FNV-1a string hash for deterministic per-query latency jitter.
- * Intentionally duplicates mosaic-core's fnv_hash: the benchmark must
- * produce identical latencies for every checkout it runs against.
+ * FNV-1a string hash for deterministic per-query latency jitter. Intentionally duplicates
+ * mosaic-core's fnv_hash: the benchmark must produce identical latencies for every checkout it runs
+ * against.
  */
 function hash(s) {
   let h = 0x811c9dc5;
@@ -32,6 +31,7 @@ function hash(s) {
 
 /**
  * A connector that resolves queries after a simulated latency.
+ *
  * @param latencyFor Callback mapping a connector request to a latency in ms.
  */
 function latencyConnector(latencyFor) {
@@ -45,15 +45,14 @@ function latencyConnector(latencyFor) {
       await sleep(latencyFor(req));
       stats.inflight -= 1;
       return req.type === 'exec' ? null : [];
-    }
+    },
   };
 }
 
 /**
- * Pre-aggregation style workload: each of 8 clients materializes its own
- * table (exec of CREATE TABLE ... AS SELECT FROM base), awaits it, and then
- * issues 3 reads against that table. Mirrors what the PreAggregator does
- * when a brush activates over a multi-chart dashboard.
+ * Pre-aggregation style workload: each of 8 clients materializes its own table (exec of CREATE
+ * TABLE ... AS SELECT FROM base), awaits it, and then issues 3 reads against that table. Mirrors
+ * what the PreAggregator does when a brush activates over a multi-chart dashboard.
  */
 async function preaggregation(core, sql) {
   const { Coordinator } = core;
@@ -63,48 +62,44 @@ async function preaggregation(core, sql) {
   const CLIENTS = 8;
   const READS = 3;
 
-  const connector = latencyConnector(
-    req => req.type === 'exec' ? EXEC_MS : READ_MS
-  );
-  const coord = new Coordinator(connector, {
-    logger: null, cache: false, consolidate: false
-  });
+  const connector = latencyConnector((req) => (req.type === 'exec' ? EXEC_MS : READ_MS));
+  const coord = new Coordinator(connector, { logger: null, cache: false, consolidate: false });
 
   const t0 = now();
-  const updates = await Promise.all(Array.from({ length: CLIENTS }, async (_, i) => {
-    const table = new TableRefNode(['mosaic', `preagg_${i}`]);
-    await coord.exec(createTable(table, Query.select('a').from('base'), { temp: false }));
-    await Promise.all(Array.from({ length: READS }, (_, k) =>
-      coord.query(Query.select('a', { k: literal(k) }).from(table), { cache: false })
-    ));
-    return now() - t0;
-  }));
+  const updates = await Promise.all(
+    Array.from({ length: CLIENTS }, async (_, i) => {
+      const table = new TableRefNode(['mosaic', `preagg_${i}`]);
+      await coord.exec(createTable(table, Query.select('a').from('base'), { temp: false }));
+      await Promise.all(
+        Array.from({ length: READS }, (_, k) =>
+          coord.query(Query.select('a', { k: literal(k) }).from(table), { cache: false }),
+        ),
+      );
+      return now() - t0;
+    }),
+  );
   return {
     wall: now() - t0,
     meanClientUpdate: mean(updates),
     queries: connector.stats.count,
-    maxInflight: connector.stats.maxInflight
+    maxInflight: connector.stats.maxInflight,
   };
 }
 
 /**
- * Brush storm workload: 6 clients each receive 5 rounds of update queries,
- * issued in interleaved order (round 1 for all clients, then round 2, ...)
- * as a selection would. Query latencies are jittered (10-60 ms). All queries
- * are independent reads, so both schedulers submit them all in parallel; the
- * difference is when results reach clients. Measures the mean latency from
- * request to client update, and the mean time until each client has
- * received all of its updates.
+ * Brush storm workload: 6 clients each receive 5 rounds of update queries, issued in interleaved
+ * order (round 1 for all clients, then round 2, ...) as a selection would. Query latencies are
+ * jittered (10-60 ms). All queries are independent reads, so both schedulers submit them all in
+ * parallel; the difference is when results reach clients. Measures the mean latency from request to
+ * client update, and the mean time until each client has received all of its updates.
  */
 async function brushStorm(core) {
   const { Coordinator, MosaicClient } = core;
   const CLIENTS = 6;
   const ROUNDS = 5;
 
-  const connector = latencyConnector(req => 10 + hash(req.sql) % 51);
-  const coord = new Coordinator(connector, {
-    logger: null, cache: false, consolidate: false
-  });
+  const connector = latencyConnector((req) => 10 + (hash(req.sql) % 51));
+  const coord = new Coordinator(connector, { logger: null, cache: false, consolidate: false });
 
   const t0 = now();
   const latencies = [];
@@ -123,41 +118,37 @@ async function brushStorm(core) {
     });
   }
   const clientDone = await Promise.all(
-    clients.map((client, c) => Promise.all(
-      updates.filter((_, i) => i % CLIENTS === c)
-    ).then(() => now() - t0))
+    clients.map((client, c) =>
+      Promise.all(updates.filter((_, i) => i % CLIENTS === c)).then(() => now() - t0),
+    ),
   );
   return {
     wall: now() - t0,
     meanQueryLatency: mean(latencies),
     meanClientDone: mean(clientDone),
     queries: connector.stats.count,
-    maxInflight: connector.stats.maxInflight
+    maxInflight: connector.stats.maxInflight,
   };
 }
 
 /**
- * Parity check: independent reads with identical latency.
- * Both schedulers should submit all queries immediately; wall time should
- * be close to the single-query latency for both.
+ * Parity check: independent reads with identical latency. Both schedulers should submit all queries
+ * immediately; wall time should be close to the single-query latency for both.
  */
 async function uniformReads(core) {
   const READ_MS = 20;
   const READS = 20;
   const { Coordinator } = core;
   const connector = latencyConnector(() => READ_MS);
-  const coord = new Coordinator(connector, {
-    logger: null, cache: false, consolidate: false
-  });
+  const coord = new Coordinator(connector, { logger: null, cache: false, consolidate: false });
   const t0 = now();
-  await Promise.all(Array.from(
-    { length: READS },
-    (_, i) => coord.query(`SELECT ${i} FROM base`, { cache: false })
-  ));
+  await Promise.all(
+    Array.from({ length: READS }, (_, i) => coord.query(`SELECT ${i} FROM base`, { cache: false })),
+  );
   return {
     wall: now() - t0,
     queries: connector.stats.count,
-    maxInflight: connector.stats.maxInflight
+    maxInflight: connector.stats.maxInflight,
   };
 }
 
@@ -173,6 +164,7 @@ function median(values) {
 
 /**
  * Run all scenarios against the provided mosaic modules.
+ *
  * @param core The @uwdata/mosaic-core module.
  * @param sql The @uwdata/mosaic-sql module.
  * @param repeats Number of repetitions; medians are reported.
@@ -187,7 +179,7 @@ export async function runScenarios(core, sql, repeats = 5) {
     }
     const summary = {};
     for (const key of Object.keys(runs[0])) {
-      summary[key] = median(runs.map(r => r[key]));
+      summary[key] = median(runs.map((r) => r[key]));
     }
     results[name] = summary;
   }

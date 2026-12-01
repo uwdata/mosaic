@@ -1,4 +1,5 @@
 import type { FilterExpr } from '@uwdata/mosaic-sql';
+
 import type { Coordinator } from './Coordinator.js';
 import { coordinator as defaultCoordinator } from './Coordinator.js';
 import { type ClientQuery, MosaicClient } from './MosaicClient.js';
@@ -12,8 +13,10 @@ export interface MakeClientOptions {
   selection?: Selection;
   /** A flag (default `true`) indicating if the client should initially be enabled or not. */
   enabled?: boolean;
-  /** A flag (default `true`) indicating if client queries can be sped up using pre-aggregated data.
-   * Should be set to `false` if filtering changes the groupby domain of the query. */
+  /**
+   * A flag (default `true`) indicating if client queries can be sped up using pre-aggregated data.
+   * Should be set to `false` if filtering changes the groupby domain of the query.
+   */
   filterStable?: boolean;
   /** An async function to prepare the client before running queries. */
   prepare?: () => Promise<void>;
@@ -28,31 +31,27 @@ export interface MakeClientOptions {
 }
 
 /**
- * Make a new client with the given options, and connect the client to the
- * provided coordinator.
+ * Make a new client with the given options, and connect the client to the provided coordinator.
+ *
  * @param options The options for making the client.
  * @returns The resulting client.
  */
 export function makeClient(options: MakeClientOptions): MosaicClient {
-  const {
-    coordinator = defaultCoordinator(),
-    ...clientOptions
-  } = options;
+  const { coordinator = defaultCoordinator(), ...clientOptions } = options;
   const client = new ProxyClient(clientOptions);
   coordinator.connect(client);
   return client;
 }
 
-/**
- * An internal class used to implement the makeClient API.
- */
+/** An internal class used to implement the makeClient API. */
 class ProxyClient extends MosaicClient {
-  private readonly _methods: Omit<MakeClientOptions, 'coordinator' | 'selection' | 'enabled' | 'filterStable'>;
+  private readonly _methods: Omit<
+    MakeClientOptions,
+    'coordinator' | 'selection' | 'enabled' | 'filterStable'
+  >;
   private readonly _filterStable: boolean;
 
-  /**
-   * @param options The options for making the client.
-   */
+  /** @param options The options for making the client. */
   constructor({
     selection = undefined,
     enabled = true,

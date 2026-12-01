@@ -11,6 +11,7 @@ class AbstractBetweenOpNode extends ExprNode {
 
   /**
    * Instantiate an abstract between operator node.
+   *
    * @param type The node type.
    * @param expr The input expression.
    * @param extent The range extent.
@@ -23,6 +24,7 @@ class AbstractBetweenOpNode extends ExprNode {
 
   /**
    * Generate a SQL query string for this node.
+   *
    * @param op The operator to apply.
    */
   toSQL(op: string) {
@@ -34,6 +36,7 @@ class AbstractBetweenOpNode extends ExprNode {
 export class BetweenOpNode extends AbstractBetweenOpNode {
   /**
    * Instantiate a between operator node.
+   *
    * @param expr The input expression.
    * @param extent The range extent.
    */
@@ -45,6 +48,7 @@ export class BetweenOpNode extends AbstractBetweenOpNode {
 export class NotBetweenOpNode extends AbstractBetweenOpNode {
   /**
    * Instantiate a not between operator node.
+   *
    * @param expr The input expression.
    * @param extent The range extent.
    */

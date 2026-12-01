@@ -35,7 +35,7 @@
   "scripts": {
     "clean": "rimraf dist && mkdir dist",
     "lint": "oxlint src test",
-    "format": "eslint src test",
+    "format": "oxfmt src test",
     "typecheck": "tsc -p test/tsconfig.json",
     "server": "node bin/run-server.js",
     "test": "vitest run --root ../../.. --project duckdb",

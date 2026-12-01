@@ -12,7 +12,7 @@ export function heldConnector() {
   const requests: HeldRequest[] = [];
   const connector = {
     query: ({ type, sql }: { type: string; sql: string }) =>
-      new Promise<unknown>((resolve, reject) => requests.push({ type, sql, resolve, reject }))
+      new Promise<unknown>((resolve, reject) => requests.push({ type, sql, resolve, reject })),
   } as unknown as Connector;
   return { connector, requests };
 }

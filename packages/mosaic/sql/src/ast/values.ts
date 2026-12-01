@@ -8,6 +8,7 @@ export class ValuesNode extends SQLNode {
 
   /**
    * Instantiate a tuple node.
+   *
    * @param values
    */
   constructor(values: TupleNode[]) {

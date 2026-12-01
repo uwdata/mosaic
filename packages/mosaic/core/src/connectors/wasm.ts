@@ -1,5 +1,11 @@
-import type { ArrowQueryRequest, Connector, ExecQueryRequest, ConnectorQueryRequest } from './Connector.js';
 import * as duckdb from '@duckdb/duckdb-wasm';
+
+import type {
+  ArrowQueryRequest,
+  Connector,
+  ExecQueryRequest,
+  ConnectorQueryRequest,
+} from './Connector.js';
 
 interface DuckDBWASMOptions {
   /** Flag to enable logging. */
@@ -17,6 +23,7 @@ interface DuckDBWASMConnectorOptions extends DuckDBWASMOptions {
 
 /**
  * Connect to a DuckDB-WASM instance.
+ *
  * @param options Connector options.
  * @returns A connector instance.
  */
@@ -24,9 +31,7 @@ export function wasmConnector(options: DuckDBWASMConnectorOptions = {}): DuckDBW
   return new DuckDBWASMConnector(options);
 }
 
-/**
- * DuckDB-WASM connector.
- */
+/** DuckDB-WASM connector. */
 export class DuckDBWASMConnector implements Connector {
   public _options: DuckDBWASMOptions;
   public _db?: duckdb.AsyncDuckDB;
@@ -36,6 +41,7 @@ export class DuckDBWASMConnector implements Connector {
 
   /**
    * Create a new DuckDB-WASM connector instance.
+   *
    * @param options Connector options.
    */
   constructor(options: DuckDBWASMConnectorOptions = {}) {
@@ -47,8 +53,8 @@ export class DuckDBWASMConnector implements Connector {
   }
 
   /**
-   * Get the backing DuckDB-WASM instance.
-   * Lazily initializes DuckDB-WASM if not already loaded.
+   * Get the backing DuckDB-WASM instance. Lazily initializes DuckDB-WASM if not already loaded.
+   *
    * @returns The DuckDB-WASM instance.
    */
   async getDuckDB(): Promise<duckdb.AsyncDuckDB> {
@@ -57,8 +63,8 @@ export class DuckDBWASMConnector implements Connector {
   }
 
   /**
-   * Get the backing DuckDB-WASM connection.
-   * Lazily initializes DuckDB-WASM if not already loaded.
+   * Get the backing DuckDB-WASM connection. Lazily initializes DuckDB-WASM if not already loaded.
+   *
    * @returns The DuckDB-WASM connection.
    */
   async getConnection(): Promise<duckdb.AsyncDuckDBConnection> {
@@ -79,6 +85,7 @@ export class DuckDBWASMConnector implements Connector {
 /**
  * Bypass duckdb-wasm query method to get Arrow IPC bytes directly.
  * https://github.com/duckdb/duckdb-wasm/issues/267#issuecomment-2252749509
+ *
  * @param con The DuckDB-WASM connection.
  * @param query The SQL query to run.
  */
@@ -97,6 +104,7 @@ function getArrowIPC(con: duckdb.AsyncDuckDBConnection, query: string): Promise<
 
 /**
  * Establish a new database connection for the given connector.
+ *
  * @param c The connector.
  * @returns Connection promise.
  */
@@ -105,30 +113,28 @@ function connect(c: DuckDBWASMConnector): Promise<unknown> {
     // use a loading promise to avoid race conditions
     // synchronizes multiple callees on the same load
     c._loadPromise = (
-      c._db
-        ? Promise.resolve(c._db)
-        : initDatabase(c._options).then(result => c._db = result))
-      .then(db => c._config != undefined ? db.open(c._config).then(() => db) : db)
-      .then(db => db.connect())
-      .then(result => c._con = result);
+      c._db ? Promise.resolve(c._db) : initDatabase(c._options).then((result) => (c._db = result))
+    )
+      .then((db) => (c._config != undefined ? db.open(c._config).then(() => db) : db))
+      .then((db) => db.connect())
+      .then((result) => (c._con = result));
   }
   return c._loadPromise;
 }
 
 /**
  * Initialize a new DuckDB-WASM instance.
+ *
  * @param options Database initialization options.
  */
-async function initDatabase({
-  log = false
-}: DuckDBWASMOptions = {}): Promise<duckdb.AsyncDuckDB> {
+async function initDatabase({ log = false }: DuckDBWASMOptions = {}): Promise<duckdb.AsyncDuckDB> {
   const JSDELIVR_BUNDLES = duckdb.getJsDelivrBundles();
 
   // Select a bundle based on browser checks
   const bundle = await duckdb.selectBundle(JSDELIVR_BUNDLES);
 
   const worker_url = URL.createObjectURL(
-    new Blob([`importScripts("${bundle.mainWorker}");`], {type: 'text/javascript'})
+    new Blob([`importScripts("${bundle.mainWorker}");`], { type: 'text/javascript' }),
   );
 
   // Instantiate the asynchronous version of DuckDB-wasm

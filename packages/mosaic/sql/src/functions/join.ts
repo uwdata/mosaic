@@ -11,24 +11,22 @@ interface JoinOptions {
   /** The join type (INNER, LEFT, RIGHT, FULL, SEMI, ANTI). */
   type?: JoinType;
   /**
-   * The join condition as a boolean expression.
-   * If specified, the *using* option must not be specified.
+   * The join condition as a boolean expression. If specified, the _using_ option must not be
+   * specified.
    */
   on?: ExprNode;
   /**
-   * The join condition as an array of columns to match.
-   * The column names must exist in both tables.
-   * If specified, the *on* option must not be specified.
+   * The join condition as an array of columns to match. The column names must exist in both tables.
+   * If specified, the _on_ option must not be specified.
    */
   using?: (string | ColumnRefNode)[];
 }
-
 
 function makeJoin(
   left: TableArg,
   right: TableArg,
   variant?: JoinVariant,
-  options: JoinOptions = {}
+  options: JoinOptions = {},
 ) {
   if (options.on && options.using) {
     throw new Error('Only one join condition (on or using) can be applied.');
@@ -39,12 +37,13 @@ function makeJoin(
     variant,
     options.type,
     options.on,
-    options.using?.map(c => asNode(c) as ColumnRefNode)
+    options.using?.map((c) => asNode(c) as ColumnRefNode),
   );
 }
 
 /**
  * Create a new cross (cartesian product) join.
+ *
  * @param left The left table to join.
  * @param right The right table to join.
  */
@@ -54,6 +53,7 @@ export function cross_join(left: TableArg, right: TableArg) {
 
 /**
  * Create a new POSITIONAL join.
+ *
  * @param left The left table to join.
  * @param right The right table to join.
  */
@@ -63,34 +63,23 @@ export function positional_join(left: TableArg, right: TableArg) {
 
 /**
  * Create a new join.
+ *
  * @param left The left table to join.
  * @param right The right table to join.
  * @param options The join options.
  */
-export function join(
-  left: TableArg,
-  right: TableArg,
-  options?: JoinOptions
-) {
-  return makeJoin(
-    left,
-    right,
-    options?.on || options?.using ? 'REGULAR' : 'NATURAL',
-    options
-  );
+export function join(left: TableArg, right: TableArg, options?: JoinOptions) {
+  return makeJoin(left, right, options?.on || options?.using ? 'REGULAR' : 'NATURAL', options);
 }
 
 /**
  * Create a new ASOF join.
+ *
  * @param left The left table to join.
  * @param right The right table to join.
  * @param options The join options.
  */
-export function asof_join(
-  left: TableArg,
-  right: TableArg,
-  options: JoinOptions
-) {
+export function asof_join(left: TableArg, right: TableArg, options: JoinOptions) {
   if (!(options.on || options.using)) {
     throw new Error('ASOF join requires a join condition.');
   }

@@ -9,6 +9,7 @@ class AbstractUnaryOpNode extends ExprNode {
 
   /**
    * Instantiate an abstract unary operator node.
+   *
    * @param type The node type.
    * @param op The operator type.
    * @param expr The input expression.
@@ -23,6 +24,7 @@ class AbstractUnaryOpNode extends ExprNode {
 export class UnaryOpNode extends AbstractUnaryOpNode {
   /**
    * Instantiate a unary operator node.
+   *
    * @param op The operator type.
    * @param expr The input expression.
    */
@@ -34,6 +36,7 @@ export class UnaryOpNode extends AbstractUnaryOpNode {
 export class UnaryPostfixOpNode extends AbstractUnaryOpNode {
   /**
    * Instantiate a unary operator node.
+   *
    * @param op The operator type.
    * @param expr The input expression.
    */

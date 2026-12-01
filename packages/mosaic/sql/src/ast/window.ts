@@ -1,18 +1,19 @@
-import type { ExprVarArgs, OrderByExpr, WindowFunctionName } from '../types.js';
-import type { AggregateNode } from './aggregate.js';
-import type { WindowFrameNode } from './window-frame.js';
 import { WINDOW, WINDOW_CLAUSE, WINDOW_DEF, WINDOW_FUNCTION } from '../constants.js';
+import type { ExprVarArgs, OrderByExpr, WindowFunctionName } from '../types.js';
 import { nodeList } from '../util/function.js';
+import type { AggregateNode } from './aggregate.js';
 import { ExprNode, SQLNode } from './node.js';
+import type { WindowFrameNode } from './window-frame.js';
 
 export class WindowClauseNode extends SQLNode {
-   /** The window name. */
-   readonly name: string;
-   /** The window definition. */
-   readonly def: WindowDefNode;
+  /** The window name. */
+  readonly name: string;
+  /** The window definition. */
+  readonly def: WindowDefNode;
 
   /**
    * Instantiate a window clause node.
+   *
    * @param name The window name.
    * @param def The window definition.
    */
@@ -25,17 +26,15 @@ export class WindowClauseNode extends SQLNode {
 
 export class WindowNode extends ExprNode {
   readonly func: WindowFunctionNode | AggregateNode;
-  readonly def: WindowDefNode
+  readonly def: WindowDefNode;
 
   /**
    * Instantiate a window node.
+   *
    * @param func The window function call.
    * @param over The window definition or name.
    */
-  constructor(
-    func: WindowFunctionNode | AggregateNode,
-    over: WindowDefNode = new WindowDefNode()
-  ) {
+  constructor(func: WindowFunctionNode | AggregateNode, over: WindowDefNode = new WindowDefNode()) {
     super(WINDOW);
     this.func = func;
     this.def = over;
@@ -43,6 +42,7 @@ export class WindowNode extends ExprNode {
 
   /**
    * Return an updated window over a named window definition.
+   *
    * @param name The window definition name.
    * @returns A new window node.
    */
@@ -52,6 +52,7 @@ export class WindowNode extends ExprNode {
 
   /**
    * Return an updated window with the given partitions.
+   *
    * @param expr The partition by criteria.
    * @returns A new window node.
    */
@@ -61,6 +62,7 @@ export class WindowNode extends ExprNode {
 
   /**
    * Return an updated window with the given ordering.
+   *
    * @param expr The order by criteria.
    * @returns A new window node.
    */
@@ -70,6 +72,7 @@ export class WindowNode extends ExprNode {
 
   /**
    * Return an updated window with the given frame definition.
+   *
    * @param framedef The frame definition.
    * @returns A new window node.
    */
@@ -90,17 +93,18 @@ export class WindowFunctionNode extends ExprNode {
 
   /**
    * Instantiate a window function call node.
+   *
    * @param name The window function name.
    * @param args The window function arguments.
    * @param ignoreNulls Flag to ignore null values.
-   * @param argOrder Order expressions for window arguments.
-   *  Note that this argument ordering is distinct from the window ordering.
+   * @param argOrder Order expressions for window arguments. Note that this argument ordering is
+   *   distinct from the window ordering.
    */
   constructor(
     name: WindowFunctionName,
     args: ExprNode[] = [],
     ignoreNulls: boolean = false,
-    argOrder: OrderByExpr = []
+    argOrder: OrderByExpr = [],
   ) {
     super(WINDOW_FUNCTION);
     this.name = name;
@@ -122,6 +126,7 @@ export class WindowDefNode extends SQLNode {
 
   /**
    * Instantiate a window definition node.
+   *
    * @param name The base window definition name.
    * @param partition The partition by criteria.
    * @param order The order by criteria.
@@ -131,7 +136,7 @@ export class WindowDefNode extends SQLNode {
     name?: string,
     partition?: ExprNode[],
     order?: ExprNode[],
-    framedef?: WindowFrameNode
+    framedef?: WindowFrameNode,
   ) {
     super(WINDOW_DEF);
     this.name = name;
@@ -142,6 +147,7 @@ export class WindowDefNode extends SQLNode {
 
   /**
    * Return an updated window definition with the given base name.
+   *
    * @param name The base window definition name.
    * @returns A new window definition node.
    */
@@ -151,6 +157,7 @@ export class WindowDefNode extends SQLNode {
 
   /**
    * Return an updated window definition with the given partitions.
+   *
    * @param expr The partition by criteria.
    * @returns A new window definition node.
    */
@@ -160,6 +167,7 @@ export class WindowDefNode extends SQLNode {
 
   /**
    * Return an updated window definition with the given ordering.
+   *
    * @param expr The order by criteria.
    * @returns A new window definition node.
    */
@@ -169,8 +177,9 @@ export class WindowDefNode extends SQLNode {
 
   /**
    * Return an updated window definition with the given frame definition.
+   *
    * @param framedef The frame definition.
-   * @return A new window definition node.
+   * @returns A new window definition node.
    */
   frame(framedef: WindowFrameNode) {
     return deriveDef(this, { framedef });
@@ -190,6 +199,7 @@ interface DeriveDefOptions {
 
 /**
  * Derive a new window definition node from an existing one.
+ *
  * @param def The existing window definition.
  * @param options An options object with new definition properties.
  */
@@ -198,6 +208,6 @@ function deriveDef(def: WindowDefNode, options: DeriveDefOptions) {
     options.name ?? def.name,
     options.partition ?? def.partition,
     options.order ?? def.order,
-    options.framedef ?? def.framedef
+    options.framedef ?? def.framedef,
   );
 }

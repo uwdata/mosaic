@@ -30,29 +30,30 @@ const durationWeek = durationDay * 7;
 const durationMonth = durationDay * 30;
 const durationYear = durationDay * 365;
 
-const units: {unit: TimeUnit, step: number, dt: number}[] = [
-  { unit: SECOND, step:  1, dt: durationSecond },
-  { unit: SECOND, step:  5, dt: durationSecond * 5 },
+const units: { unit: TimeUnit; step: number; dt: number }[] = [
+  { unit: SECOND, step: 1, dt: durationSecond },
+  { unit: SECOND, step: 5, dt: durationSecond * 5 },
   { unit: SECOND, step: 15, dt: durationSecond * 15 },
   { unit: SECOND, step: 30, dt: durationSecond * 30 },
-  { unit: MINUTE, step:  1, dt: durationMinute },
-  { unit: MINUTE, step:  5, dt: durationMinute * 5 },
+  { unit: MINUTE, step: 1, dt: durationMinute },
+  { unit: MINUTE, step: 5, dt: durationMinute * 5 },
   { unit: MINUTE, step: 15, dt: durationMinute * 15 },
   { unit: MINUTE, step: 30, dt: durationMinute * 30 },
-  { unit: HOUR,   step:  1, dt: durationHour },
-  { unit: HOUR,   step:  3, dt: durationHour * 3 },
-  { unit: HOUR,   step:  6, dt: durationHour * 6 },
-  { unit: HOUR,   step: 12, dt: durationHour * 12 },
-  { unit: DAY,    step:  1, dt: durationDay },
-  { unit: DAY,    step:  7, dt: durationWeek },
-  { unit: MONTH,  step:  1, dt: durationMonth },
-  { unit: MONTH,  step:  3, dt: durationMonth * 3 },
-  { unit: YEAR,   step:  1, dt: durationYear }
+  { unit: HOUR, step: 1, dt: durationHour },
+  { unit: HOUR, step: 3, dt: durationHour * 3 },
+  { unit: HOUR, step: 6, dt: durationHour * 6 },
+  { unit: HOUR, step: 12, dt: durationHour * 12 },
+  { unit: DAY, step: 1, dt: durationDay },
+  { unit: DAY, step: 7, dt: durationWeek },
+  { unit: MONTH, step: 1, dt: durationMonth },
+  { unit: MONTH, step: 3, dt: durationMonth * 3 },
+  { unit: YEAR, step: 1, dt: durationYear },
 ];
 
 /**
- * Determine a time interval for binning based on provided min
- * and max timestamps and approximate step count.
+ * Determine a time interval for binning based on provided min and max timestamps and approximate
+ * step count.
+ *
  * @param min The minimum timestamp value.
  * @param max The maximum timestamp value.
  * @param steps The approximate number of bins desired.
@@ -60,15 +61,15 @@ const units: {unit: TimeUnit, step: number, dt: number}[] = [
 export function timeInterval(
   min: DateTimeValue,
   max: DateTimeValue,
-  steps: number
-): ({ unit: TimeUnit, step: number }) {
+  steps: number,
+): { unit: TimeUnit; step: number } {
   const span = +max - +min;
 
   // if degenerate span, default to one day
   if (span === 0) return { unit: DAY, step: 1 };
 
   const t = span / steps; // target step size duration
-  const i = bisect(units, t, v => v.dt);
+  const i = bisect(units, t, (v) => v.dt);
 
   let unit: TimeUnit;
   let step: number;
@@ -77,7 +78,7 @@ export function timeInterval(
     unit = YEAR;
     step = binStep(span / durationYear, steps);
   } else if (i) {
-    ({ unit, step } = units[t / units[i-1].dt < units[i].dt / t ? i-1 : i]);
+    ({ unit, step } = units[t / units[i - 1].dt < units[i].dt / t ? i - 1 : i]);
   } else {
     step = binStep(span, steps);
     unit = step >= 1 ? MILLISECOND : MICROSECOND;
@@ -88,6 +89,7 @@ export function timeInterval(
 
 /**
  * Perform a binary search.
+ *
  * @param a The array to search.
  * @param x The target value.
  * @param value A value accessor.

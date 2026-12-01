@@ -16,7 +16,7 @@
     "test": "tsc --build",
     "typecheck": "tsc --build",
     "lint": "oxlint src",
-    "format": "eslint src"
+    "format": "oxfmt src"
   },
   "dependencies": {
     "@uwdata/mosaic-core": "workspace:^",

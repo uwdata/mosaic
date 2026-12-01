@@ -17,6 +17,7 @@ export class QuantifiedOpNode extends ExprNode {
 
   /**
    * Instantiate a quantified comparison operator node.
+   *
    * @param op The comparison operator.
    * @param expr The input expression.
    * @param quantifier The quantifier, either ANY or ALL.
@@ -26,7 +27,7 @@ export class QuantifiedOpNode extends ExprNode {
     op: ComparisonOp,
     expr: ExprNode,
     quantifier: Quantifier,
-    subquery: ScalarSubqueryNode
+    subquery: ScalarSubqueryNode,
   ) {
     super(QUANTIFIED_OPERATOR);
     this.op = op;

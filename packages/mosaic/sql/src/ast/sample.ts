@@ -15,19 +15,14 @@ export class SampleClauseNode extends SQLNode {
 
   /**
    * Instantiate a sample clause node.
+   *
    * @param size The sample size as either a row count or percentage.
-   * @param perc Flag indicating if the sampling unit is
-   *   rows (`false`) or a percentage (`true`).
-   * @param method The sampling method. If unspecified,
-   *   a default method is applied based on the sampling unit.
+   * @param perc Flag indicating if the sampling unit is rows (`false`) or a percentage (`true`).
+   * @param method The sampling method. If unspecified, a default method is applied based on the
+   *   sampling unit.
    * @param seed The random seed.
    */
-  constructor(
-    size: number,
-    perc: boolean = false,
-    method?: SampleMethod,
-    seed?: number
-  ) {
+  constructor(size: number, perc: boolean = false, method?: SampleMethod, seed?: number) {
     super(SAMPLE_CLAUSE);
     this.size = size;
     this.perc = perc;

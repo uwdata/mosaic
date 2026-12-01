@@ -1,16 +1,18 @@
 import { expect } from 'vitest';
-import { validateExpr, validateQuery } from './validate.js';
+
 import type {
-  ExprNode, Query, CreateQuery, CreateSchemaQuery, DescribeQuery
+  ExprNode,
+  Query,
+  CreateQuery,
+  CreateSchemaQuery,
+  DescribeQuery,
 } from '../../src/index.js';
+import { validateExpr, validateQuery } from './validate.js';
 
 type SqlStatement = Query | CreateQuery | CreateSchemaQuery | DescribeQuery;
 
 interface ValidatingMatchers<T> {
-  /**
-   * Assert the SQL expression serializes to `expected` and binds against
-   * DuckDB's parser + binder.
-   */
+  /** Assert the SQL expression serializes to `expected` and binds against DuckDB's parser + binder. */
   // Query extends ExprNode, so SqlStatement is checked first to keep queries
   // out of toBeValidExpr.
   toBeValidExpr: [T] extends [SqlStatement]
@@ -18,13 +20,8 @@ interface ValidatingMatchers<T> {
     : [T] extends [ExprNode]
       ? (expected: string) => Promise<void>
       : never;
-  /**
-   * Assert the SQL query serializes to `expected` and binds against DuckDB's
-   * parser + binder.
-   */
-  toBeValidQuery: [T] extends [SqlStatement]
-    ? (expected: string) => Promise<void>
-    : never;
+  /** Assert the SQL query serializes to `expected` and binds against DuckDB's parser + binder. */
+  toBeValidQuery: [T] extends [SqlStatement] ? (expected: string) => Promise<void> : never;
 }
 
 declare module 'vitest' {
@@ -40,10 +37,9 @@ expect.extend({
     if (text !== expected) {
       return {
         pass: false,
-        message: () =>
-          `expected expression to serialize to\n  ${expected}\nbut got\n  ${text}`,
+        message: () => `expected expression to serialize to\n  ${expected}\nbut got\n  ${text}`,
         actual: text,
-        expected
+        expected,
       };
     }
     try {
@@ -51,7 +47,7 @@ expect.extend({
     } catch (err) {
       return {
         pass: false,
-        message: () => `expression ${text} is not valid SQL: ${(err as Error).message}`
+        message: () => `expression ${text} is not valid SQL: ${(err as Error).message}`,
       };
     }
     return { pass: true, message: () => `expected expression not to be ${expected}` };
@@ -62,10 +58,9 @@ expect.extend({
     if (text !== expected) {
       return {
         pass: false,
-        message: () =>
-          `expected query to serialize to\n  ${expected}\nbut got\n  ${text}`,
+        message: () => `expected query to serialize to\n  ${expected}\nbut got\n  ${text}`,
         actual: text,
-        expected
+        expected,
       };
     }
     try {
@@ -73,9 +68,9 @@ expect.extend({
     } catch (err) {
       return {
         pass: false,
-        message: () => `query ${text} is not valid SQL: ${(err as Error).message}`
+        message: () => `query ${text} is not valid SQL: ${(err as Error).message}`,
       };
     }
     return { pass: true, message: () => `expected query not to be ${expected}` };
-  }
+  },
 });

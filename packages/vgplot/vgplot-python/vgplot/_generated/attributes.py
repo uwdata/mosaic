@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 
 def align(value: AttrValue) -> Directive:
-    """How to distribute unused space in the **range** for *point* and *band* scales."""
+    """How to distribute unused space in the **range** for _point_ and _band_ scales."""
     return Directive("align", value)
 
 
@@ -27,12 +27,12 @@ def aria_label(value: AttrValue) -> Directive:
 
 
 def aspect_ratio(value: AttrValue = True) -> Directive:
-    """The desired aspect ratio of the *x* and *y* scales, affecting the default height."""
+    """The desired aspect ratio of the _x_ and _y_ scales, affecting the default height."""
     return Directive("aspectRatio", value)
 
 
 def axis(value: AttrValue = True) -> Directive:
-    """The side of the frame on which to place the implicit axis: *top* or *bottom* for *x* or *fx*, or *left* or *right* for *y* or *fy*."""
+    """The side of the frame on which to place the implicit axis: _top_ or _bottom_ for _x_ or _fx_, or _left_ or _right_ for _y_ or _fy_."""
     return Directive("axis", value)
 
 
@@ -62,7 +62,7 @@ def color_domain(value: AttrValue) -> Directive:
 
 
 def color_exponent(value: AttrValue) -> Directive:
-    """A power scale’s exponent (*e.g.*, 0.5 for sqrt); defaults to 1 for a linear scale."""
+    """A power scale’s exponent (_e.g._, 0.5 for sqrt); defaults to 1 for a linear scale."""
     return Directive("colorExponent", value)
 
 
@@ -77,7 +77,7 @@ def color_label(value: AttrValue) -> Directive:
 
 
 def color_n(value: AttrValue) -> Directive:
-    """For a *quantile* scale, the number of quantiles (creates *n* - 1 thresholds); for a *quantize* scale, the approximate number of thresholds; defaults to 5."""
+    """For a _quantile_ scale, the number of quantiles (creates _n_ - 1 thresholds); for a _quantize_ scale, the approximate number of thresholds; defaults to 5."""
     return Directive("colorN", value)
 
 
@@ -92,7 +92,7 @@ def color_percent(value: AttrValue = True) -> Directive:
 
 
 def color_pivot(value: AttrValue) -> Directive:
-    """For a diverging color scale, the input value (abstract value) that divides the domain into two parts; defaults to 0 for *diverging* scales, dividing the domain into negative and positive parts; defaults to 1 for *diverging-log* scales."""
+    """For a diverging color scale, the input value (abstract value) that divides the domain into two parts; defaults to 0 for _diverging_ scales, dividing the domain into negative and positive parts; defaults to 1 for _diverging-log_ scales."""
     return Directive("colorPivot", value)
 
 
@@ -107,12 +107,12 @@ def color_reverse(value: AttrValue = True) -> Directive:
 
 
 def color_scale(value: AttrValue) -> Directive:
-    """The *color* scale type, affecting how the scale encodes abstract data, say by applying a mathematical transformation."""
+    """The _color_ scale type, affecting how the scale encodes abstract data, say by applying a mathematical transformation."""
     return Directive("colorScale", value)
 
 
 def color_scheme(value: AttrValue) -> Directive:
-    """If specified, shorthand for setting the **colorRange** or **colorInterpolate** option of a *color* scale."""
+    """If specified, shorthand for setting the **colorRange** or **colorInterpolate** option of a _color_ scale."""
     return Directive("colorScheme", value)
 
 
@@ -122,7 +122,7 @@ def color_symmetric(value: AttrValue = True) -> Directive:
 
 
 def color_tick_format(value: AttrValue) -> Directive:
-    """How to format inputs (abstract values) for axis tick labels; one of: - a d3-format string for numeric scales - a d3-time-format string for temporal scales : https://d3js.org/d3-time : https://d3js.org/d3-time-format"""
+    """How to format inputs (abstract values) for axis tick labels; one of: - A d3-format string for numeric scales - A d3-time-format string for temporal scales : https://d3js.org/d3-time : https://d3js.org/d3-time-format"""
     return Directive("colorTickFormat", value)
 
 
@@ -167,7 +167,7 @@ def facet_margin_top(value: AttrValue) -> Directive:
 
 
 def fx_align(value: AttrValue) -> Directive:
-    """How to distribute unused space in the **range** for *point* and *band* scales."""
+    """How to distribute unused space in the **range** for _point_ and _band_ scales."""
     return Directive("fxAlign", value)
 
 
@@ -182,7 +182,7 @@ def fx_aria_label(value: AttrValue) -> Directive:
 
 
 def fx_axis(value: AttrValue = True) -> Directive:
-    """The side of the frame on which to place the implicit axis: *top* or *bottom* for *fx*."""
+    """The side of the frame on which to place the implicit axis: _top_ or _bottom_ for _fx_."""
     return Directive("fxAxis", value)
 
 
@@ -192,7 +192,7 @@ def fx_domain(value: AttrValue) -> Directive:
 
 
 def fx_font_variant(value: AttrValue) -> Directive:
-    """The font-variant attribute for axis ticks; defaults to *tabular-nums* for quantitative axes."""
+    """The font-variant attribute for axis ticks; defaults to _tabular-nums_ for quantitative axes."""
     return Directive("fxFontVariant", value)
 
 
@@ -237,17 +237,17 @@ def fx_line(value: AttrValue = True) -> Directive:
 
 
 def fx_padding(value: AttrValue) -> Directive:
-    """For *band* scales, how much of the **range** to reserve to separate adjacent bands; defaults to 0.1 (10%)."""
+    """For _band_ scales, how much of the **range** to reserve to separate adjacent bands; defaults to 0.1 (10%)."""
     return Directive("fxPadding", value)
 
 
 def fx_padding_inner(value: AttrValue) -> Directive:
-    """For a *band* scale, how much of the range to reserve to separate adjacent bands."""
+    """For a _band_ scale, how much of the range to reserve to separate adjacent bands."""
     return Directive("fxPaddingInner", value)
 
 
 def fx_padding_outer(value: AttrValue) -> Directive:
-    """For a *band* scale, how much of the range to reserve to inset first and last bands."""
+    """For a _band_ scale, how much of the range to reserve to inset first and last bands."""
     return Directive("fxPaddingOuter", value)
 
 
@@ -267,7 +267,7 @@ def fx_round(value: AttrValue = True) -> Directive:
 
 
 def fx_tick_format(value: AttrValue) -> Directive:
-    """How to format inputs (abstract values) for axis tick labels; one of: - a d3-format string for numeric scales - a d3-time-format string for temporal scales : https://d3js.org/d3-time : https://d3js.org/d3-time-format"""
+    """How to format inputs (abstract values) for axis tick labels; one of: - A d3-format string for numeric scales - A d3-time-format string for temporal scales : https://d3js.org/d3-time : https://d3js.org/d3-time-format"""
     return Directive("fxTickFormat", value)
 
 
@@ -282,7 +282,7 @@ def fx_tick_rotate(value: AttrValue) -> Directive:
 
 
 def fx_ticks(value: AttrValue) -> Directive:
-    """The desired approximate number of axis ticks, or an explicit array of tick values, or an interval such as *day* or *month*."""
+    """The desired approximate number of axis ticks, or an explicit array of tick values, or an interval such as _day_ or _month_."""
     return Directive("fxTicks", value)
 
 
@@ -292,12 +292,12 @@ def fx_tick_size(value: AttrValue) -> Directive:
 
 
 def fx_tick_spacing(value: AttrValue) -> Directive:
-    """The desired approximate spacing between adjacent axis ticks, affecting the default **ticks**; defaults to 80 pixels for *x* and *fx*, and 35 pixels for *y* and *fy*."""
+    """The desired approximate spacing between adjacent axis ticks, affecting the default **ticks**; defaults to 80 pixels for _x_ and _fx_, and 35 pixels for _y_ and _fy_."""
     return Directive("fxTickSpacing", value)
 
 
 def fy_align(value: AttrValue) -> Directive:
-    """How to distribute unused space in the **range** for *point* and *band* scales."""
+    """How to distribute unused space in the **range** for _point_ and _band_ scales."""
     return Directive("fyAlign", value)
 
 
@@ -312,7 +312,7 @@ def fy_aria_label(value: AttrValue) -> Directive:
 
 
 def fy_axis(value: AttrValue = True) -> Directive:
-    """The side of the frame on which to place the implicit axis: *left* or *right* for *fy*."""
+    """The side of the frame on which to place the implicit axis: _left_ or _right_ for _fy_."""
     return Directive("fyAxis", value)
 
 
@@ -322,7 +322,7 @@ def fy_domain(value: AttrValue) -> Directive:
 
 
 def fy_font_variant(value: AttrValue) -> Directive:
-    """The font-variant attribute for axis ticks; defaults to *tabular-nums* for quantitative axes."""
+    """The font-variant attribute for axis ticks; defaults to _tabular-nums_ for quantitative axes."""
     return Directive("fyFontVariant", value)
 
 
@@ -367,17 +367,17 @@ def fy_line(value: AttrValue = True) -> Directive:
 
 
 def fy_padding(value: AttrValue) -> Directive:
-    """For *band* scales, how much of the **range** to reserve to separate adjacent bands; defaults to 0.1 (10%)."""
+    """For _band_ scales, how much of the **range** to reserve to separate adjacent bands; defaults to 0.1 (10%)."""
     return Directive("fyPadding", value)
 
 
 def fy_padding_inner(value: AttrValue) -> Directive:
-    """For a *band* scale, how much of the range to reserve to separate adjacent bands."""
+    """For a _band_ scale, how much of the range to reserve to separate adjacent bands."""
     return Directive("fyPaddingInner", value)
 
 
 def fy_padding_outer(value: AttrValue) -> Directive:
-    """For a *band* scale, how much of the range to reserve to inset first and last bands."""
+    """For a _band_ scale, how much of the range to reserve to inset first and last bands."""
     return Directive("fyPaddingOuter", value)
 
 
@@ -397,7 +397,7 @@ def fy_round(value: AttrValue = True) -> Directive:
 
 
 def fy_tick_format(value: AttrValue) -> Directive:
-    """How to format inputs (abstract values) for axis tick labels; one of: - a d3-format string for numeric scales - a d3-time-format string for temporal scales : https://d3js.org/d3-time : https://d3js.org/d3-time-format"""
+    """How to format inputs (abstract values) for axis tick labels; one of: - A d3-format string for numeric scales - A d3-time-format string for temporal scales : https://d3js.org/d3-time : https://d3js.org/d3-time-format"""
     return Directive("fyTickFormat", value)
 
 
@@ -412,7 +412,7 @@ def fy_tick_rotate(value: AttrValue) -> Directive:
 
 
 def fy_ticks(value: AttrValue) -> Directive:
-    """The desired approximate number of axis ticks, or an explicit array of tick values, or an interval such as *day* or *month*."""
+    """The desired approximate number of axis ticks, or an explicit array of tick values, or an interval such as _day_ or _month_."""
     return Directive("fyTicks", value)
 
 
@@ -422,7 +422,7 @@ def fy_tick_size(value: AttrValue) -> Directive:
 
 
 def fy_tick_spacing(value: AttrValue) -> Directive:
-    """The desired approximate spacing between adjacent axis ticks, affecting the default **ticks**; defaults to 80 pixels for *x* and *fx*, and 35 pixels for *y* and *fy*."""
+    """The desired approximate spacing between adjacent axis ticks, affecting the default **ticks**; defaults to 80 pixels for _x_ and _fx_, and 35 pixels for _y_ and _fy_."""
     return Directive("fyTickSpacing", value)
 
 
@@ -462,7 +462,7 @@ def length_domain(value: AttrValue) -> Directive:
 
 
 def length_exponent(value: AttrValue) -> Directive:
-    """A power scale’s exponent (*e.g.*, 0.5 for sqrt); defaults to 1 for a linear scale."""
+    """A power scale’s exponent (_e.g._, 0.5 for sqrt); defaults to 1 for a linear scale."""
     return Directive("lengthExponent", value)
 
 
@@ -482,7 +482,7 @@ def length_range(value: AttrValue) -> Directive:
 
 
 def length_scale(value: AttrValue) -> Directive:
-    """The *length* scale type, affecting how the scale encodes abstract data, say by applying a mathematical transformation."""
+    """The _length_ scale type, affecting how the scale encodes abstract data, say by applying a mathematical transformation."""
     return Directive("lengthScale", value)
 
 
@@ -542,7 +542,7 @@ def opacity_domain(value: AttrValue) -> Directive:
 
 
 def opacity_exponent(value: AttrValue) -> Directive:
-    """A power scale’s exponent (*e.g.*, 0.5 for sqrt); defaults to 1 for a linear scale."""
+    """A power scale’s exponent (_e.g._, 0.5 for sqrt); defaults to 1 for a linear scale."""
     return Directive("opacityExponent", value)
 
 
@@ -572,12 +572,12 @@ def opacity_reverse(value: AttrValue = True) -> Directive:
 
 
 def opacity_scale(value: AttrValue) -> Directive:
-    """The *opacity* scale type, affecting how the scale encodes abstract data, say by applying a mathematical transformation."""
+    """The _opacity_ scale type, affecting how the scale encodes abstract data, say by applying a mathematical transformation."""
     return Directive("opacityScale", value)
 
 
 def opacity_tick_format(value: AttrValue) -> Directive:
-    """How to format inputs (abstract values) for axis tick labels; one of: - a d3-format string for numeric scales - a d3-time-format string for temporal scales : https://d3js.org/d3-time : https://d3js.org/d3-time-format"""
+    """How to format inputs (abstract values) for axis tick labels; one of: - A d3-format string for numeric scales - A d3-time-format string for temporal scales : https://d3js.org/d3-time : https://d3js.org/d3-time-format"""
     return Directive("opacityTickFormat", value)
 
 
@@ -587,12 +587,12 @@ def opacity_zero(value: AttrValue = True) -> Directive:
 
 
 def padding(value: AttrValue) -> Directive:
-    """For *band* scales, how much of the **range** to reserve to separate adjacent bands; defaults to 0.1 (10%)."""
+    """For _band_ scales, how much of the **range** to reserve to separate adjacent bands; defaults to 0.1 (10%)."""
     return Directive("padding", value)
 
 
 def projection_clip(value: AttrValue = True) -> Directive:
-    """The projection’s clipping method; one of: - *frame* or true (default) - clip to the plot’s frame (including margins but not insets) - a number - clip to a circle of the given radius in degrees centered around the origin - null or false - do not clip Some projections (such as *armadillo* and *berghaus*) require spherical clipping: in that case set the marks’ **clip** option to *sphere*."""
+    """The projection’s clipping method; one of: - _frame_ or true (default) - clip to the plot’s frame (including margins but not insets) - A number - clip to a circle of the given radius in degrees centered around the origin - Null or false - do not clip Some projections (such as _armadillo_ and _berghaus_) require spherical clipping: in that case set the marks’ **clip** option to _sphere_."""
     return Directive("projectionClip", value)
 
 
@@ -642,7 +642,7 @@ def projection_rotate(value: AttrValue) -> Directive:
 
 
 def projection_type(value: AttrValue) -> Directive:
-    """The desired projection; one of: - a named built-in projection such as *albers-usa* - null, for no projection Named projections are scaled and translated to fit the **domain** to the plot’s frame (minus insets)."""
+    """The desired projection; one of: - A named built-in projection such as _albers-usa_ - Null, for no projection Named projections are scaled and translated to fit the **domain** to the plot’s frame (minus insets)."""
     return Directive("projectionType", value)
 
 
@@ -667,7 +667,7 @@ def r_domain(value: AttrValue) -> Directive:
 
 
 def r_exponent(value: AttrValue) -> Directive:
-    """A power scale’s exponent (*e.g.*, 0.5 for sqrt); defaults to 1 for a linear scale."""
+    """A power scale’s exponent (_e.g._, 0.5 for sqrt); defaults to 1 for a linear scale."""
     return Directive("rExponent", value)
 
 
@@ -692,7 +692,7 @@ def r_range(value: AttrValue) -> Directive:
 
 
 def r_scale(value: AttrValue) -> Directive:
-    """The *r* (radius) scale type, affecting how the scale encodes abstract data, say by applying a mathematical transformation."""
+    """The _r_ (radius) scale type, affecting how the scale encodes abstract data, say by applying a mathematical transformation."""
     return Directive("rScale", value)
 
 
@@ -717,7 +717,7 @@ def symbol_range(value: AttrValue) -> Directive:
 
 
 def symbol_scale(value: AttrValue) -> Directive:
-    """The *symbol* scale type, affecting how the scale encodes abstract data, say by applying a mathematical transformation."""
+    """The _symbol_ scale type, affecting how the scale encodes abstract data, say by applying a mathematical transformation."""
     return Directive("symbolScale", value)
 
 
@@ -727,7 +727,7 @@ def width(value: AttrValue) -> Directive:
 
 
 def x_align(value: AttrValue) -> Directive:
-    """How to distribute unused space in the **range** for *point* and *band* scales."""
+    """How to distribute unused space in the **range** for _point_ and _band_ scales."""
     return Directive("xAlign", value)
 
 
@@ -742,7 +742,7 @@ def x_aria_label(value: AttrValue) -> Directive:
 
 
 def x_axis(value: AttrValue = True) -> Directive:
-    """The side of the frame on which to place the implicit axis: *top* or *bottom* for *x*."""
+    """The side of the frame on which to place the implicit axis: _top_ or _bottom_ for _x_."""
     return Directive("xAxis", value)
 
 
@@ -767,12 +767,12 @@ def x_domain(value: AttrValue) -> Directive:
 
 
 def x_exponent(value: AttrValue) -> Directive:
-    """A power scale’s exponent (*e.g.*, 0.5 for sqrt); defaults to 1 for a linear scale."""
+    """A power scale’s exponent (_e.g._, 0.5 for sqrt); defaults to 1 for a linear scale."""
     return Directive("xExponent", value)
 
 
 def x_font_variant(value: AttrValue) -> Directive:
-    """The font-variant attribute for axis ticks; defaults to *tabular-nums* for quantitative axes."""
+    """The font-variant attribute for axis ticks; defaults to _tabular-nums_ for quantitative axes."""
     return Directive("xFontVariant", value)
 
 
@@ -827,17 +827,17 @@ def x_nice(value: AttrValue = True) -> Directive:
 
 
 def x_padding(value: AttrValue) -> Directive:
-    """For *band* scales, how much of the **range** to reserve to separate adjacent bands; defaults to 0.1 (10%)."""
+    """For _band_ scales, how much of the **range** to reserve to separate adjacent bands; defaults to 0.1 (10%)."""
     return Directive("xPadding", value)
 
 
 def x_padding_inner(value: AttrValue) -> Directive:
-    """For a *band* scale, how much of the range to reserve to separate adjacent bands."""
+    """For a _band_ scale, how much of the range to reserve to separate adjacent bands."""
     return Directive("xPaddingInner", value)
 
 
 def x_padding_outer(value: AttrValue) -> Directive:
-    """For a *band* scale, how much of the range to reserve to inset first and last bands."""
+    """For a _band_ scale, how much of the range to reserve to inset first and last bands."""
     return Directive("xPaddingOuter", value)
 
 
@@ -862,12 +862,12 @@ def x_round(value: AttrValue = True) -> Directive:
 
 
 def x_scale(value: AttrValue) -> Directive:
-    """The *x* scale type, affecting how the scale encodes abstract data, say by applying a mathematical transformation."""
+    """The _x_ scale type, affecting how the scale encodes abstract data, say by applying a mathematical transformation."""
     return Directive("xScale", value)
 
 
 def x_tick_format(value: AttrValue) -> Directive:
-    """How to format inputs (abstract values) for axis tick labels; one of: - a d3-format string for numeric scales - a d3-time-format string for temporal scales : https://d3js.org/d3-time : https://d3js.org/d3-time-format"""
+    """How to format inputs (abstract values) for axis tick labels; one of: - A d3-format string for numeric scales - A d3-time-format string for temporal scales : https://d3js.org/d3-time : https://d3js.org/d3-time-format"""
     return Directive("xTickFormat", value)
 
 
@@ -882,7 +882,7 @@ def x_tick_rotate(value: AttrValue) -> Directive:
 
 
 def x_ticks(value: AttrValue) -> Directive:
-    """The desired approximate number of axis ticks, or an explicit array of tick values, or an interval such as *day* or *month*."""
+    """The desired approximate number of axis ticks, or an explicit array of tick values, or an interval such as _day_ or _month_."""
     return Directive("xTicks", value)
 
 
@@ -892,12 +892,12 @@ def x_tick_size(value: AttrValue) -> Directive:
 
 
 def x_tick_spacing(value: AttrValue) -> Directive:
-    """The desired approximate spacing between adjacent axis ticks, affecting the default **ticks**; defaults to 80 pixels for *x* and *fx*, and 35 pixels for *y* and *fy*."""
+    """The desired approximate spacing between adjacent axis ticks, affecting the default **ticks**; defaults to 80 pixels for _x_ and _fx_, and 35 pixels for _y_ and _fy_."""
     return Directive("xTickSpacing", value)
 
 
 def xy_domain(value: AttrValue) -> Directive:
-    """Set the *x* and *y* scale domains."""
+    """Set the _x_ and _y_ scale domains."""
     return Directive("xyDomain", value)
 
 
@@ -907,7 +907,7 @@ def x_zero(value: AttrValue = True) -> Directive:
 
 
 def y_align(value: AttrValue) -> Directive:
-    """How to distribute unused space in the **range** for *point* and *band* scales."""
+    """How to distribute unused space in the **range** for _point_ and _band_ scales."""
     return Directive("yAlign", value)
 
 
@@ -922,7 +922,7 @@ def y_aria_label(value: AttrValue) -> Directive:
 
 
 def y_axis(value: AttrValue = True) -> Directive:
-    """The side of the frame on which to place the implicit axis: *left* or *right* for *y*."""
+    """The side of the frame on which to place the implicit axis: _left_ or _right_ for _y_."""
     return Directive("yAxis", value)
 
 
@@ -947,12 +947,12 @@ def y_domain(value: AttrValue) -> Directive:
 
 
 def y_exponent(value: AttrValue) -> Directive:
-    """A power scale’s exponent (*e.g.*, 0.5 for sqrt); defaults to 1 for a linear scale."""
+    """A power scale’s exponent (_e.g._, 0.5 for sqrt); defaults to 1 for a linear scale."""
     return Directive("yExponent", value)
 
 
 def y_font_variant(value: AttrValue) -> Directive:
-    """The font-variant attribute for axis ticks; defaults to *tabular-nums* for quantitative axes."""
+    """The font-variant attribute for axis ticks; defaults to _tabular-nums_ for quantitative axes."""
     return Directive("yFontVariant", value)
 
 
@@ -1007,17 +1007,17 @@ def y_nice(value: AttrValue = True) -> Directive:
 
 
 def y_padding(value: AttrValue) -> Directive:
-    """For *band* scales, how much of the **range** to reserve to separate adjacent bands; defaults to 0.1 (10%)."""
+    """For _band_ scales, how much of the **range** to reserve to separate adjacent bands; defaults to 0.1 (10%)."""
     return Directive("yPadding", value)
 
 
 def y_padding_inner(value: AttrValue) -> Directive:
-    """For a *band* scale, how much of the range to reserve to separate adjacent bands."""
+    """For a _band_ scale, how much of the range to reserve to separate adjacent bands."""
     return Directive("yPaddingInner", value)
 
 
 def y_padding_outer(value: AttrValue) -> Directive:
-    """For a *band* scale, how much of the range to reserve to inset first and last bands."""
+    """For a _band_ scale, how much of the range to reserve to inset first and last bands."""
     return Directive("yPaddingOuter", value)
 
 
@@ -1042,12 +1042,12 @@ def y_round(value: AttrValue = True) -> Directive:
 
 
 def y_scale(value: AttrValue) -> Directive:
-    """The *y* scale type, affecting how the scale encodes abstract data, say by applying a mathematical transformation."""
+    """The _y_ scale type, affecting how the scale encodes abstract data, say by applying a mathematical transformation."""
     return Directive("yScale", value)
 
 
 def y_tick_format(value: AttrValue) -> Directive:
-    """How to format inputs (abstract values) for axis tick labels; one of: - a d3-format string for numeric scales - a d3-time-format string for temporal scales : https://d3js.org/d3-time : https://d3js.org/d3-time-format"""
+    """How to format inputs (abstract values) for axis tick labels; one of: - A d3-format string for numeric scales - A d3-time-format string for temporal scales : https://d3js.org/d3-time : https://d3js.org/d3-time-format"""
     return Directive("yTickFormat", value)
 
 
@@ -1062,7 +1062,7 @@ def y_tick_rotate(value: AttrValue) -> Directive:
 
 
 def y_ticks(value: AttrValue) -> Directive:
-    """The desired approximate number of axis ticks, or an explicit array of tick values, or an interval such as *day* or *month*."""
+    """The desired approximate number of axis ticks, or an explicit array of tick values, or an interval such as _day_ or _month_."""
     return Directive("yTicks", value)
 
 
@@ -1072,7 +1072,7 @@ def y_tick_size(value: AttrValue) -> Directive:
 
 
 def y_tick_spacing(value: AttrValue) -> Directive:
-    """The desired approximate spacing between adjacent axis ticks, affecting the default **ticks**; defaults to 80 pixels for *x* and *fx*, and 35 pixels for *y* and *fy*."""
+    """The desired approximate spacing between adjacent axis ticks, affecting the default **ticks**; defaults to 80 pixels for _x_ and _fx_, and 35 pixels for _y_ and _fy_."""
     return Directive("yTickSpacing", value)
 
 

@@ -2,8 +2,9 @@ import { type ExprNode, isNode } from '../ast/node.js';
 import { recurse } from './recurse.js';
 
 /**
- * Rewrite a SQL expression, based on a map of nodes to replace.
- * This method copies nodes as needed; it does not modify the input node.
+ * Rewrite a SQL expression, based on a map of nodes to replace. This method copies nodes as needed;
+ * it does not modify the input node.
+ *
  * @param node The root AST node of the expression.
  * @param map The rewrite map. When encountered, key nodes are replaced by value nodes.
  */

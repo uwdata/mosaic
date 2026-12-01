@@ -1,9 +1,14 @@
 import { Table, tableFromArrays, tableToIPC } from '@uwdata/flechette';
 import { Query, count, sum } from '@uwdata/mosaic-sql';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type {
+  Connector,
+  ConnectorQueryOptions,
+  ConnectorQueryRequest,
+} from '../src/connectors/Connector.js';
 import { Coordinator } from '../src/Coordinator.js';
 import { QueryManager } from '../src/QueryManager.js';
-import type { Connector, ConnectorQueryOptions, ConnectorQueryRequest } from '../src/connectors/Connector.js';
 import type { Cache, QueryRequest } from '../src/types.js';
 
 interface Call {
@@ -23,7 +28,7 @@ function heldConnector({ honorAbort = false } = {}) {
         if (honorAbort) signal?.addEventListener('abort', () => reject(signal.reason));
         calls.push({ request, signal, resolve, reject });
       });
-    }
+    },
   } as unknown as Connector;
   return { calls, connector };
 }
@@ -33,10 +38,10 @@ function setup({ maxConcurrentRequests = 32, honorAbort = false } = {}) {
   const store = new Map<string, unknown>();
   const writes: string[] = [];
   const cache: Cache = {
-    get: key => store.get(key),
+    get: (key) => store.get(key),
     set: (key, value) => (store.set(key, value), writes.push(key), value),
     clear: () => store.clear(),
-    bytes: () => 0
+    bytes: () => 0,
   };
   const manager = new QueryManager(maxConcurrentRequests);
   manager.connector(connector);
@@ -45,11 +50,15 @@ function setup({ maxConcurrentRequests = 32, honorAbort = false } = {}) {
 }
 
 const bytes = tableToIPC(tableFromArrays({ a: [1] }), {})!;
-const consolidatable = [count(), sum('v')].map(c => Query.from('t').select({ c }));
+const consolidatable = [count(), sum('v')].map((c) => Query.from('t').select({ c }));
 const consolidated = tableToIPC(tableFromArrays({ col0: [1], col1: [2] }), {})!;
-const read = (sql = 'SELECT 1', cache = true): QueryRequest => ({ type: 'arrow', query: sql, cache });
+const read = (sql = 'SELECT 1', cache = true): QueryRequest => ({
+  type: 'arrow',
+  query: sql,
+  cache,
+});
 const exec = (sql = 'CREATE TABLE t (x INT)'): QueryRequest => ({ type: 'exec', query: sql });
-const flush = () => new Promise(resolve => setImmediate(resolve));
+const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 describe('QueryManager abort', () => {
   it('passes an abort signal to the connector', () => {
@@ -66,13 +75,13 @@ describe('QueryManager abort', () => {
     const { calls, manager } = setup();
     const cleared = Promise.all([
       expect(manager.request(read('SELECT 1'))).rejects.toBe('Cleared'),
-      expect(manager.request(read('SELECT 2', false))).rejects.toBe('Cleared')
+      expect(manager.request(read('SELECT 2', false))).rejects.toBe('Cleared'),
     ]);
 
     manager.clear();
     await cleared;
 
-    expect(calls.map(call => call.signal!.aborted)).toEqual([true, true]);
+    expect(calls.map((call) => call.signal!.aborted)).toEqual([true, true]);
   });
 
   it('lets in-flight exec queries finish when cleared', async () => {
@@ -128,8 +137,13 @@ describe('QueryManager abort', () => {
     for (let ticks = 0; ticks <= 30; ++ticks) {
       const { calls, manager } = setup();
       manager.consolidate(true);
-      const results = consolidatable.map(query => manager.request({ type: 'arrow', query }));
-      const outcomes = results.map(result => result.then(() => 'delivered', err => err));
+      const results = consolidatable.map((query) => manager.request({ type: 'arrow', query }));
+      const outcomes = results.map((result) =>
+        result.then(
+          () => 'delivered',
+          (err) => err,
+        ),
+      );
       await flush();
       expect(calls).toHaveLength(1);
 
@@ -150,13 +164,16 @@ describe('QueryManager abort', () => {
     manager.consolidate(true);
     manager.consolidate(false);
     manager.cache({
-      get: key => replacement.get(key),
+      get: (key) => replacement.get(key),
       set: (key, value) => (replacement.set(key, value), value),
       clear: () => replacement.clear(),
-      bytes: () => 0
+      bytes: () => 0,
     });
     manager.consolidate(true);
-    const request = () => Promise.all(consolidatable.map(query => manager.request({ type: 'arrow', query, cache: true })));
+    const request = () =>
+      Promise.all(
+        consolidatable.map((query) => manager.request({ type: 'arrow', query, cache: true })),
+      );
 
     const first = request();
     await flush();
@@ -196,7 +213,7 @@ describe('QueryManager abort', () => {
     expect(calls).toHaveLength(2);
 
     calls[1].resolve(bytes);
-    const [a, b] = await Promise.all([second, third]) as Table[];
+    const [a, b] = (await Promise.all([second, third])) as Table[];
     expect(a.numRows).toBe(1);
     expect(b).toBe(a);
   });
@@ -253,7 +270,7 @@ describe('QueryManager timeout', () => {
     manager.timeout(100);
     const result = manager.request(read());
     const settled = vi.fn();
-    const error = result.then(settled, err => (settled(), err));
+    const error = result.then(settled, (err) => (settled(), err));
 
     await vi.advanceTimersByTimeAsync(99);
     expect(settled).not.toHaveBeenCalled();
@@ -261,7 +278,7 @@ describe('QueryManager timeout', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(await error).toMatchObject({
       name: 'TimeoutError',
-      message: 'Query timed out after 100 ms'
+      message: 'Query timed out after 100 ms',
     });
     expect(calls[0].signal!.reason).toBe(await error);
   });
@@ -272,7 +289,7 @@ describe('QueryManager timeout', () => {
     const first = manager.request(read('SELECT 1'));
     const second = manager.request(read('SELECT 2'));
     const settled = vi.fn();
-    const error = second.then(settled, err => (settled(), err));
+    const error = second.then(settled, (err) => (settled(), err));
 
     await vi.advanceTimersByTimeAsync(50);
     calls[0].resolve(bytes);
@@ -290,7 +307,7 @@ describe('QueryManager timeout', () => {
   it('holds later queries until a timed-out exec finishes', async () => {
     const { calls, manager } = setup();
     manager.timeout(100);
-    const error = manager.request(exec()).catch(err => err);
+    const error = manager.request(exec()).catch((err) => err);
     manager.request(read());
 
     await vi.advanceTimersByTimeAsync(100);
@@ -306,7 +323,7 @@ describe('QueryManager timeout', () => {
   it('releases the queue once the connector stops a timed-out exec', async () => {
     const { calls, manager } = setup({ honorAbort: true });
     manager.timeout(100);
-    const error = manager.request(exec()).catch(err => err);
+    const error = manager.request(exec()).catch((err) => err);
     manager.request(read());
 
     await vi.advanceTimersByTimeAsync(100);
@@ -318,7 +335,7 @@ describe('QueryManager timeout', () => {
   it('does not cache a query that timed out', async () => {
     const { calls, store, manager } = setup();
     manager.timeout(100);
-    const error = manager.request(read()).catch(err => err);
+    const error = manager.request(read()).catch((err) => err);
 
     await vi.advanceTimersByTimeAsync(100);
     await error;
@@ -335,11 +352,11 @@ describe('QueryManager timeout', () => {
     const coordinator = new Coordinator(connector, {
       timeout: 100,
       logger: null,
-      consolidate: false
+      consolidate: false,
     });
     expect(coordinator.manager.timeout()).toBe(100);
 
-    const error = coordinator.query('SELECT 1').catch(err => err);
+    const error = coordinator.query('SELECT 1').catch((err) => err);
     await vi.advanceTimersByTimeAsync(100);
 
     expect(await error).toMatchObject({ name: 'TimeoutError' });

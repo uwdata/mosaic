@@ -1,4 +1,5 @@
 import { expect, describe, it } from 'vitest';
+
 import { SQLNode, TupleNode, ValuesNode, literal, tuple, values } from '../src/index.js';
 import { validateQuery } from './util/validate.js';
 
@@ -16,19 +17,22 @@ describe('values', () => {
       new TupleNode([literal('a'), literal(1), literal(true)]),
       new TupleNode([literal('b'), literal(2), literal(false)]),
     ]);
-    await validateFrom(node, 'VALUES (\'a\', 1, TRUE), (\'b\', 2, FALSE)');
+    await validateFrom(node, "VALUES ('a', 1, TRUE), ('b', 2, FALSE)");
   });
 
   it('function accepts expression node values', async () => {
     const node = values([
       [literal('a'), literal(1), literal(true)],
-      tuple([literal('b'), literal(2), literal(false)])
+      tuple([literal('b'), literal(2), literal(false)]),
     ]);
-    await validateFrom(node, 'VALUES (\'a\', 1, TRUE), (\'b\', 2, FALSE)');
+    await validateFrom(node, "VALUES ('a', 1, TRUE), ('b', 2, FALSE)");
   });
 
   it('function accepts literal values', async () => {
-    const node = values([['a', 1, true], ['b', 2, false]]);
-    await validateFrom(node, 'VALUES (\'a\', 1, TRUE), (\'b\', 2, FALSE)');
+    const node = values([
+      ['a', 1, true],
+      ['b', 2, false],
+    ]);
+    await validateFrom(node, "VALUES ('a', 1, TRUE), ('b', 2, FALSE)");
   });
 });

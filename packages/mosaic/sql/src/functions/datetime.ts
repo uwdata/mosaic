@@ -6,6 +6,7 @@ import { literal } from './literal.js';
 
 /**
  * Given a date/time value, return the milliseconds since the UNIX epoch.
+ *
  * @param {ExprValue} expr The date/time expression.
  */
 export function epoch_ms(expr: ExprValue) {
@@ -14,6 +15,7 @@ export function epoch_ms(expr: ExprValue) {
 
 /**
  * Perform data binning according to the provided interval unit and steps.
+ *
  * @param expr The date/time expression to bin.
  * @param unit The datetime interval unit to bin by.
  * @param steps The number of interval steps.
@@ -23,8 +25,9 @@ export function dateBin(expr: ExprValue, unit: string, steps: number = 1) {
 }
 
 /**
- * Map date/times to a month value, all within the same year for comparison.
- * The resulting value is still date-typed.
+ * Map date/times to a month value, all within the same year for comparison. The resulting value is
+ * still date-typed.
+ *
  * @param expr The date/time expression.
  */
 export function dateMonth(expr: ExprValue) {
@@ -32,8 +35,9 @@ export function dateMonth(expr: ExprValue) {
 }
 
 /**
- * Map date/times to a month and day value, all within the same year for
- * comparison. The resulting value is still date-typed.
+ * Map date/times to a month and day value, all within the same year for comparison. The resulting
+ * value is still date-typed.
+ *
  * @param expr The date/time expression.
  */
 export function dateMonthDay(expr: ExprValue) {
@@ -42,8 +46,9 @@ export function dateMonthDay(expr: ExprValue) {
 }
 
 /**
- * Map date/times to a day of the month value, all within the same year and month
- * for comparison. The resulting value is still date-typed.
+ * Map date/times to a day of the month value, all within the same year and month for comparison.
+ * The resulting value is still date-typed.
+ *
  * @param expr The date/time expression.
  */
 export function dateDay(expr: ExprValue) {
@@ -51,9 +56,9 @@ export function dateDay(expr: ExprValue) {
 }
 
 /**
- * Convert a timestamp to the specified time zone.
- * See https://duckdb.org/docs/stable/sql/data_types/timezones for
- * supported time zone identifiers.
+ * Convert a timestamp to the specified time zone. See
+ * https://duckdb.org/docs/stable/sql/data_types/timezones for supported time zone identifiers.
+ *
  * @param tz The time zone identifier string.
  * @param expr The timestamp expression to convert.
  */

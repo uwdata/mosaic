@@ -3,27 +3,25 @@ import { ParamRef } from '../Param.js';
 /** Options for pan/zoom interactors. */
 export interface PanZoomOptions {
   /**
-   * The output selection for the `x` domain.
-   * A clause of the form `field BETWEEN x1 AND x2` is added for the
-   * current pan/zom interval [x1, x2].
+   * The output selection for the `x` domain. A clause of the form `field BETWEEN x1 AND x2` is
+   * added for the current pan/zom interval [x1, x2].
    */
   x?: ParamRef;
   /**
-   * The output selection for the `y` domain.
-   * A clause of the form `field BETWEEN y1 AND y2` is added for the
-   * current pan/zom interval [y1, y2].
+   * The output selection for the `y` domain. A clause of the form `field BETWEEN y1 AND y2` is
+   * added for the current pan/zom interval [y1, y2].
    */
   y?: ParamRef;
   /**
-   * The name of the field (database column) over which the `x`-component
-   * of the pan/zoom interval should be defined. If unspecified, the `x`
-   * channel field of the first valid prior mark definition is used.
+   * The name of the field (database column) over which the `x`-component of the pan/zoom interval
+   * should be defined. If unspecified, the `x` channel field of the first valid prior mark
+   * definition is used.
    */
   xfield?: string;
   /**
-   * The name of the field (database column) over which the `y`-component
-   * of the pan/zoom interval should be defined. If unspecified, the `y`
-   * channel field of the first valid prior mark definition is used.
+   * The name of the field (database column) over which the `y`-component of the pan/zoom interval
+   * should be defined. If unspecified, the `y` channel field of the first valid prior mark
+   * definition is used.
    */
   yfield?: string;
 }

@@ -1,20 +1,19 @@
-
-import type { LiteralNode } from '../ast/literal.js';
-import type { ExprNode } from '../ast/node.js';
-import type { ExprValue, ExprVarArgs } from '../types.js';
-import { LITERAL } from '../constants.js';
 import { BetweenOpNode, Extent, NotBetweenOpNode } from '../ast/between-op.js';
 import { BinaryOpNode } from '../ast/binary-op.js';
 import { InOpNode } from '../ast/in-op.js';
+import type { LiteralNode } from '../ast/literal.js';
+import { AndNode, OrNode } from '../ast/logical-op.js';
+import type { ExprNode } from '../ast/node.js';
 import { type ComparisonOp, QuantifiedOpNode } from '../ast/quantified-op.js';
 import type { Query } from '../ast/query.js';
 import { ScalarSubqueryNode } from '../ast/subquery.js';
-import { AndNode, OrNode } from '../ast/logical-op.js';
+import { TupleNode } from '../ast/tuple.js';
 import { UnaryOpNode, UnaryPostfixOpNode } from '../ast/unary-op.js';
+import { LITERAL } from '../constants.js';
+import type { ExprValue, ExprVarArgs } from '../types.js';
 import { asNode } from '../util/ast.js';
 import { nodeList } from '../util/function.js';
 import { literal } from './literal.js';
-import { TupleNode } from '../ast/tuple.js';
 
 function unaryOp(op: string, expr: unknown) {
   return new UnaryOpNode(op, asNode(expr));
@@ -30,6 +29,7 @@ function binaryOp(op: string, left: unknown, right: unknown) {
 
 /**
  * Logical and (AND) operator.
+ *
  * @param clauses The input expressions.
  */
 export function and(...clauses: ExprVarArgs[]) {
@@ -38,6 +38,7 @@ export function and(...clauses: ExprVarArgs[]) {
 
 /**
  * Logical or (OR) operator.
+ *
  * @param clauses The input expressions.
  */
 export function or(...clauses: ExprVarArgs[]) {
@@ -46,6 +47,7 @@ export function or(...clauses: ExprVarArgs[]) {
 
 /**
  * Logical not (NOT) operator.
+ *
  * @param expr The expression to negate.
  */
 export function not(expr: ExprValue) {
@@ -54,6 +56,7 @@ export function not(expr: ExprValue) {
 
 /**
  * Null check (IS NULL) operator.
+ *
  * @param expr The expression to test.
  */
 export function isNull(expr: ExprValue) {
@@ -62,6 +65,7 @@ export function isNull(expr: ExprValue) {
 
 /**
  * Non-null check (IS NOT NULL) operator.
+ *
  * @param expr The expression to test.
  */
 export function isNotNull(expr: ExprValue) {
@@ -70,6 +74,7 @@ export function isNotNull(expr: ExprValue) {
 
 /**
  * Bitwise not (~) operator.
+ *
  * @param expr The input expression.
  */
 export function bitNot(expr: ExprValue) {
@@ -78,6 +83,7 @@ export function bitNot(expr: ExprValue) {
 
 /**
  * Bitwise and (&) operator.
+ *
  * @param left The left argument.
  * @param right The right argument.
  */
@@ -87,6 +93,7 @@ export function bitAnd(left: ExprValue, right: ExprValue) {
 
 /**
  * Bitwise or (|) operator.
+ *
  * @param left The left argument.
  * @param right The right argument.
  */
@@ -96,6 +103,7 @@ export function bitOr(left: ExprValue, right: ExprValue) {
 
 /**
  * Bit shift left (<<) operator.
+ *
  * @param left The left argument.
  * @param right The right argument.
  */
@@ -105,6 +113,7 @@ export function bitLeft(left: ExprValue, right: ExprValue) {
 
 /**
  * Bit shift right (>>) operator.
+ *
  * @param left The left argument.
  * @param right The right argument.
  */
@@ -114,6 +123,7 @@ export function bitRight(left: ExprValue, right: ExprValue) {
 
 /**
  * Addition (+) operator.
+ *
  * @param left The left argument.
  * @param right The right argument.
  */
@@ -123,6 +133,7 @@ export function add(left: ExprValue, right: ExprValue) {
 
 /**
  * Subtraction (-) operator.
+ *
  * @param left The left argument.
  * @param right The right argument.
  */
@@ -132,6 +143,7 @@ export function sub(left: ExprValue, right: ExprValue) {
 
 /**
  * Multiplication (*) operator.
+ *
  * @param left The left argument.
  * @param right The right argument.
  */
@@ -141,6 +153,7 @@ export function mul(left: ExprValue, right: ExprValue) {
 
 /**
  * Division (/) operator.
+ *
  * @param left The left argument.
  * @param right The right argument.
  */
@@ -150,6 +163,7 @@ export function div(left: ExprValue, right: ExprValue) {
 
 /**
  * Integer division (//) operator.
+ *
  * @param left The left argument.
  * @param right The right argument.
  */
@@ -159,6 +173,7 @@ export function idiv(left: ExprValue, right: ExprValue) {
 
 /**
  * Modulo (%) operator.
+ *
  * @param left The left argument.
  * @param right The right argument.
  */
@@ -168,6 +183,7 @@ export function mod(left: ExprValue, right: ExprValue) {
 
 /**
  * Exponentiation (**) operator.
+ *
  * @param left The left argument.
  * @param right The right argument.
  */
@@ -177,6 +193,7 @@ export function pow(left: ExprValue, right: ExprValue) {
 
 /**
  * Equality comparision (=) operator.
+ *
  * @param left The left argument.
  * @param right The right argument.
  */
@@ -186,6 +203,7 @@ export function eq(left: ExprValue, right: ExprValue) {
 
 /**
  * Non-equality comparision (<>) operator.
+ *
  * @param left The left argument.
  * @param right The right argument.
  */
@@ -195,6 +213,7 @@ export function neq(left: ExprValue, right: ExprValue) {
 
 /**
  * Less-than comparision (<) operator.
+ *
  * @param left The left argument.
  * @param right The right argument.
  */
@@ -204,6 +223,7 @@ export function lt(left: ExprValue, right: ExprValue) {
 
 /**
  * Greater-than comparision (>) operator.
+ *
  * @param left The left argument.
  * @param right The right argument.
  */
@@ -213,6 +233,7 @@ export function gt(left: ExprValue, right: ExprValue) {
 
 /**
  * Less-than or equal comparision (<=) operator.
+ *
  * @param left The left argument.
  * @param right The right argument.
  */
@@ -222,6 +243,7 @@ export function lte(left: ExprValue, right: ExprValue) {
 
 /**
  * Greater-than or equal comparision (>=) operator.
+ *
  * @param left The left argument.
  * @param right The right argument.
  */
@@ -231,6 +253,7 @@ export function gte(left: ExprValue, right: ExprValue) {
 
 /**
  * Null-inclusive non-equality (IS DISTINCT FROM) operator.
+ *
  * @param left The left argument.
  * @param right The right argument.
  */
@@ -240,6 +263,7 @@ export function isDistinct(left: ExprValue, right: ExprValue) {
 
 /**
  * Null-inclusive equality (IS NOT DISTINCT FROM) operator.
+ *
  * @param left The left argument.
  * @param right The right argument.
  */
@@ -249,30 +273,27 @@ export function isNotDistinct(left: ExprValue, right: ExprValue) {
 
 /**
  * Range inclusion (BETWEEN) operator.
+ *
  * @param expr The expression to test.
  * @param extent The range extent.
  */
 export function isBetween(expr: ExprValue, extent?: ExprValue[] | null) {
-  return new BetweenOpNode(
-    asNode(expr),
-    extent?.map(asNode) as (Extent | null | undefined)
-  );
+  return new BetweenOpNode(asNode(expr), extent?.map(asNode) as Extent | null | undefined);
 }
 
 /**
  * Range exclusion (NOT BETWEEN) operator.
+ *
  * @param expr The expression to test.
  * @param extent The range extent.
  */
 export function isNotBetween(expr: ExprValue, extent?: ExprValue[] | null) {
-  return new NotBetweenOpNode(
-    asNode(expr),
-    extent?.map(asNode) as (Extent | null | undefined)
-  );
+  return new NotBetweenOpNode(asNode(expr), extent?.map(asNode) as Extent | null | undefined);
 }
 
 /**
  * Set inclusion (IN) operator.
+ *
  * @param expr The expression to test.
  * @param values The included values.
  */
@@ -285,14 +306,14 @@ function isNullLiteral(node: ExprNode) {
 }
 
 /**
- * Null-safe set inclusion. Unlike the IN operator, the returned expression
- * can test for included NULL values. When a NULL literal is included in the
- * set values, it is checked explcity via `OR expr IS NULL`.
+ * Null-safe set inclusion. Unlike the IN operator, the returned expression can test for included
+ * NULL values. When a NULL literal is included in the set values, it is checked explcity via `OR
+ * expr IS NULL`.
  *
- * The input expression may also be a tuple, in which case the values should
- * be tuples of the same length, as in `(a, b) IN ((1, 2), (3, 4))`. Value
- * tuples that contain NULL literals are instead tested explicitly via
- * `OR (a IS NULL AND b = 4)`.
+ * The input expression may also be a tuple, in which case the values should be tuples of the same
+ * length, as in `(a, b) IN ((1, 2), (3, 4))`. Value tuples that contain NULL literals are instead
+ * tested explicitly via `OR (a IS NULL AND b = 4)`.
+ *
  * @param expr The expression to test.
  * @param values The included values.
  */
@@ -304,13 +325,15 @@ export function isInDistinct(expr: ExprValue, values: ExprValue[]) {
 }
 
 function isValueInDistinct(test: ExprNode, values: ExprValue[]) {
-  const nodes = values.map(asNode)
-    .filter(node => !isNullLiteral(node));
+  const nodes = values.map(asNode).filter((node) => !isNullLiteral(node));
   const inOp = isIn(test, nodes);
-  return values.length === 0 ? literal(false)
-    : nodes.length === values.length ? inOp
-    : nodes.length === 0 ? isNull(test)
-    : or(inOp, isNull(test));
+  return values.length === 0
+    ? literal(false)
+    : nodes.length === values.length
+      ? inOp
+      : nodes.length === 0
+        ? isNull(test)
+        : or(inOp, isNull(test));
 }
 
 function isTupleInDistinct(test: TupleNode, values: ExprValue[]) {
@@ -324,18 +347,21 @@ function isTupleInDistinct(test: TupleNode, values: ExprValue[]) {
     }
     (node.values.some(isNullLiteral) ? nullTuples : tuples).push(node);
   }
-  const clauses: ExprNode[] = nullTuples.map(t => and(fields.map((field, i) => {
-    const v = t.values[i];
-    return isNullLiteral(v) ? isNull(field) : eq(field, v);
-  })));
+  const clauses: ExprNode[] = nullTuples.map((t) =>
+    and(
+      fields.map((field, i) => {
+        const v = t.values[i];
+        return isNullLiteral(v) ? isNull(field) : eq(field, v);
+      }),
+    ),
+  );
   if (tuples.length) clauses.unshift(isIn(test, tuples));
-  return clauses.length === 0 ? literal(false)
-    : clauses.length === 1 ? clauses[0]
-    : or(clauses);
+  return clauses.length === 0 ? literal(false) : clauses.length === 1 ? clauses[0] : or(clauses);
 }
 
 /**
  * Comparison against any subquery row, as in `expr op ANY (subquery)`.
+ *
  * @param expr The expression to test.
  * @param op The comparison operator.
  * @param subquery A subquery returning a single column.
@@ -346,6 +372,7 @@ export function compareAny(expr: ExprValue, op: ComparisonOp, subquery: Query) {
 
 /**
  * Comparison against all subquery rows, as in `expr op ALL (subquery)`.
+ *
  * @param expr The expression to test.
  * @param op The comparison operator.
  * @param subquery A subquery returning a single column.

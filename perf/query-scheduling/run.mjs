@@ -1,20 +1,19 @@
+import { resolve } from 'node:path';
 /**
  * Run the query scheduling benchmark against one or more mosaic checkouts.
  *
- * Usage:
- *   node perf/query-scheduling/run.mjs [repoRoot ...]
+ * Usage: node perf/query-scheduling/run.mjs [repoRoot ...]
  *
- * Each repoRoot must have installed dependencies and built dist output
- * (`pnpm install && npx tsc --build`). With no arguments, runs against the
- * current repository. With two or more roots, prints a comparison table
- * using the first root as the baseline.
+ * Each repoRoot must have installed dependencies and built dist output (`pnpm install && npx tsc
+ * --build`). With no arguments, runs against the current repository. With two or more roots, prints
+ * a comparison table using the first root as the baseline.
  */
 import { pathToFileURL } from 'node:url';
-import { resolve } from 'node:path';
+
 import { runScenarios } from './scenarios.mjs';
 
 async function importModules(root) {
-  const url = rel => pathToFileURL(resolve(root, rel)).href;
+  const url = (rel) => pathToFileURL(resolve(root, rel)).href;
   const core = await import(url('packages/mosaic/core/dist/src/index.js'));
   const sql = await import(url('packages/mosaic/sql/dist/src/index.js'));
   return { core, sql };
@@ -47,7 +46,7 @@ if (results.length === 1) {
           metric: key,
           [`baseline (ms)`]: +base[key].toFixed(1),
           [`compare (ms)`]: +comp[key].toFixed(1),
-          speedup: +(base[key] / comp[key]).toFixed(2)
+          speedup: +(base[key] / comp[key]).toFixed(2),
         });
       }
     }

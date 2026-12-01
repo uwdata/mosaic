@@ -1,25 +1,27 @@
 import { ParamRef } from '../Param.js';
 import { Interval } from '../PlotTypes.js';
 import {
-  ChannelValueIntervalSpec, ChannelValueSpec, InsetOptions,
-  MarkData, MarkOptions, StackOptions
+  ChannelValueIntervalSpec,
+  ChannelValueSpec,
+  InsetOptions,
+  MarkData,
+  MarkOptions,
+  StackOptions,
 } from './Marks.js';
 
 /** Options for marks that render rectangles, including bar, cell, and rect. */
 export interface RectCornerOptions {
   /**
-   * The rounded corner [*x*-radius][1], either in pixels or as a percentage of
-   * the rect width. If **rx** is not specified, it defaults to **ry** if
-   * present, and otherwise draws square corners.
+   * The rounded corner [_x_-radius][1], either in pixels or as a percentage of the rect width. If
+   * **rx** is not specified, it defaults to **ry** if present, and otherwise draws square corners.
    *
    * [1]: https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/rx
    */
   rx?: number | string | ParamRef;
 
   /**
-   * The rounded corner [*y*-radius][1], either in pixels or as a percentage of
-   * the rect height. If **ry** is not specified, it defaults to **rx** if
-   * present, and otherwise draws square corners.
+   * The rounded corner [_y_-radius][1], either in pixels or as a percentage of the rect height. If
+   * **ry** is not specified, it defaults to **rx** if present, and otherwise draws square corners.
    *
    * [1]: https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/ry
    */
@@ -29,83 +31,77 @@ export interface RectCornerOptions {
 /** Options for the rect mark. */
 export interface RectOptions extends MarkOptions, InsetOptions, RectCornerOptions, StackOptions {
   /**
-   * The horizontal position (or length/width) channel, typically bound to the
-   * *x* scale.
+   * The horizontal position (or length/width) channel, typically bound to the _x_ scale.
    *
-   * If an **interval** is specified, then **x1** and **x2** are derived from
-   * **x**, representing the lower and upper bound of the containing interval,
-   * respectively. For example, for a vertical bar chart of items sold by day:
+   * If an **interval** is specified, then **x1** and **x2** are derived from **x**, representing
+   * the lower and upper bound of the containing interval, respectively. For example, for a vertical
+   * bar chart of items sold by day:
    *
    * ```js
-   * Plot.rectY(sales, {x: "date", interval: "day", y2: "items"})
+   * Plot.rectY(sales, { x: 'date', interval: 'day', y2: 'items' });
    * ```
    *
-   * If *x* represents ordinal values, use a bar or cell mark instead.
+   * If _x_ represents ordinal values, use a bar or cell mark instead.
    */
   x?: ChannelValueIntervalSpec;
 
   /**
-   * The required primary (starting, often left) horizontal position channel,
-   * typically bound to the *x* scale. Setting this option disables the rectX
-   * mark’s implicit stackX transform.
+   * The required primary (starting, often left) horizontal position channel, typically bound to the
+   * _x_ scale. Setting this option disables the rectX mark’s implicit stackX transform.
    *
-   * If *x* represents ordinal values, use a bar or cell mark instead.
+   * If _x_ represents ordinal values, use a bar or cell mark instead.
    */
   x1?: ChannelValueSpec;
 
   /**
-   * The required secondary (ending, often right) horizontal position channel,
-   * typically bound to the *x* scale. Setting this option disables the rectX
-   * mark’s implicit stackX transform.
+   * The required secondary (ending, often right) horizontal position channel, typically bound to
+   * the _x_ scale. Setting this option disables the rectX mark’s implicit stackX transform.
    *
-   * If *x* represents ordinal values, use a bar or cell mark instead.
+   * If _x_ represents ordinal values, use a bar or cell mark instead.
    */
   x2?: ChannelValueSpec;
 
   /**
-   * The vertical position (or length/height) channel, typically bound to the
-   * *y* scale.
+   * The vertical position (or length/height) channel, typically bound to the _y_ scale.
    *
-   * If an **interval** is specified, then **y1** and **y2** are derived from
-   * **y**, representing the lower and upper bound of the containing interval,
-   * respectively. For example, for a horizontal bar chart of items sold by day:
+   * If an **interval** is specified, then **y1** and **y2** are derived from **y**, representing
+   * the lower and upper bound of the containing interval, respectively. For example, for a
+   * horizontal bar chart of items sold by day:
    *
    * ```js
-   * Plot.rectX(sales, {y: "date", interval: "day", x2: "items"})
+   * Plot.rectX(sales, { y: 'date', interval: 'day', x2: 'items' });
    * ```
    *
-   * If *y* represents ordinal values, use a bar or cell mark instead.
+   * If _y_ represents ordinal values, use a bar or cell mark instead.
    */
   y?: ChannelValueIntervalSpec;
 
   /**
-   * The required primary (starting, often bottom) vertical position channel,
-   * typically bound to the *y* scale. Setting this option disables the rectY
-   * mark’s implicit stackY transform.
+   * The required primary (starting, often bottom) vertical position channel, typically bound to the
+   * _y_ scale. Setting this option disables the rectY mark’s implicit stackY transform.
    *
-   * If *y* represents ordinal values, use a bar or cell mark instead.
+   * If _y_ represents ordinal values, use a bar or cell mark instead.
    */
   y1?: ChannelValueSpec;
 
   /**
-   * The required secondary (ending, often top) vertical position channel,
-   * typically bound to the *y* scale. Setting this option disables the rectY
-   * mark’s implicit stackY transform.
+   * The required secondary (ending, often top) vertical position channel, typically bound to the
+   * _y_ scale. Setting this option disables the rectY mark’s implicit stackY transform.
    *
-   * If *y* represents ordinal values, use a bar or cell mark instead.
+   * If _y_ represents ordinal values, use a bar or cell mark instead.
    */
   y2?: ChannelValueSpec;
 
   /**
-   * How to convert a continuous value (**x** for rectY, **y** for rectX, or
-   * both for rect) into an interval (**x1** and **x2** for rectY, or **y1** and
-   * **y2** for rectX, or both for rect); one of:
+   * How to convert a continuous value (**x** for rectY, **y** for rectX, or both for rect) into an
+   * interval (**x1** and **x2** for rectY, or **y1** and **y2** for rectX, or both for rect); one
+   * of:
    *
-   * - a named time interval such as *day* (for date intervals)
-   * - a number (for number intervals), defining intervals at integer multiples of *n*
+   * - A named time interval such as _day_ (for date intervals)
+   * - A number (for number intervals), defining intervals at integer multiples of _n_
    *
-   * Setting this option disables the implicit stack transform (stackX for rectX,
-   * or stackY for rectY).
+   * Setting this option disables the implicit stack transform (stackX for rectX, or stackY for
+   * rectY).
    */
   interval?: Interval | ParamRef;
 }
@@ -113,13 +109,12 @@ export interface RectOptions extends MarkOptions, InsetOptions, RectCornerOption
 /** Options for the rectX mark. */
 export interface RectXOptions extends RectOptions {
   /**
-   * The horizontal position (or length/width) channel, typically bound to the
-   * *x* scale.
+   * The horizontal position (or length/width) channel, typically bound to the _x_ scale.
    *
-   * If neither **x1** nor **x2** is specified, an implicit stackX transform is
-   * applied and **x** defaults to the identity function, assuming that *data* =
-   * [*x₀*, *x₁*, *x₂*, …]. Otherwise, if only one of **x1** or **x2** is
-   * specified, the other defaults to **x**, which defaults to zero.
+   * If neither **x1** nor **x2** is specified, an implicit stackX transform is applied and **x**
+   * defaults to the identity function, assuming that _data_ = [_x₀_, _x₁_, _x₂_, …]. Otherwise, if
+   * only one of **x1** or **x2** is specified, the other defaults to **x**, which defaults to
+   * zero.
    */
   x?: ChannelValueSpec; // disallow x interval
 }
@@ -127,13 +122,12 @@ export interface RectXOptions extends RectOptions {
 /** Options for the rectY mark. */
 export interface RectYOptions extends RectOptions {
   /**
-   * The vertical position (or length/height) channel, typically bound to the
-   * *y* scale.
+   * The vertical position (or length/height) channel, typically bound to the _y_ scale.
    *
-   * If neither **y1** nor **y2** is specified, an implicit stackY transform is
-   * applied and **y** defaults to the identity function, assuming that *data* =
-   * [*y₀*, *y₁*, *y₂*, …]. Otherwise, if only one of **y1** or **y2** is
-   * specified, the other defaults to **y**, which defaults to zero.
+   * If neither **y1** nor **y2** is specified, an implicit stackY transform is applied and **y**
+   * defaults to the identity function, assuming that _data_ = [_y₀_, _y₁_, _y₂_, …]. Otherwise, if
+   * only one of **y1** or **y2** is specified, the other defaults to **y**, which defaults to
+   * zero.
    */
   y?: ChannelValueSpec; // disallow y interval
 }
@@ -141,21 +135,18 @@ export interface RectYOptions extends RectOptions {
 /** The rect mark. */
 export interface Rect extends MarkData, RectOptions {
   /**
-   * A rect mark. The rectangle extends horizontally from **x1** to **x2**,
-   * and vertically from **y1** to **y2**. The position channels are often
-   * derived with a transform.
+   * A rect mark. The rectangle extends horizontally from **x1** to **x2**, and vertically from
+   * **y1** to **y2**. The position channels are often derived with a transform.
    *
-   * When **y** extends from zero, for example for a histogram where the
-   * height of each rect reflects a count of values, use the rectY mark for an
-   * implicit stackY transform; similarly, if **x** extends from zero, use the
-   * rectX mark for an implicit stackX transform.
+   * When **y** extends from zero, for example for a histogram where the height of each rect
+   * reflects a count of values, use the rectY mark for an implicit stackY transform; similarly, if
+   * **x** extends from zero, use the rectX mark for an implicit stackX transform.
    *
-   * If an **interval** is specified, then **x1** and **x2** are derived from
-   * **x**, and **y1** and **y2** are derived from **y**, each representing the
-   * lower and upper bound of the containing interval, respectively.
+   * If an **interval** is specified, then **x1** and **x2** are derived from **x**, and **y1** and
+   * **y2** are derived from **y**, each representing the lower and upper bound of the containing
+   * interval, respectively.
    *
-   * Both *x* and *y* should be quantitative or temporal; otherwise, use a bar
-   * or cell mark.
+   * Both _x_ and _y_ should be quantitative or temporal; otherwise, use a bar or cell mark.
    */
   mark: 'rect';
 }
@@ -163,10 +154,9 @@ export interface Rect extends MarkData, RectOptions {
 /** The rectX mark. */
 export interface RectX extends MarkData, RectXOptions {
   /**
-   * Like rect, but if neither **x1** nor **x2** is specified, an implicit
-   * stackX transform is applied to **x**, and if **x** is not specified, it
-   * defaults to the identity function, assuming that *data* is an array of
-   * numbers [*x₀*, *x₁*, *x₂*, …].
+   * Like rect, but if neither **x1** nor **x2** is specified, an implicit stackX transform is
+   * applied to **x**, and if **x** is not specified, it defaults to the identity function, assuming
+   * that _data_ is an array of numbers [_x₀_, _x₁_, _x₂_, …].
    */
   mark: 'rectX';
 }
@@ -174,10 +164,9 @@ export interface RectX extends MarkData, RectXOptions {
 /** The rectY mark. */
 export interface RectY extends MarkData, RectYOptions {
   /**
-   * Like rect, but if neither **y1** nor **y2** is specified, apply an
-   * implicit stackY transform is applied to **y**, and if **y** is not
-   * specified, it defaults to the identity function, assuming that *data*
-   * is an array of numbers [*y₀*, *y₁*, *y₂*, …].
+   * Like rect, but if neither **y1** nor **y2** is specified, apply an implicit stackY transform is
+   * applied to **y**, and if **y** is not specified, it defaults to the identity function, assuming
+   * that _data_ is an array of numbers [_y₀_, _y₁_, _y₂_, …].
    */
   mark: 'rectY';
 }

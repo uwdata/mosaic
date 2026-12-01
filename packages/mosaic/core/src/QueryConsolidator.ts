@@ -1,6 +1,12 @@
 import type { Table } from '@uwdata/flechette';
 import type { ExprNode, MaybeArray, Query, SelectQuery } from '@uwdata/mosaic-sql';
-import { isAggregateExpression, isColumnRef, isDescribeQuery, isSelectQuery } from '@uwdata/mosaic-sql';
+import {
+  isAggregateExpression,
+  isColumnRef,
+  isDescribeQuery,
+  isSelectQuery,
+} from '@uwdata/mosaic-sql';
+
 import type { Cache, QueryEntry, QueryType } from './types.js';
 import { tableByteLength } from './util/decode-ipc.js';
 import { resolvePositional } from './util/positional.js';
@@ -30,6 +36,7 @@ function wait(callback: () => void): unknown {
 
 /**
  * Create a consolidator to combine structurally compatible queries.
+ *
  * @param enqueue Query manager enqueue method
  * @param cache Accessor for the client-side query cache (sql -> data)
  * @returns A consolidator object
@@ -37,7 +44,7 @@ function wait(callback: () => void): unknown {
 export function consolidator(
   enqueue: (entry: QueryEntry, priority?: number) => void,
   cache: () => Cache,
-  generation: () => number = () => 0
+  generation: () => number = () => 0,
 ) {
   let pending: GroupEntry[] = [];
   let id: unknown = 0;
@@ -70,10 +77,11 @@ export function consolidator(
     },
 
     /**
-     * Remove entries that are waiting to be consolidated or for their share
-     * of a consolidated result.
-     * @param test A predicate function to test if an entry should be
-     *  removed (true to drop, false to keep).
+     * Remove entries that are waiting to be consolidated or for their share of a consolidated
+     * result.
+     *
+     * @param test A predicate function to test if an entry should be removed (true to drop, false
+     *   to keep).
      */
     remove(test: (entry: QueryEntry) => boolean): void {
       pending = pending.filter(({ entry }) => !test(entry));
@@ -82,12 +90,13 @@ export function consolidator(
           item.removed ||= test(item.entry);
         }
       }
-    }
+    },
   };
 }
 
 /**
  * Segment query requests into consolidation-compatible groups.
+ *
  * @param entries Query request entries ({ request, result } objects)
  * @param cache Client-side query cache
  * @returns An array of grouped entry arrays
@@ -97,7 +106,9 @@ function entryGroups(entries: GroupEntry[], cache: Cache): QueryGroup[] {
   const groupMap = new Map<string, QueryGroup>();
 
   for (const query of entries) {
-    const { entry: { request } } = query;
+    const {
+      entry: { request },
+    } = query;
     const key = consolidationKey(request.query, cache);
     if (!groupMap.has(key)) {
       const list: QueryGroup = [];
@@ -111,18 +122,18 @@ function entryGroups(entries: GroupEntry[], cache: Cache): QueryGroup[] {
 }
 
 /**
- * Generate a key string for query consolidation.
- * Queries with matching keys are conosolidation-compatible.
- * If a query is found in the cache, it is exempted from consolidation,
+ * Generate a key string for query consolidation. Queries with matching keys are
+ * conosolidation-compatible. If a query is found in the cache, it is exempted from consolidation,
  * which is indicated by returning the precise query SQL as the key.
+ *
  * @param query The input query.
  * @param cache The query cache (sql -> data).
- * @returns a key string
+ * @returns A key string
  */
 function consolidationKey(query: MaybeArray<QueryType>, cache: Cache): string {
   // collapse query array into a single key, preventing consolidation
   if (Array.isArray(query)) {
-    return query.map(q => consolidationKey(q, cache)).join(';\n');
+    return query.map((q) => consolidationKey(q, cache)).join(';\n');
   }
 
   // the sql string is the default key
@@ -131,8 +142,12 @@ function consolidationKey(query: MaybeArray<QueryType>, cache: Cache): string {
   // attempt to consolidate non-cached select queries
   if (isSelectQuery(query) && !cache.get(sql)) {
     if (
-      query._where.length || query._qualify.length || query._having.length ||
-      query._orderby.length || query._distinct || query._distinctOn.length
+      query._where.length ||
+      query._qualify.length ||
+      query._having.length ||
+      query._orderby.length ||
+      query._distinct ||
+      query._distinctOn.length
     ) {
       // bail if query includes clauses that may refer to *derived* columns
       // that we can't resolve. also do not consolidate distinct queries
@@ -152,19 +167,18 @@ function consolidationKey(query: MaybeArray<QueryType>, cache: Cache): string {
     if (groupby.length) {
       // build expression lookup map (alias -> expr)
       const map: Record<string, ExprNode> = {};
-      select.forEach(({ alias, expr }) => map[alias] = expr);
+      select.forEach(({ alias, expr }) => (map[alias] = expr));
 
       // sorted group by expression list
       const exprs = groupby
-        .map(e => {
-          const expr = (isColumnRef(e) && map[e.column])
-            || (resolvePositional(e, select)?.expr ?? e);
-          return { sql: `${expr}`, expr }
+        .map((e) => {
+          const expr =
+            (isColumnRef(e) && map[e.column]) || (resolvePositional(e, select)?.expr ?? e);
+          return { sql: `${expr}`, expr };
         })
-        .sort((a, b) => a.sql < b.sql ? -1 : a.sql > b.sql ? 1 : 0);
-      q.setGroupby(exprs.map(e => e.expr));
-    }
-    else if (select.some(e => isAggregateExpression(e.expr!))) {
+        .sort((a, b) => (a.sql < b.sql ? -1 : a.sql > b.sql ? 1 : 0));
+      q.setGroupby(exprs.map((e) => e.expr));
+    } else if (select.some((e) => isAggregateExpression(e.expr!))) {
       // if query is an ungrouped aggregate, add an explicit groupby to
       // prevent improper consolidation with non-aggregate queries
       q.setGroupby('ALL');
@@ -180,22 +194,19 @@ function consolidationKey(query: MaybeArray<QueryType>, cache: Cache): string {
 
 /**
  * Issue queries, consolidating where possible.
+ *
  * @param group Array of bundled query entries
  * @param enqueue Add entry to query queue
  */
 function consolidate(
   group: QueryGroup,
-  enqueue: (entry: QueryEntry, priority?: number) => void
+  enqueue: (entry: QueryEntry, priority?: number) => void,
 ): void {
   if (shouldConsolidate(group)) {
     // issue a single consolidated query
     enqueue({
-      request: {
-        type: 'arrow',
-        cache: false,
-        query: (group.query = consolidatedQuery(group))
-      },
-      result: (group.result = Promise.withResolvers())
+      request: { type: 'arrow', cache: false, query: (group.query = consolidatedQuery(group)) },
+      result: (group.result = Promise.withResolvers()),
     });
   } else {
     // issue queries directly
@@ -207,9 +218,10 @@ function consolidate(
 
 /**
  * Check if a group contains multiple distinct queries.
+ *
  * @param group Array of bundled query entries
- * @returns false if group contains a single (possibly repeated) query,
- *  otherwise true
+ * @returns False if group contains a single (possibly repeated) query,
+ * otherwise true
  */
 function shouldConsolidate(group: QueryGroup): boolean {
   if (group.length > 1) {
@@ -225,11 +237,12 @@ function shouldConsolidate(group: QueryGroup): boolean {
 
 /**
  * Create a consolidated query for a group.
+ *
  * @param group Array of bundled query entries
  * @returns A consolidated Query instance
  */
 function consolidatedQuery(group: QueryGroup): Query {
-  const maps: Array<Array<[string, string]>> = group.maps = [];
+  const maps: Array<Array<[string, string]>> = (group.maps = []);
   const fields = new Map<string, [string, ExprNode]>();
 
   // gather select fields
@@ -256,14 +269,13 @@ function consolidatedQuery(group: QueryGroup): Query {
   const groupby = query._groupby;
   if (groupby.length) {
     const map: Record<string, string> = {};
-    group.maps[0].forEach(([name, as]) => map[as] = name);
+    group.maps[0].forEach(([name, as]) => (map[as] = name));
     const select = query._select;
     query.setGroupby(
       groupby.map((e: ExprNode) => {
-        const alias = isColumnRef(e) ? e.column
-          : resolvePositional(e, select)?.alias;
+        const alias = isColumnRef(e) ? e.column : resolvePositional(e, select)?.alias;
         return (alias && map[alias]) || e;
-      })
+      }),
     );
   }
 
@@ -273,17 +285,18 @@ function consolidatedQuery(group: QueryGroup): Query {
 
 /**
  * Process query results, dispatch results to original requests
+ *
  * @param group Array of query requests
  * @param cache Accessor for the client-side query cache (sql -> data)
- * @param generation Cache generation accessor; results issued under an
- *  older generation are delivered but not cached
+ * @param generation Cache generation accessor; results issued under an older generation are
+ *   delivered but not cached
  * @param awaiting Consolidated groups awaiting their results
  */
 async function processResults(
   group: QueryGroup,
   cache: () => Cache,
   generation: () => number,
-  awaiting: Set<QueryGroup>
+  awaiting: Set<QueryGroup>,
 ): Promise<void> {
   const { maps, query, result } = group;
 
@@ -296,7 +309,7 @@ async function processResults(
   // await consolidated query result, pass errors if needed
   let data: Table;
   try {
-    data = await result!.promise as Table;
+    data = (await result!.promise) as Table;
   } catch (err) {
     // pass error to consolidated queries
     for (const { entry, removed } of group) {
@@ -315,9 +328,8 @@ async function processResults(
     if (removed) return;
     const { request, result } = entry;
     const map = maps[index];
-    const extract = describe && map ? filterResult(data, map)
-      : map ? projectResult(data, map)
-      : data;
+    const extract =
+      describe && map ? filterResult(data, map) : map ? projectResult(data, map) : data;
     if (request.cache && issued === generation()) {
       cache().set(String(request.query), extract, bytes);
     }
@@ -327,26 +339,31 @@ async function processResults(
 
 /**
  * Project a consolidated result to a client result
+ *
  * @param data Consolidated query result, as an Arrow Table
  * @param map Column name map as [source, target] pairs
- * @returns the projected Apache Arrow table
+ * @returns The projected Apache Arrow table
  */
 function projectResult(data: Table, map: Array<[string, string]>): Table {
-  return data.select(map.map(x => x[0]), map.map(x => x[1]));
+  return data.select(
+    map.map((x) => x[0]),
+    map.map((x) => x[1]),
+  );
 }
 
 /**
  * Filter a consolidated describe query result to a client result
+ *
  * @param data Consolidated query result, as an Arrow Table
  * @param map Column name map as [source, target] pairs
- * @returns the filtered table data
+ * @returns The filtered table data
  */
 function filterResult(data: Table, map: Array<[string, string]>): unknown[] {
   const lookup = new Map(map);
   const result: unknown[] = [];
   for (const d of data) {
     if (lookup.has(d.column_name)) {
-      result.push({ ...d, column_name: lookup.get(d.column_name) })
+      result.push({ ...d, column_name: lookup.get(d.column_name) });
     }
   }
   return result;

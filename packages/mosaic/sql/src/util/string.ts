@@ -13,5 +13,5 @@ export function unquote(s?: string) {
 }
 
 function isDoubleQuoted(s: string) {
-  return s[0] === '"' && s[s.length-1] === '"';
+  return s[0] === '"' && s[s.length - 1] === '"';
 }

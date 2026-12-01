@@ -9,6 +9,7 @@ export class VerbatimNode extends ExprNode {
 
   /**
    * Instantiate a raw node with verbatim content.
+   *
    * @param value The verbatim content to include.
    * @param hint A type hint for analyzing verbatim content.
    */

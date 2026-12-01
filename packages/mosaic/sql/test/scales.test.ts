@@ -1,17 +1,20 @@
 import { expect, describe, it } from 'vitest';
+
 import { scaleTransform } from '../src/index.js';
 import { queryFixture } from './util/validate.js';
 
 function transformExp(base: number) {
-  return base === 10 ? (x: number) => Math.pow(10, x)
-    : base === Math.E ? Math.exp
-    : (x: number) => Math.pow(base, x);
+  return base === 10
+    ? (x: number) => Math.pow(10, x)
+    : base === Math.E
+      ? Math.exp
+      : (x: number) => Math.pow(base, x);
 }
 
 function transformLog(base: number) {
-  return base === Math.E ? Math.log
-    : base === 10 && Math.log10
-    || (base = Math.log(base), x => Math.log(x) / base);
+  return base === Math.E
+    ? Math.log
+    : (base === 10 && Math.log10) || ((base = Math.log(base)), (x) => Math.log(x) / base);
 }
 
 function wrap(f: (x: number) => number) {
@@ -81,13 +84,16 @@ describe('scaleTransform', () => {
   it('inverts log scale SQL', async () => {
     const cases: [number[], [number, number] | undefined][] = [
       [[0.004, 0.5, 1, 5, 100], undefined],
-      [[-100, -5, -1, -0.5, -0.004], [-100, -0.001]]
+      [
+        [-100, -5, -1, -0.5, -0.004],
+        [-100, -0.001],
+      ],
     ];
     for (const b of [2, Math.E, 10]) {
       for (const [values, domain] of cases) {
         const s = scaleTransform<number>({ type: 'log', base: b, domain });
         const rows = await queryFixture(
-          `SELECT ${s.sqlInvert(s.sqlApply('v'))} AS y FROM (VALUES ${values.map(v => `(${v}::DOUBLE)`).join(', ')}) AS t(v)`
+          `SELECT ${s.sqlInvert(s.sqlApply('v'))} AS y FROM (VALUES ${values.map((v) => `(${v}::DOUBLE)`).join(', ')}) AS t(v)`,
         );
         values.forEach((v, i) => expect(rows[i].y).toBeCloseTo(v, 9));
       }
@@ -99,7 +105,7 @@ describe('scaleTransform', () => {
       [undefined, '(sign("num1") * ln(abs(nullif("num1", 0))))'],
       [Math.E, '(sign("num1") * ln(abs(nullif("num1", 0))))'],
       [10, '(sign("num1") * log(abs(nullif("num1", 0))))'],
-      [2, '(sign("num1") * (ln(abs(nullif("num1", 0))) / ln(2)))']
+      [2, '(sign("num1") * (ln(abs(nullif("num1", 0))) / ln(2)))'],
     ];
     for (const [base, sql] of cases) {
       const s = scaleTransform<number>({ type: 'log', base });
@@ -113,7 +119,7 @@ describe('scaleTransform', () => {
       const s = scaleTransform<number>({ type: 'log', base: b });
       const f = wrap(transformLog(b));
       const rows = await queryFixture(
-        `SELECT ${s.sqlApply('v')} AS y FROM (VALUES ${values.map(v => `(${v}::DOUBLE)`).join(', ')}) AS t(v)`
+        `SELECT ${s.sqlApply('v')} AS y FROM (VALUES ${values.map((v) => `(${v}::DOUBLE)`).join(', ')}) AS t(v)`,
       );
       values.forEach((v, i) => {
         if (v === 0) {
@@ -139,7 +145,7 @@ describe('scaleTransform', () => {
 
   it('supports pow scale', () => {
     const values = [-100, -50, -25, -10, -5, 0, 5, 10, 25, 50, 100];
-    const exponents = [1, 1/3, 1/10];
+    const exponents = [1, 1 / 3, 1 / 10];
     for (const e of exponents) {
       const s = scaleTransform<number>({ type: 'pow', exponent: e });
       const f = transformPow(e);

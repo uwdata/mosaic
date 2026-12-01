@@ -1,12 +1,21 @@
 import { type Table, tableFromArrays, tableToIPC } from '@uwdata/flechette';
 import { count, Query } from '@uwdata/mosaic-sql';
 import { describe, it, expect } from 'vitest';
-import { type ArrowQueryRequest, clausePoint, type Connector, Coordinator, coordinator, makeClient, Selection } from '../src/index.js';
+
+import {
+  type ArrowQueryRequest,
+  clausePoint,
+  type Connector,
+  Coordinator,
+  coordinator,
+  makeClient,
+  Selection,
+} from '../src/index.js';
 import { heldConnector } from './util/held-connector.js';
 import { TestClient } from './util/test-client.js';
 
 async function wait() {
-  return new Promise<void>(resolve => setTimeout(resolve, 0));
+  return new Promise<void>((resolve) => setTimeout(resolve, 0));
 }
 
 describe('coordinator', () => {
@@ -27,22 +36,18 @@ describe('coordinator', () => {
     expect(coordinator()).toBe(mc2);
   });
 
-
   it('applies results per client in request order', async () => {
     const { connector, requests } = heldConnector();
-    const coord = new Coordinator(connector, {
-      logger: null,
-      cache: false,
-      consolidate: false
-    });
+    const coord = new Coordinator(connector, { logger: null, cache: false, consolidate: false });
     const results: string[] = [];
     const row = (i: number) => tableToIPC(tableFromArrays({ i: [i] }), {})!;
-    const client = (name: string) => new TestClient(null, undefined, {
-      queryResult(data: Table) {
-        results.push(name + data.get(0)!.i);
-        return this;
-      }
-    });
+    const client = (name: string) =>
+      new TestClient(null, undefined, {
+        queryResult(data: Table) {
+          results.push(name + data.get(0)!.i);
+          return this;
+        },
+      });
     const a = client('a');
     const b = client('b');
 
@@ -66,28 +71,20 @@ describe('coordinator', () => {
     expect(results).toEqual(['b1', 'a0', 'a2']);
   });
 
-
   it('queries a pre-aggregated table only after it is created', async () => {
     const { connector, requests } = heldConnector();
-    const coord = new Coordinator(connector, {
-      logger: null,
-      cache: false,
-      consolidate: false
-    });
+    const coord = new Coordinator(connector, { logger: null, cache: false, consolidate: false });
     const filterBy = Selection.single({ cross: true });
-    const client = new TestClient(
-      Query.from('testData').select({ measure: count() }),
-      filterBy
-    );
+    const client = new TestClient(Query.from('testData').select({ measure: count() }), filterBy);
     coord.connect(client);
     await wait();
     requests[0].resolve([]);
     await client.pending;
 
-    const preagg = () => requests.filter(r => r.sql.includes('"mosaic"'));
+    const preagg = () => requests.filter((r) => r.sql.includes('"mosaic"'));
     filterBy.update(clausePoint('dim', 'b', { source: {} }));
     await wait();
-    expect(preagg().map(r => r.sql)).toEqual(['CREATE SCHEMA IF NOT EXISTS "mosaic"']);
+    expect(preagg().map((r) => r.sql)).toEqual(['CREATE SCHEMA IF NOT EXISTS "mosaic"']);
 
     preagg()[0].resolve(null);
     await wait();
@@ -105,13 +102,10 @@ describe('coordinator', () => {
     const coord = new Coordinator(first.connector, {
       logger: null,
       cache: false,
-      consolidate: false
+      consolidate: false,
     });
     const filterBy = Selection.single({ cross: true });
-    const client = new TestClient(
-      Query.from('testData').select({ measure: count() }),
-      filterBy
-    );
+    const client = new TestClient(Query.from('testData').select({ measure: count() }), filterBy);
     coord.connect(client);
     await wait();
     first.requests[0].resolve([]);
@@ -131,9 +125,8 @@ describe('coordinator', () => {
     filterBy.update(clausePoint('dim', 'b', { source: {} }));
     await wait();
 
-    expect(second.requests.map(r => r.sql)).toEqual(['CREATE SCHEMA IF NOT EXISTS "mosaic"']);
+    expect(second.requests.map((r) => r.sql)).toEqual(['CREATE SCHEMA IF NOT EXISTS "mosaic"']);
   });
-
 
   it('keeps at most maxPendingUpdates selection updates in flight per client', async () => {
     const { connector, requests } = heldConnector();
@@ -142,7 +135,7 @@ describe('coordinator', () => {
       cache: false,
       consolidate: false,
       preagg: { enabled: false },
-      maxPendingUpdates: 2
+      maxPendingUpdates: 2,
     });
     const filterBy = Selection.single();
     const client = new TestClient(Query.from('t').select('x'), filterBy);
@@ -150,7 +143,7 @@ describe('coordinator', () => {
     await wait();
     requests[0].resolve([]);
     await client.pending;
-    const sent = () => requests.slice(1).map(r => r.sql);
+    const sent = () => requests.slice(1).map((r) => r.sql);
 
     // brush moves arrive as separate events
     for (const value of [1, 2, 3, 4]) {
@@ -175,14 +168,13 @@ describe('coordinator', () => {
     expect(sent()).toHaveLength(3);
   });
 
-
   it('stops re-requesting updates for a disconnected client', async () => {
     const { connector, requests } = heldConnector();
     const coord = new Coordinator(connector, {
       logger: null,
       cache: false,
       consolidate: false,
-      preagg: { enabled: false }
+      preagg: { enabled: false },
     });
     const filterBy = Selection.single();
     const client = new TestClient(Query.from('t').select('x'), filterBy);
@@ -204,18 +196,33 @@ describe('coordinator', () => {
 
   it('logs a failing selection update instead of leaving it unhandled', async () => {
     const errors: unknown[] = [];
-    const connector = { async query() { return []; } } as unknown as Connector;
+    const connector = {
+      async query() {
+        return [];
+      },
+    } as unknown as Connector;
     const coord = new Coordinator(connector, {
-      logger: { error: (e: unknown) => errors.push(e), warn() {}, info() {}, log() {}, debug() {}, group() {}, groupCollapsed() {}, groupEnd() {} },
+      logger: {
+        error: (e: unknown) => errors.push(e),
+        warn() {},
+        info() {},
+        log() {},
+        debug() {},
+        group() {},
+        groupCollapsed() {},
+        groupEnd() {},
+      },
       cache: false,
       consolidate: false,
-      preagg: { enabled: false }
+      preagg: { enabled: false },
     });
     const filterBy = Selection.single();
     const client = new TestClient(Query.from('t').select('x'), filterBy);
     coord.connect(client);
     await client.pending;
-    client.query = () => { throw new Error('bad query'); };
+    client.query = () => {
+      throw new Error('bad query');
+    };
 
     filterBy.update(clausePoint('x', 1, { source: {} }));
     await wait();
@@ -224,14 +231,13 @@ describe('coordinator', () => {
     expect((errors[0] as Error).message).toBe('bad query');
   });
 
-
   it('does not skip a deferred update because the client became the active source', async () => {
     const { connector, requests } = heldConnector();
     const coord = new Coordinator(connector, {
       logger: null,
       cache: false,
       consolidate: false,
-      preagg: { enabled: false }
+      preagg: { enabled: false },
     });
     const filterBy = Selection.crossfilter();
     const a = new TestClient(Query.from('t').select('x'), filterBy);
@@ -239,10 +245,10 @@ describe('coordinator', () => {
     coord.connect(a);
     coord.connect(b);
     await wait();
-    requests.forEach(r => r.resolve([]));
+    requests.forEach((r) => r.resolve([]));
     await Promise.all([a.pending, b.pending]);
     const initial = requests.length;
-    const sent = () => requests.slice(initial).map(r => r.sql);
+    const sent = () => requests.slice(initial).map((r) => r.sql);
 
     // a brushes twice; b's first update is in flight when the second arrives
     filterBy.update(clausePoint('x', 1, { source: a }));
@@ -252,12 +258,12 @@ describe('coordinator', () => {
     // b becomes the active source before its slot frees
     filterBy.update(clausePoint('y', 5, { source: b }));
     await wait();
-    requests.slice(initial).forEach(r => r.resolve([]));
+    requests.slice(initial).forEach((r) => r.resolve([]));
     await wait();
 
     // b still learns about x = 2; a queries y = 5
-    expect(sent().filter(sql => sql.includes('"y"') && sql.includes('IN (2)'))).toHaveLength(1);
-    expect(sent().filter(sql => sql.includes('"x"') && sql.includes('IN (5)'))).toHaveLength(1);
+    expect(sent().filter((sql) => sql.includes('"y"') && sql.includes('IN (2)'))).toHaveLength(1);
+    expect(sent().filter((sql) => sql.includes('"x"') && sql.includes('IN (5)'))).toHaveLength(1);
   });
 
   it('awaits initializing clients before selection updates', async () => {
@@ -276,7 +282,7 @@ describe('coordinator', () => {
     const coord = new Coordinator(connector, {
       logger: null,
       cache: false,
-      preagg: { enabled: false }
+      preagg: { enabled: false },
     });
     const filterBy = Selection.crossfilter();
     let prepared = false;
@@ -293,7 +299,7 @@ describe('coordinator', () => {
       query(filter = []) {
         events.push(`QUERY ${prepared}`);
         return Query.select('*').from('foo').where(filter);
-      }
+      },
     });
 
     // fire selection update
@@ -306,13 +312,7 @@ describe('coordinator', () => {
     // prepare should be first
     // query calls should come post-initialization
     // all queries should include filter clause
-    expect(events).toStrictEqual([
-      'PREPARE',
-      'QUERY true',
-      'CONNECT 1',
-      'QUERY true',
-      'CONNECT 1',
-    ]);
+    expect(events).toStrictEqual(['PREPARE', 'QUERY true', 'CONNECT 1', 'QUERY true', 'CONNECT 1']);
   });
 
   it('applies the ipc extraction options to arrow results', async () => {
@@ -326,7 +326,7 @@ describe('coordinator', () => {
     const coord = new Coordinator(connector, {
       logger: null,
       ipc: { useDate: false },
-      preagg: { enabled: false }
+      preagg: { enabled: false },
     });
 
     const table = await coord.query('SELECT t FROM foo', { type: 'arrow' });

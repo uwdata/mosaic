@@ -1,13 +1,11 @@
 import { ColumnRefNode } from './ast/column-ref.js';
 import { ColumnsNode } from './ast/columns.js';
 import { ExprNode, SQLNode } from './ast/node.js';
-import { TableRefNode } from './ast/table-ref.js';
 import { Query } from './ast/query.js';
+import { TableRefNode } from './ast/table-ref.js';
 import { WithClauseNode } from './ast/with.js';
 
-/**
- * Interface representing a dynamic parameter value.
- */
+/** Interface representing a dynamic parameter value. */
 export interface ParamLike {
   /** The current parameter value. */
   value: unknown;
@@ -17,29 +15,19 @@ export interface ParamLike {
   removeEventListener(type: string, callback: EventCallback): void;
 }
 
-/**
- * Expression value input to SQL builder method.
- */
+/** Expression value input to SQL builder method. */
 export type ExprValue = ExprNode | ParamLike | string | number | boolean | Date | null;
 
-/**
- * Expression values that may be nested in arrays.
- */
+/** Expression values that may be nested in arrays. */
 export type ExprVarArgs = MaybeArray<ExprValue>;
 
-/**
- * String-typed expression value.
- */
+/** String-typed expression value. */
 export type StringValue = ExprNode | ParamLike | string;
 
-/**
- * Number-typed expression value.
- */
+/** Number-typed expression value. */
 export type NumberValue = ExprNode | ParamLike | number;
 
-/**
- * Event listener callback function.
- */
+/** Event listener callback function. */
 export type EventCallback = <T>(value: unknown) => Promise<T> | undefined;
 
 /** Valid window function names. */
@@ -69,9 +57,7 @@ export type SelectEntry =
 
 export type SelectExpr = MaybeArray<SelectEntry>;
 
-export type WithEntry =
-  | WithClauseNode
-  | Record<string, Query>;
+export type WithEntry = WithClauseNode | Record<string, Query>;
 
 export type WithExpr = MaybeArray<WithEntry>;
 
@@ -89,8 +75,5 @@ export type GroupByExpr = MaybeArray<string | ExprNode>;
 export type OrderByExpr = MaybeArray<string | ExprNode>;
 export type PivotOnExpr = MaybeArray<string | ExprNode>;
 export type PivotInExpr = ExprValue;
-export type PivotUsingEntry =
-  | null
-  | ExprValue
-  | Record<string, ExprValue>;
+export type PivotUsingEntry = null | ExprValue | Record<string, ExprValue>;
 export type PivotUsingExpr = MaybeArray<PivotUsingEntry>;

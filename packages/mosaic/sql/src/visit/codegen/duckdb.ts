@@ -54,26 +54,43 @@ import type {
   WindowFunctionNode,
   WindowFrameNode,
   WindowFrameExprNode,
-  WithClauseNode
+  WithClauseNode,
 } from '../../ast/index.js';
 import { isNode } from '../../ast/node.js';
+import {
+  COLUMN_PARAM,
+  COLUMN_REF,
+  COLUMNS,
+  CURRENT_ROW,
+  FOLLOWING,
+  FUNCTION,
+  LAMBDA_VAR,
+  LIST,
+  PIVOT_QUERY,
+  POSITIONAL_REF,
+  PRECEDING,
+  SELECT_QUERY,
+  SET_OPERATION,
+  SLICE,
+  SUBSCRIPT,
+  TABLE_REF,
+  UNBOUNDED,
+  WINDOW_EXTENT_EXPR,
+} from '../../constants.js';
 import { quoteIdentifier } from '../../util/string.js';
 import { SQLCodeGenerator } from './sql.js';
-import { COLUMN_PARAM, COLUMN_REF, COLUMNS, CURRENT_ROW, FOLLOWING, FUNCTION, LAMBDA_VAR, LIST, PIVOT_QUERY, POSITIONAL_REF, PRECEDING, SELECT_QUERY, SET_OPERATION, SLICE, SUBSCRIPT, TABLE_REF, UNBOUNDED, WINDOW_EXTENT_EXPR } from '../../constants.js';
 
-/**
- * DuckDB SQL dialect visitor for converting AST nodes to DuckDB-compatible SQL.
- */
+/** DuckDB SQL dialect visitor for converting AST nodes to DuckDB-compatible SQL. */
 export class DuckDBCodeGenerator extends SQLCodeGenerator {
   visitAggregate(node: AggregateNode): string {
     const { name, args, isDistinct, filter, order } = node;
     const arg = [
       isDistinct ? 'DISTINCT' : '',
-      args?.length ? this.mapToString(args).join(', ')
-        : name.toLowerCase() === 'count' ? '*'
-        : '',
-      order.length ? `ORDER BY ${this.mapToString(order).join(', ')}` : ''
-    ].filter(x => x).join(' ');
+      args?.length ? this.mapToString(args).join(', ') : name.toLowerCase() === 'count' ? '*' : '',
+      order.length ? `ORDER BY ${this.mapToString(order).join(', ')}` : '',
+    ]
+      .filter((x) => x)
+      .join(' ');
     const filt = filter ? ` FILTER (WHERE ${this.toString(filter)})` : '';
     return `${name}(${arg})${filt}`;
   }
@@ -93,11 +110,13 @@ export class DuckDBCodeGenerator extends SQLCodeGenerator {
 
   visitCase(node: CaseNode): string {
     const { expr, _when, _else } = node;
-    return 'CASE '
-      + (expr ? `${this.toString(expr)} ` : '')
-      + this.mapToString(_when).join(' ')
-      + (_else ? ` ELSE ${this.toString(_else)}` : '')
-      + ' END';
+    return (
+      'CASE ' +
+      (expr ? `${this.toString(expr)} ` : '') +
+      this.mapToString(_when).join(' ') +
+      (_else ? ` ELSE ${this.toString(_else)}` : '') +
+      ' END'
+    );
   }
 
   visitCast(node: CastNode): string {
@@ -131,19 +150,21 @@ export class DuckDBCodeGenerator extends SQLCodeGenerator {
 
   visitCreateQuery(node: CreateQuery): string {
     const { name, query, replace, temp, view } = node;
-    return 'CREATE'
-      + (replace ? ' OR REPLACE ' : ' ')
-      + (temp ? 'TEMP ' : '')
-      + (view ? 'VIEW' : 'TABLE')
-      + (replace ? ' ' : ' IF NOT EXISTS ')
-      + this.toString(name) + ' AS ' + this.toString(query);
+    return (
+      'CREATE' +
+      (replace ? ' OR REPLACE ' : ' ') +
+      (temp ? 'TEMP ' : '') +
+      (view ? 'VIEW' : 'TABLE') +
+      (replace ? ' ' : ' IF NOT EXISTS ') +
+      this.toString(name) +
+      ' AS ' +
+      this.toString(query)
+    );
   }
 
   visitCreateSchemaQuery(node: CreateSchemaQuery): string {
     const { name, strict } = node;
-    return 'CREATE SCHEMA '
-      + (strict ? '' : 'IF NOT EXISTS ')
-      + this.toString(name);
+    return 'CREATE SCHEMA ' + (strict ? '' : 'IF NOT EXISTS ') + this.toString(name);
   }
 
   visitDescribeQuery(node: DescribeQuery): string {
@@ -159,9 +180,11 @@ export class DuckDBCodeGenerator extends SQLCodeGenerator {
 
   visitFragment(node: FragmentNode): string {
     const { spans } = node;
-    return spans.map((span: string | SQLNode) => {
-      return typeof span === 'string' ? span : this.toString(span);
-    }).join('');
+    return spans
+      .map((span: string | SQLNode) => {
+        return typeof span === 'string' ? span : this.toString(span);
+      })
+      .join('');
   }
 
   visitFromClause(node: FromClauseNode): string {
@@ -171,7 +194,7 @@ export class DuckDBCodeGenerator extends SQLCodeGenerator {
     let from: string;
     if (alias && (columnNames?.length || !(isTableRef(expr) && expr.name === alias))) {
       const names = columnNames?.length
-        ? `(${columnNames.map(v => quoteIdentifier(v)).join(', ')})`
+        ? `(${columnNames.map((v) => quoteIdentifier(v)).join(', ')})`
         : '';
       from = `${ref} AS ${quoteIdentifier(alias)}${names}`;
     } else {
@@ -204,9 +227,11 @@ export class DuckDBCodeGenerator extends SQLCodeGenerator {
 
     if (joinVariant !== 'CROSS') {
       type = joinType !== 'INNER' ? `${joinType} ` : '';
-      cond = condition ? ` ON ${this.toString(condition)}`
-        : using ? ` USING (${this.mapToString(using).join(', ')})`
-        : '';
+      cond = condition
+        ? ` ON ${this.toString(condition)}`
+        : using
+          ? ` USING (${this.mapToString(using).join(', ')})`
+          : '';
     }
     const samp = sample ? ` USING SAMPLE ${this.toString(sample)}` : '';
     return `${this.toString(left)} ${variant}${type}JOIN ${this.toString(right)}${cond}${samp}`;
@@ -214,7 +239,7 @@ export class DuckDBCodeGenerator extends SQLCodeGenerator {
 
   visitLambda(node: LambdaNode): string {
     const { params, body } = node;
-    return `lambda ${params.map(p => quoteIdentifier(p)).join(', ')}: ${this.toString(body)}`;
+    return `lambda ${params.map((p) => quoteIdentifier(p)).join(', ')}: ${this.toString(body)}`;
   }
 
   visitLambdaVar(node: LambdaVarNode): string {
@@ -231,7 +256,7 @@ export class DuckDBCodeGenerator extends SQLCodeGenerator {
       case 'number':
         return Number.isFinite(value) ? `${value}` : 'NULL';
       case 'string':
-        return `'${value.replaceAll('\'', '\'\'')}'`;
+        return `'${value.replaceAll("'", "''")}'`;
       case 'boolean':
         return value ? 'TRUE' : 'FALSE';
       default:
@@ -244,7 +269,7 @@ export class DuckDBCodeGenerator extends SQLCodeGenerator {
           const m = value.getUTCMonth();
           const d = value.getUTCDate();
           return ts === Date.UTC(y, m, d)
-            ? `DATE '${y}-${padZero(m+1)}-${padZero(d)}'` // utc date
+            ? `DATE '${y}-${padZero(m + 1)}-${padZero(d)}'` // utc date
             : `epoch_ms(${ts})`; // timestamp
         } else if (value instanceof RegExp) {
           return `'${value.source}'`;
@@ -263,9 +288,7 @@ export class DuckDBCodeGenerator extends SQLCodeGenerator {
   visitLogicalOperator(node: LogicalOpNode<ExprNode>): string {
     const { clauses, op } = node;
     const c = this.mapToString(clauses);
-    return c.length === 0 ? ''
-      : c.length === 1 ? `${c[0]}`
-      : `(${c.join(` ${op} `)})`;
+    return c.length === 0 ? '' : c.length === 1 ? `${c[0]}` : `(${c.join(` ${op} `)})`;
   }
 
   visitNotBetween(node: NotBetweenOpNode): string {
@@ -279,12 +302,8 @@ export class DuckDBCodeGenerator extends SQLCodeGenerator {
 
   visitOrderBy(node: OrderByNode): string {
     const { expr, desc, nullsFirst } = node;
-    const dir = desc ? ' DESC'
-      : desc === false ? ' ASC'
-      : '';
-    const nf = nullsFirst ? ' NULLS FIRST'
-      : nullsFirst === false ? ' NULLS LAST'
-      : '';
+    const dir = desc ? ' DESC' : desc === false ? ' ASC' : '';
+    const nf = nullsFirst ? ' NULLS FIRST' : nullsFirst === false ? ' NULLS LAST' : '';
     return `${this.toString(expr)}${dir}${nf}`;
   }
 
@@ -383,16 +402,26 @@ export class DuckDBCodeGenerator extends SQLCodeGenerator {
 
     // DuckDB applies an alias to every column a COLUMNS expression expands
     // to, so drop aliases that select() derived from the expression text
-    return !alias || isColumnRefFor(expr, alias) || isStarRef(expr)
-      || (alias === sql && isExpandingColumns(expr))
+    return !alias ||
+      isColumnRefFor(expr, alias) ||
+      isStarRef(expr) ||
+      (alias === sql && isExpandingColumns(expr))
       ? sql
       : `${sql} AS ${quoteIdentifier(alias)}`;
   }
 
   visitSelectQuery(node: SelectQuery): string {
     const {
-      _select, _distinct, _distinctOn, _from, _sample, _where,
-      _groupby, _having, _window, _qualify
+      _select,
+      _distinct,
+      _distinctOn,
+      _from,
+      _sample,
+      _where,
+      _groupby,
+      _having,
+      _window,
+      _qualify,
     } = node;
 
     const sql: string[] = [];
@@ -400,7 +429,9 @@ export class DuckDBCodeGenerator extends SQLCodeGenerator {
     // SELECT
     const distinct = _distinctOn.length
       ? ` DISTINCT ON (${this.mapToString(_distinctOn).join(', ')})`
-      : _distinct ? ' DISTINCT' : '';
+      : _distinct
+        ? ' DISTINCT'
+        : '';
     sql.push(`SELECT${distinct} ${this.mapToString(_select).join(', ')}`);
 
     // FROM
@@ -415,7 +446,9 @@ export class DuckDBCodeGenerator extends SQLCodeGenerator {
 
     // WHERE
     if (_where.length) {
-      const clauses = this.mapToString(_where).filter(x => x).join(' AND ');
+      const clauses = this.mapToString(_where)
+        .filter((x) => x)
+        .join(' AND ');
       if (clauses) sql.push(`WHERE ${clauses}`);
     }
 
@@ -426,7 +459,9 @@ export class DuckDBCodeGenerator extends SQLCodeGenerator {
 
     // HAVING
     if (_having.length) {
-      const clauses = this.mapToString(_having).filter(x => x).join(' AND ');
+      const clauses = this.mapToString(_having)
+        .filter((x) => x)
+        .join(' AND ');
       if (clauses) sql.push(`HAVING ${clauses}`);
     }
 
@@ -437,7 +472,9 @@ export class DuckDBCodeGenerator extends SQLCodeGenerator {
 
     // QUALIFY
     if (_qualify.length) {
-      const clauses = this.mapToString(_qualify).filter(x => x).join(' AND ');
+      const clauses = this.mapToString(_qualify)
+        .filter((x) => x)
+        .join(' AND ');
       if (clauses) sql.push(`QUALIFY ${clauses}`);
     }
 
@@ -446,7 +483,7 @@ export class DuckDBCodeGenerator extends SQLCodeGenerator {
 
   visitSetOperation(node: SetOperation): string {
     const { op, queries } = node;
-    const sql = queries.map(q => {
+    const sql = queries.map((q) => {
       const s = this.toString(q);
       return isCompoundQuery(q) ? `(${s})` : s;
     });
@@ -532,8 +569,8 @@ export class DuckDBCodeGenerator extends SQLCodeGenerator {
       base,
       partition?.length && `PARTITION BY ${this.mapToString(partition).join(', ')}`,
       order?.length && `ORDER BY ${this.mapToString(order).join(', ')}`,
-      framedef && this.toString(framedef)
-    ].filter(x => x);
+      framedef && this.toString(framedef),
+    ].filter((x) => x);
     return base && def.length < 2 ? base : `(${def.join(' ')})`;
   }
 
@@ -546,9 +583,7 @@ export class DuckDBCodeGenerator extends SQLCodeGenerator {
 
   visitWindowFrame(node: WindowFrameNode): string {
     const { frameType, exclude, extent } = node;
-    const [prev, next] = isNode(extent)
-      ? extent.value as [unknown, unknown]
-      : extent;
+    const [prev, next] = isNode(extent) ? (extent.value as [unknown, unknown]) : extent;
     const a = formatFrameExpr(this, prev, PRECEDING);
     const b = formatFrameExpr(this, next, FOLLOWING);
     return `${frameType} BETWEEN ${a} AND ${b}${exclude ? ` EXCLUDE ${exclude}` : ''}`;
@@ -559,19 +594,20 @@ export class DuckDBCodeGenerator extends SQLCodeGenerator {
     const arg = [
       this.mapToString(args).join(', '),
       order.length ? `ORDER BY ${this.mapToString(order).join(', ')}` : '',
-      ignoreNulls ? 'IGNORE NULLS' : ''
-    ].filter(x => x).join(' ');
+      ignoreNulls ? 'IGNORE NULLS' : '',
+    ]
+      .filter((x) => x)
+      .join(' ');
     return `${name}(${arg})`;
   }
 
   visitWithClause(node: WithClauseNode): string {
     const { name, query, materialized, columnNames } = node;
     const aliases = columnNames?.length
-      ? `(${columnNames.map(v => quoteIdentifier(v)).join(', ')})`
+      ? `(${columnNames.map((v) => quoteIdentifier(v)).join(', ')})`
       : '';
-    const mat = materialized === true ? 'MATERIALIZED '
-      : materialized === false ? 'NOT MATERIALIZED '
-      : '';
+    const mat =
+      materialized === true ? 'MATERIALIZED ' : materialized === false ? 'NOT MATERIALIZED ' : '';
     return `${quoteIdentifier(name)}${aliases} AS ${mat}(${this.toString(query)})`;
   }
 }
@@ -581,10 +617,9 @@ function padZero(value: unknown, len = 2) {
 }
 
 function isQuery(value: unknown): value is Query {
-  return isNode(value) && (
-    value.type === SELECT_QUERY
-    || value.type === PIVOT_QUERY
-    || value.type === SET_OPERATION
+  return (
+    isNode(value) &&
+    (value.type === SELECT_QUERY || value.type === PIVOT_QUERY || value.type === SET_OPERATION)
   );
 }
 
@@ -593,14 +628,11 @@ function isTableRef(value: unknown): value is TableRefNode {
 }
 
 function isColumnRef(value: unknown): value is ColumnRefNode {
-  return isNode(value)
-    && (value.type === COLUMN_REF || value.type === COLUMN_PARAM);
+  return isNode(value) && (value.type === COLUMN_REF || value.type === COLUMN_PARAM);
 }
 
 function isColumnRefFor(expr: unknown, name: string): expr is ColumnRefNode {
-  return isColumnRef(expr)
-    && expr.table == null
-    && expr.column === name;
+  return isColumnRef(expr) && expr.table == null && expr.column === name;
 }
 
 function isStarRef(expr: unknown): boolean {
@@ -614,7 +646,7 @@ function isExpandingColumns(expr: ExprNode): boolean {
 function betweenToString(
   visitor: SQLCodeGenerator,
   node: BetweenOpNode | NotBetweenOpNode,
-  op: string
+  op: string,
 ) {
   const { extent, expr } = node;
   if (!extent) return '';
@@ -624,11 +656,15 @@ function betweenToString(
 
 function formatFrameExpr(visitor: SQLCodeGenerator, value: unknown, scope: string) {
   const x = isNode(value) ? visitor.toString(value) : value;
-  return isNode(value) && value.type === WINDOW_EXTENT_EXPR ? x
-    : x != null && typeof x !== 'number' ? `${x} ${scope}`
-    : x === 0 ? CURRENT_ROW
-    : !(x && Number.isFinite(x)) ? `${UNBOUNDED} ${scope}`
-    : `${Math.abs(x)} ${scope}`;
+  return isNode(value) && value.type === WINDOW_EXTENT_EXPR
+    ? x
+    : x != null && typeof x !== 'number'
+      ? `${x} ${scope}`
+      : x === 0
+        ? CURRENT_ROW
+        : !(x && Number.isFinite(x))
+          ? `${UNBOUNDED} ${scope}`
+          : `${Math.abs(x)} ${scope}`;
 }
 
 function starModifiers(visitor: SQLCodeGenerator, node: ColumnRefNode) {
@@ -638,25 +674,40 @@ function starModifiers(visitor: SQLCodeGenerator, node: ColumnRefNode) {
     sql.push(`EXCLUDE (${visitor.mapToString(exclude).join(', ')})`);
   }
   if (replace.length) {
-    const list = replace.map(({ expr, alias }) => `${visitor.toString(expr)} AS ${quoteIdentifier(alias)}`);
+    const list = replace.map(
+      ({ expr, alias }) => `${visitor.toString(expr)} AS ${quoteIdentifier(alias)}`,
+    );
     sql.push(`REPLACE (${list.join(', ')})`);
   }
   if (rename.length) {
-    const list = rename.map(({ expr, alias }) => `${visitor.toString(expr)} AS ${quoteIdentifier(alias)}`);
+    const list = rename.map(
+      ({ expr, alias }) => `${visitor.toString(expr)} AS ${quoteIdentifier(alias)}`,
+    );
     sql.push(`RENAME (${list.join(', ')})`);
   }
-  return sql.map(s => ` ${s}`).join('');
+  return sql.map((s) => ` ${s}`).join('');
 }
 
 function isCompoundQuery(query: Query) {
-  return query.type === SET_OPERATION
-    || query._with.length > 0
-    || query._orderby.length > 0
-    || query._limit != null
-    || query._offset != null;
+  return (
+    query.type === SET_OPERATION ||
+    query._with.length > 0 ||
+    query._orderby.length > 0 ||
+    query._limit != null ||
+    query._offset != null
+  );
 }
 
-const SUBSCRIPTABLE = new Set([COLUMN_PARAM, COLUMN_REF, FUNCTION, LAMBDA_VAR, LIST, POSITIONAL_REF, SLICE, SUBSCRIPT]);
+const SUBSCRIPTABLE = new Set([
+  COLUMN_PARAM,
+  COLUMN_REF,
+  FUNCTION,
+  LAMBDA_VAR,
+  LIST,
+  POSITIONAL_REF,
+  SLICE,
+  SUBSCRIPT,
+]);
 
 function subscriptTarget(visitor: SQLCodeGenerator, expr: ExprNode) {
   const s = visitor.toString(expr);

@@ -1,24 +1,23 @@
-import type { ExprNode, SQLNode } from '../ast/node.js';
-import type { WindowFunctionName } from '../types.js';
 import { AggregateNode } from '../ast/aggregate.js';
 import { FunctionNode } from '../ast/function.js';
+import type { ExprNode, SQLNode } from '../ast/node.js';
 import { WindowFunctionNode, WindowNode } from '../ast/window.js';
+import type { WindowFunctionName } from '../types.js';
 import { asNode } from './ast.js';
 
 /**
  * Test if an AST node is a specific function call.
+ *
  * @param node The SQL AST node to test.
  * @param name The function name.
  */
-export function isFunctionCall(
-  node: SQLNode,
-  name: string
-): node is FunctionNode {
+export function isFunctionCall(node: SQLNode, name: string): node is FunctionNode {
   return node instanceof FunctionNode && node.name === name;
 }
 
 /**
  * Create a new function call AST node.
+ *
  * @param name The function name.
  * @param args The function arguments.
  */
@@ -28,6 +27,7 @@ export function fn(name: string, ...args: unknown[]): FunctionNode {
 
 /**
  * Create a new aggregate function AST node.
+ *
  * @param name The function name.
  * @param args The function arguments.
  */
@@ -36,42 +36,37 @@ export function aggFn(name: string, ...args: unknown[]): AggregateNode {
 }
 
 /**
- * Create a new window AST node. The output node has an empty window
- * definition. Use chained calls such as `partitionby` and `orderby`
- * to specify the window settings.
+ * Create a new window AST node. The output node has an empty window definition. Use chained calls
+ * such as `partitionby` and `orderby` to specify the window settings.
+ *
  * @param name The function name.
  * @param args The function arguments.
  */
-export function winFn(
-  name: WindowFunctionName,
-  ...args: unknown[]
-): WindowNode {
-  return new WindowNode(
-    new WindowFunctionNode(name, argsList(args).map(asNode))
-  );
+export function winFn(name: WindowFunctionName, ...args: unknown[]): WindowNode {
+  return new WindowNode(new WindowFunctionNode(name, argsList(args).map(asNode)));
 }
 
 /**
- * Process a list of expression inputs. Nested arrays are flattened,
- * null results are removed, and each input is cast to a SQL AST node.
+ * Process a list of expression inputs. Nested arrays are flattened, null results are removed, and
+ * each input is cast to a SQL AST node.
+ *
  * @param list The list of expression inputs.
- * @param cast A function that casts an input value
- *  to a desired type. By default, `asNode` is used to coerce
- *  inputs to AST nodes as needed.
+ * @param cast A function that casts an input value to a desired type. By default, `asNode` is used
+ *   to coerce inputs to AST nodes as needed.
  */
-export function exprList<T>(
-  list: unknown[],
-  cast: ((x: unknown) => T)
-): T[] {
-  return list.flat().filter(x => x != null).map(x => cast(x));
+export function exprList<T>(list: unknown[], cast: (x: unknown) => T): T[] {
+  return list
+    .flat()
+    .filter((x) => x != null)
+    .map((x) => cast(x));
 }
 
 /**
- * Process a list of expression inputs. Nested arrays are flattened,
- * null results are removed, and each input is cast (as needed) to
- * be a proper SQL AST node. By default, strings are assumed to be
- * column names, while other primitive values map to SQL literals.
- * Use an alternative *cast* function to change this behavior.
+ * Process a list of expression inputs. Nested arrays are flattened, null results are removed, and
+ * each input is cast (as needed) to be a proper SQL AST node. By default, strings are assumed to be
+ * column names, while other primitive values map to SQL literals. Use an alternative _cast_
+ * function to change this behavior.
+ *
  * @param list The list of expression inputs.
  */
 export function nodeList(list: unknown[]): ExprNode[] {
@@ -79,8 +74,8 @@ export function nodeList(list: unknown[]): ExprNode[] {
 }
 
 /**
- * Process a list of function arguments, stripping any undefined
- * values from the end of the list.
+ * Process a list of function arguments, stripping any undefined values from the end of the list.
+ *
  * @param list The input function arguments.
  */
 export function argsList<T>(list: T[]): T[] {
