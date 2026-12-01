@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { type Table, tableFromArrays, tableToIPC } from '@uwdata/flechette';
-import { Query, count, literal, sum } from '@uwdata/mosaic-sql';
+import { Query, count, literal, max, sql, sum } from '@uwdata/mosaic-sql';
 import { consolidator } from '../src/QueryConsolidator.js';
 import { Priority } from '../src/QueryManager.js';
 import type { Cache, QueryEntry } from '../src/types.js';
@@ -92,6 +92,34 @@ describe('QueryConsolidation', () => {
     expect(consolidated).toEqual([
       q1.toString(),
       q2.toString(),
+    ]);
+  });
+
+  it('should not remap group by names that refer to aggregate aliases', async () => {
+    const q1 = Query.from({ source: 'table' }).select({ bar: count() }).groupby('bar');
+    const q2 = Query.from({ source: 'table' }).select({ c: sum('foo') }).groupby('bar');
+    const consolidated = await getConsolidatedQueries(q1, q2);
+    expect(consolidated).toEqual([
+      Query.from({ source: 'table' })
+        .select({ col0: count(), col1: sum('foo') })
+        .groupby('bar')
+        .toString(),
+    ]);
+  });
+
+  it('should not consolidate group by names that alias a different expression', async () => {
+    const q1 = Query.from({ source: 'table' })
+      .select({ type: sql`upper(type)`, c: count() })
+      .groupby('type');
+    const q2 = Query.from({ source: 'table' })
+      .select({ type: sql`upper(type)`, c: sum('foo') })
+      .groupby('type');
+    const q3 = Query.from({ source: 'table' }).select({ c: max('foo') }).groupby('type');
+    const consolidated = await getConsolidatedQueries(q1, q2, q3);
+    expect(consolidated).toEqual([
+      q1.toString(),
+      q2.toString(),
+      q3.toString(),
     ]);
   });
 
