@@ -105,4 +105,4 @@ __all__ = [
     "toggle_z",
     "vconcat",
     "vspace",
-] + list(_generated_all)  # pyright: ignore[reportUnsupportedDunderAll]
+] + list(_generated_all)

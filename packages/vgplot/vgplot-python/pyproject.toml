@@ -19,7 +19,7 @@ dev = [
     "pytest",
     "pytest-cov",
     "ruff",
-    "ty",
+    "ty>=1.0",
 ]
 
 [tool.uv.sources]

@@ -83,7 +83,7 @@ class UvicornServer(common.Server):
         server = self._server
         # NOTE: Monkeypatching doesn't need to be undone,
         # because `should_exit` prevents a `uvicorn.Server` from being reused.
-        server.capture_signals = contextlib.nullcontext  # ty: ignore[invalid-assignment] # pyright: ignore[reportAttributeAccessIssue]
+        server.capture_signals = contextlib.nullcontext  # ty: ignore[invalid-assignment]
         thread.start()
         try:
             while not server.started:

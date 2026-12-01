@@ -31,7 +31,7 @@ dev = [
   "polars",
   "pyyaml",
   "ruff",
-  "ty",
+  "ty>=1.0",
   "watchfiles",
 ]
 test = [

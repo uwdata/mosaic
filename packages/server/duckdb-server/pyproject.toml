@@ -30,7 +30,7 @@ dev = [
   "pytest",
   "ruff",
   "watchfiles",
-  "ty",
+  "ty>=1.0",
   "pyarrow-stubs>=20.0.0.20260819",
   "httpx2>=2.13.1",
   "covdefaults>=2.3.0",
@@ -50,6 +50,9 @@ pattern = "\"version\": \"(?P<version>.+?)\""
 
 [tool.ty.src]
 include = ["pkg"]
+
+[tool.ty.rules]
+unused-ignore-comment = "error"
 
 [tool.pytest]
 filterwarnings = ["error"]

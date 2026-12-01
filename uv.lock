@@ -781,7 +781,7 @@ dev = [
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "ruff" },
-    { name = "ty" },
+    { name = "ty", specifier = ">=1.0" },
     { name = "watchfiles" },
 ]
 
@@ -1560,7 +1560,7 @@ dev = [
     { name = "polars" },
     { name = "pyyaml" },
     { name = "ruff" },
-    { name = "ty" },
+    { name = "ty", specifier = ">=1.0" },
     { name = "watchfiles" },
 ]
 test = [
@@ -3067,7 +3067,7 @@ dev = [
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "ruff" },
-    { name = "ty" },
+    { name = "ty", specifier = ">=1.0" },
 ]
 
 [[package]]

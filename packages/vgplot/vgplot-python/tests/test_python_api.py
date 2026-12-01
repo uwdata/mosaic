@@ -37,9 +37,9 @@ class TestGeneratedMarks:
     def test_unknown_name_raises(self) -> None:
         # No __getattr__ fallback: a missing or mis-typed API name is an error.
         with pytest.raises(AttributeError):
-            _ = vg.some_custom_mark  # pyright: ignore[reportAttributeAccessIssue] # ty: ignore[missing-attribute]
+            _ = vg.some_custom_mark  # ty: ignore[missing-attribute]
         with pytest.raises(AttributeError):
-            _ = vg.definitely_not_a_real_directive  # pyright: ignore[reportAttributeAccessIssue] # ty: ignore[missing-attribute]
+            _ = vg.definitely_not_a_real_directive  # ty: ignore[missing-attribute]
 
 
 class TestDataHelpers:
@@ -213,7 +213,6 @@ if TYPE_CHECKING:
         _ = vg.errorbar_x
         _ = vg.mark
 
-        # TODO @dangotbanned: Get pyright to error on these
         # Error (`_generated` modules)
         _ = vg.attributes  # ty: ignore[missing-attribute]
         _ = vg.marks  # ty: ignore[missing-attribute]
