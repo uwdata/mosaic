@@ -1,7 +1,7 @@
 /** @import { SelectQuery } from '@uwdata/mosaic-sql' */
 /** @import { DataColumns } from '@uwdata/mosaic-core' */
 import { isParam, MosaicClient, queryFieldInfo, toDataColumns } from '@uwdata/mosaic-core';
-import { Query, collectParams, column, isAggregateExpression, isColumnParam, isColumnRef, isNode, isParamLike, unnest } from '@uwdata/mosaic-sql';
+import { Query, collectParams, column, isAggregateExpression, isColumnParam, isColumnRef, isNode, isParamLike, literal, unnest } from '@uwdata/mosaic-sql';
 import { isColor } from './util/is-color.js';
 import { isConstantOption } from './util/is-constant-option.js';
 import { isSymbol } from './util/is-symbol.js';
@@ -276,7 +276,7 @@ export function channelOption(c, columns) {
  */
 export function markQuery(channels, table, skip = []) {
   const q = Query.from({ source: table });
-  const dims = new Set;
+  const dims = new Map;
   let aggr = false;
 
   for (const c of channels) {
@@ -290,14 +290,21 @@ export function markQuery(channels, table, skip = []) {
         aggr = true;
       } else {
         if (dims.has(as)) continue;
-        dims.add(as);
+        dims.set(as, field);
       }
       q.select({ [as]: field });
     }
   }
 
   if (aggr) {
-    q.groupby(Array.from(dims));
+    const aliases = q._select.map(s => s.alias);
+    // DuckDB binds a GROUP BY name to a source column before a select alias,
+    // so a computed dimension aliased like a source column must use position
+    q.groupby(Array.from(dims, ([as, field]) =>
+      isColumnRef(field) && field.column === as
+        ? as
+        : literal(aliases.indexOf(as) + 1)
+    ));
   }
 
   return q;

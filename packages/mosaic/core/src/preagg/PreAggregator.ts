@@ -1,4 +1,4 @@
-import { ExprNode, ScaleOptions, SelectQuery, Query, ExprValue, MaybeArray, FunctionNode, TableRefNode, createSchema, SelectClauseNode, OrderByNode, and, asNode, ceil, collectColumns, createTable, float64, floor, isBetween, isInDistinct, int32, literal, mul, round, scaleTransform, sub, rewrite, deepClone } from '@uwdata/mosaic-sql';
+import { ExprNode, ScaleOptions, SelectQuery, Query, ExprValue, MaybeArray, FunctionNode, TableRefNode, createSchema, SelectClauseNode, OrderByNode, and, asNode, ceil, collectColumns, createTable, float64, floor, isBetween, isColumnRef, isInDistinct, int32, literal, mul, round, scaleTransform, sub, rewrite, deepClone } from '@uwdata/mosaic-sql';
 import type { BinMethod, ClauseDimension, ClauseSource, CompositeMetadata, IntervalDimension, IntervalMetadata, SelectionClause } from '../clause/index.js';
 import type { Coordinator } from '../Coordinator.js';
 import type { Connector } from '../connectors/Connector.js';
@@ -475,8 +475,12 @@ function preaggregateInfo(
     .with(query._with)
     .sample(query._sample)
     .where(query._where)
-    .select({ ...preagg, ...columns })
-    .groupby(groupby, Object.keys(columns));
+    .select({ ...preagg, ...columns });
+  create.groupby(groupby.concat(Object.keys(columns)).map(alias => {
+    const index = create._select.findIndex(s => s.alias === alias);
+    const { expr } = create._select[index];
+    return isColumnRef(expr) && expr.column === alias ? alias : literal(index + 1);
+  }));
 
   // generate preagg table name using creation query hash
   const id = (fnv_hash(create.toString()) >>> 0).toString(16);

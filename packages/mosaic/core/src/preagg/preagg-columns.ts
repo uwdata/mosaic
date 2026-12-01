@@ -95,8 +95,8 @@ export function preaggColumns(
 
     // add groupby entries; these may or may not be selected
     let id = 0;
-    for (let expr of q._groupby) {
-      expr = resolvePositional(expr, select)?.expr ?? expr;
+    for (const expr of q._groupby) {
+      if (resolvePositional(expr, select)) continue;
       const alias = isColumnRef(expr) ? expr.column : `__groupby_${++id}`;
       const key = alias.toLowerCase();
       if (!groupby[key]) {

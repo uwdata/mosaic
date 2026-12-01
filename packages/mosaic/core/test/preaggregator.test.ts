@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { CreateQuery, ExprNode, FilterExpr, ScaleOptions } from '@uwdata/mosaic-sql';
-import { Query, add, argmax, argmin, asTableRef, avg, corr, count, covarPop, covariance, cte, desc, eq, filterPushdown, geomean, gt, literal, loadObjects, max, min, mul, neq, product, regrAvgX, regrAvgY, regrCount, regrIntercept, regrR2, regrSXX, regrSXY, regrSYY, regrSlope, sql, stddev, stddevPop, sum, upper, varPop, columns, cpcEstimate, cpcSketch, hllEstimate, hllSketch, hllUnion, kllQuantile, kllSketch, median, quantile, variance } from '@uwdata/mosaic-sql';
+import { Query, add, argmax, argmin, asTableRef, avg, corr, count, covarPop, covariance, cte, desc, eq, filterPushdown, geomean, gt, list, literal, loadObjects, max, min, mul, neq, product, regrAvgX, regrAvgY, regrCount, regrIntercept, regrR2, regrSXX, regrSXY, regrSYY, regrSlope, sql, stddev, stddevPop, sum, unnest, upper, varPop, columns, cpcEstimate, cpcSketch, hllEstimate, hllSketch, hllUnion, kllQuantile, kllSketch, median, quantile, variance } from '@uwdata/mosaic-sql';
 import { clauseComposite, clauseInterval, clauseIntervals, clausePoint, type CompositeMetadata, Coordinator, Param, Selection, SelectionClause } from '../src/index.js';
 import type { PreAggregateInfo, PreAggregateOptions } from '../src/preagg/PreAggregator.js';
 import { preaggColumns } from '../src/preagg/preagg-columns.js';
@@ -229,6 +229,34 @@ describe('PreAggregator', () => {
         .orderby(desc(literal(1)))
     };
     expect(await run(query)).toStrictEqual([3.5, true]);
+  });
+
+  it('does not duplicate selected dimensions referenced by index', async () => {
+    const query = (predicate: FilterExpr = []) => {
+      return Query.from('testData')
+        .select({ measure: count(), dim: unnest(list(['dim', 'dim'])) })
+        .groupby(literal(2))
+        .where(predicate);
+    };
+    const clause = clausePoint('dim', 'b', { source: {} });
+    const { value, info } = await runQuery(query, clause);
+
+    expect(value).toBe(6);
+    expect(info!.create.toString()).not.toContain('__groupby');
+  });
+
+  it('supports computed dimensions that share a source column name', async () => {
+    const query = (predicate: FilterExpr = []) => {
+      return Query.from('testData')
+        .select({ measure: count(), dim: upper('cat') })
+        .groupby(literal(2))
+        .where(predicate);
+    };
+    const { value, info, mc } = await runQuery(query, clausePoint('dim', 'b', { source: {} }));
+    expect(value).toBe(3);
+
+    const rows = await mc.query(Query.from(info!.table).select({ n: count() }));
+    expect(rows.get(0).n).toBe(2);
   });
 
   it('supports queries with aggregate order by expressions', async () => {

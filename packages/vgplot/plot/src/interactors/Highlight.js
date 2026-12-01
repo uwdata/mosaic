@@ -1,5 +1,5 @@
 import { throttle } from '@uwdata/mosaic-core';
-import { and, isAggregateExpression } from '@uwdata/mosaic-sql';
+import { and, isAggregateExpression, max } from '@uwdata/mosaic-sql';
 import { getDatum } from './util/get-datum.js';
 import { sanitizeStyles } from './util/sanitize-styles.js';
 
@@ -92,10 +92,13 @@ async function predicateFunction(mark, selection) {
   // set flag so we do not skip cross-filtered sources
   const filter = mark.filterBy?.predicate(mark, true);
 
-  const s = { __: and(pred) };
   const q = mark.query(filter);
   (q.queries || [q]).forEach(q => {
-    q._groupby.length ? q.select(s) : q.setSelect(s);
+    if (q._groupby.length) {
+      q.select({ __: max(and(pred)) });
+    } else {
+      q.setSelect({ __: and(pred) });
+    }
   });
 
   const data = await mark.coordinator.query(q);
