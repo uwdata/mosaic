@@ -123,7 +123,7 @@ BENCHMARKS: list[tuple[str, str, str]] = [
 # ---------------------------------------------------------------------------
 
 
-def http_post(host: str, port: int, payload: dict) -> bytes:
+def http_post(host: str, port: int, payload: dict[str, str]) -> bytes:
     body = json.dumps(payload).encode()
     conn = http.client.HTTPConnection(host, port, timeout=30)
     try:
@@ -230,7 +230,7 @@ def wait_for_server(host: str, port: int, timeout: int = 30) -> bool:
     return False
 
 
-def stop_server(proc: subprocess.Popen) -> None:
+def stop_server(proc: subprocess.Popen[bytes]) -> None:
     if proc.poll() is None:
         proc.terminate()
         try:
@@ -240,7 +240,7 @@ def stop_server(proc: subprocess.Popen) -> None:
             proc.wait()
 
 
-def build_and_start_rust(port: int) -> subprocess.Popen | None:
+def build_and_start_rust(port: int) -> subprocess.Popen[bytes] | None:
     rust_dir = SERVER_DIR / "duckdb-server-rust"
     print("  Building Rust server (release) ...")
     result = subprocess.run(
@@ -263,7 +263,7 @@ def build_and_start_rust(port: int) -> subprocess.Popen | None:
     )
 
 
-def build_and_start_go(port: int) -> subprocess.Popen | None:
+def build_and_start_go(port: int) -> subprocess.Popen[bytes] | None:
     go_dir = SERVER_DIR / "duckdb-server-go"
     print("  Building Go server ...")
     result = subprocess.run(
@@ -285,7 +285,7 @@ def build_and_start_go(port: int) -> subprocess.Popen | None:
     )
 
 
-def build_and_start_python(port: int) -> subprocess.Popen | None:
+def build_and_start_python(port: int) -> subprocess.Popen[bytes] | None:
     py_dir = SERVER_DIR / "duckdb-server"
     print("  Starting Python server ...")
     return subprocess.Popen(
@@ -296,7 +296,7 @@ def build_and_start_python(port: int) -> subprocess.Popen | None:
     )
 
 
-def build_and_start_node(port: int) -> subprocess.Popen | None:
+def build_and_start_node(port: int) -> subprocess.Popen[bytes] | None:
     node_dir = SERVER_DIR / "duckdb"
     print("  Installing Node dependencies ...")
     result = subprocess.run(
