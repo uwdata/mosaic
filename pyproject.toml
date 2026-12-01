@@ -90,6 +90,13 @@ typeCheckingMode = "standard"
 reportUnnecessaryTypeIgnoreComment = "error"
 reportUnusedExpression = "none" # covered by ruff
 
+[tool.ty.analysis]
+return-type-inference = "always"
+
+[tool.ty.project-manager]
+project = "uv"
+script = "uv"
+
 [tool.ty.rules]
 missing-type-argument = "error"
 possibly-unresolved-reference = "warn"
