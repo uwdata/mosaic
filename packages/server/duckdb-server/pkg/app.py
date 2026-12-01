@@ -16,7 +16,7 @@ from pkg.errors import create_exception_handlers
 from pkg.serde import deserialize_json
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncGenerator
 
     from starlette.requests import Request
     from starlette.responses import Response
@@ -31,7 +31,7 @@ class AppState(TypedDict):
 
 
 @asynccontextmanager
-async def lifespan(_: Starlette, /) -> AsyncIterator[AppState]:
+async def lifespan(_: Starlette, /) -> AsyncGenerator[AppState]:
     """Executed once per application instance.
 
     https://uvicorn.dev/concepts/lifespan/
