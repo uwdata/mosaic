@@ -8,7 +8,7 @@ import { fromArrow, InlineColumns, type Table, type TableSource } from '../data.
 import { map } from '../itertools.js';
 import type { Plot } from '../plot.js';
 import { BinTransformNode } from '../transforms/bin.js';
-import type { MarkDataOptional, MarkDecorator, MarkType } from '../types.js';
+import type { AtLeast2, MarkDataOptional, MarkDecorator, MarkType } from '../types.js';
 import type { ChannelKey, Field, Value, ObjectValue } from './construction/index.js';
 import type { EmitFieldsValues, EmitValues } from './construction/parse-options.js';
 import type { Requirements } from './Mark2.js';
@@ -21,8 +21,6 @@ const CHANNEL_TO_SCALE: ReadonlyMap<ChannelKey, 'color' | 'opacity'> = new Map([
   ['fillOpacity', 'opacity'],
   ['strokeOpacity', 'opacity'],
 ] as const);
-
-type AtLeast2<T> = [T, T, ...T[]];
 
 export type WithoutDataType = MarkDataOptional | MarkDecorator;
 export type WithDataType = Exclude<MarkType, MarkDecorator>;

@@ -80,3 +80,5 @@ export type ChannelName =
 export type FixedType = typeof Fixed;
 export type TransientType = typeof Transient;
 export type CanParam<T> = T | mc.Param<T>;
+
+export type AtLeast2<T> = [T, T, ...T[]];

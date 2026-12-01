@@ -1,3 +1,5 @@
+import type { AtLeast2, MarkType } from '../types.js';
+
 /** Placeholder for the mark subclass to use. */
 export enum Class {
   /**
@@ -31,9 +33,31 @@ export enum Type {
   /** It is identical to the `MarkName`. */
   Name,
 
-  /** The mark has an optional `type` field, which the user can provide to override a default. */
-  UserDefined,
+  /** The `MarkName` maps to a unique class, which uses a constant `MarkType` of some other mark. */
+  ClassStatic,
+
+  /**
+   * The `MarkName` maps to a class which is generic over `MarkType`, typically the class is shared
+   * by X/Y variants.
+   *
+   * This is 1:1 for `MarkName`:`MarkType`.
+   */
+  ClassGeneric,
+
+  /**
+   * The mark has an optional `type` field, which the user can provide to override a default.
+   *
+   * Similar to {@link Type.ClassGeneric}, but this is 1:M for `MarkName`:`MarkType, + a default.
+   */
+  UserGeneric,
 }
+
+/** A hack to make the {@link Type} enum an ADT. */
+export type TypeSpec =
+  | Type.Name
+  | [t: Type.ClassStatic, value: MarkType]
+  | [t: Type.ClassGeneric, variant: MarkType, union: AtLeast2<MarkType>]
+  | [t: Type.UserGeneric, defaultValue: MarkType, union: AtLeast2<MarkType>];
 
 /** Whether a mark supports data. */
 export enum Data {
