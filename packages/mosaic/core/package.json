@@ -43,7 +43,7 @@
     "prepublishOnly": "tsc --build"
   },
   "dependencies": {
-    "@duckdb/duckdb-wasm": "1.33.1-dev118.0",
+    "@duckdb/duckdb-wasm": "1.33.1-dev124.0",
     "@uwdata/flechette": "catalog:",
     "@uwdata/mosaic-sql": "workspace:^"
   },
