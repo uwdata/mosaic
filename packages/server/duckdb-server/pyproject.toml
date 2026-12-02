@@ -48,9 +48,6 @@ packages = ["pkg"]
 path = "package.json"
 pattern = "\"version\": \"(?P<version>.+?)\""
 
-[tool.ty.src]
-include = ["pkg"]
-
 [tool.pytest]
 filterwarnings = ["error"]
 markers = [

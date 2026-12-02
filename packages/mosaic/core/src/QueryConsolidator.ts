@@ -1,5 +1,5 @@
 import type { Table } from '@uwdata/flechette';
-import type { ExprNode, MaybeArray, Query, SelectQuery } from '@uwdata/mosaic-sql';
+import type { ExprNode, MaybeArray, Query, SelectClauseNode, SelectQuery } from '@uwdata/mosaic-sql';
 import { isAggregateExpression, isColumnRef, isDescribeQuery, isSelectQuery } from '@uwdata/mosaic-sql';
 import type { Cache, QueryEntry, QueryType } from './types.js';
 import { tableByteLength } from './util/decode-ipc.js';
@@ -143,22 +143,17 @@ function consolidationKey(query: MaybeArray<QueryType>, cache: Cache): string {
     const q = query.clone().setSelect('*');
 
     // check group by criteria for compatibility
-    // 1. queries may refer to *derived* columns as group by criteria;
-    //    we resolve these against the true grouping expressions
-    // 2. queries may refer to select clauses using a positional index;
-    //    we need to resolve these as well
+    // queries may refer to select clauses using a positional index,
+    // which we resolve against the true grouping expressions
     const groupby = query._groupby;
     const select = query._select;
     if (groupby.length) {
-      // build expression lookup map (alias -> expr)
-      const map: Record<string, ExprNode> = {};
-      select.forEach(({ alias, expr }) => map[alias] = expr);
+      if (groupby.some(e => isAmbiguousGroupby(e, select))) return sql;
 
       // sorted group by expression list
       const exprs = groupby
         .map(e => {
-          const expr = (isColumnRef(e) && map[e.column])
-            || (resolvePositional(e, select)?.expr ?? e);
+          const expr = resolvePositional(e, select)?.expr ?? e;
           return { sql: `${expr}`, expr }
         })
         .sort((a, b) => a.sql < b.sql ? -1 : a.sql > b.sql ? 1 : 0);
@@ -176,6 +171,21 @@ function consolidationKey(query: MaybeArray<QueryType>, cache: Cache): string {
     // if we can't analyze the query, return the full SQL string
     return sql;
   }
+}
+
+/**
+ * Check if a group by column reference shares its name with a select alias
+ * for a different expression. DuckDB binds group by names to input columns
+ * before aliases, so without the input schema we can't tell which is meant.
+ * Aggregate aliases are exempt: group by can't refer to them, so the name
+ * must be an input column.
+ */
+function isAmbiguousGroupby(e: ExprNode, select: SelectClauseNode[]): boolean {
+  if (!isColumnRef(e)) return false;
+  const expr = select.find(s => s.alias === e.column)?.expr;
+  return !!expr
+    && !(isColumnRef(expr) && expr.column === e.column)
+    && !isAggregateExpression(expr);
 }
 
 /**
@@ -250,9 +260,8 @@ function consolidatedQuery(group: QueryGroup): Query {
   // use a cloned query as a starting point
   const query = (group[0].entry.request.query as SelectQuery).clone();
 
-  // update group by statement as needed
-  // group by may reference select clauses by alias or by position;
-  // both must be remapped to the consolidated column names
+  // positional group by references must be remapped to the
+  // consolidated column names
   const groupby = query._groupby;
   if (groupby.length) {
     const map: Record<string, string> = {};
@@ -260,8 +269,7 @@ function consolidatedQuery(group: QueryGroup): Query {
     const select = query._select;
     query.setGroupby(
       groupby.map((e: ExprNode) => {
-        const alias = isColumnRef(e) ? e.column
-          : resolvePositional(e, select)?.alias;
+        const alias = resolvePositional(e, select)?.alias;
         return (alias && map[alias]) || e;
       })
     );
