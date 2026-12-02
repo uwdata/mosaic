@@ -64,7 +64,7 @@ export enum Data {
   /** Supports parsing fields and access to them in a mark, speaks to mosaic-core. */
   Required,
 
-  /** Supports parsing values, doesn't participate in this like `prepare` and `query`. */
+  /** Supports parsing values, doesn't participate in things like `prepare` and `query`. */
   Never,
 
   /** Switches between the `Required` and `Never` behaviors based on the presence of data. */
@@ -74,14 +74,24 @@ export enum Data {
 /**
  * A flag to determine if we should annotate the SVG output with a [`data-index`][1] attribute.
  *
+ * This is a property of the {@link MarkType} and does not change with the presence of data (like
+ * {@link Data.Optional}).
+ *
  * [1]: https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/data-*
  */
 export enum DataIndex {
   /**
    * A member of `guideMarks`.
    *
-   * These recieve a `Mark.index` of `-1`, which is skipped during the `annotatePlot` call of
-   * `plotRenderer`
+   * They recieve a `Mark.index` of `-1`, which is skipped during the `annotatePlot` call of
+   * `plotRenderer`.
+   *
+   * Almost aligns with {@link Data.Never}, with the exception of [`sphere`][1] and [`graticule`][2]
+   * which _generate_ data internally.
+   *
+   * [1]: https://observablehq.github.io/plot/marks/geo#sphere
+   *
+   * [2]: https://observablehq.github.io/plot/marks/geo#graticule
    */
   Never = -1,
 

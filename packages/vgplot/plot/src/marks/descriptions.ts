@@ -43,8 +43,8 @@ export const MARK_DESCRIPTIONS = [
   ['textY', Class.Base, Type.Name, Data.Optional, DataIndex.Annotate],
   ['ruleX', Class.Base, Type.Name, Data.Optional, DataIndex.Annotate],
   ['ruleY', Class.Base, Type.Name, Data.Optional, DataIndex.Annotate],
-  ['graticule', Class.Base, Type.Name, Data.Never, DataIndex.Annotate], // (special case of geo)
-  ['sphere', Class.Base, Type.Name, Data.Never, DataIndex.Annotate], // (special case of geo)
+  ['graticule', Class.Base, Type.Name, Data.Never, DataIndex.Annotate],
+  ['sphere', Class.Base, Type.Name, Data.Never, DataIndex.Annotate],
   ['hexgrid', Class.Base, Type.Name, Data.Never, DataIndex.Never],
   ['frame', Class.Base, Type.Name, Data.Never, DataIndex.Never],
   ['axisX', Class.Base, Type.Name, Data.Never, DataIndex.Never],
