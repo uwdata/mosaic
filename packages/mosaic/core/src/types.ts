@@ -54,7 +54,7 @@ export type FieldRef = string | ExprNode;
 export interface FieldInfoRequest {
   table: string;
   column: FieldRef;
-  stats?: Stat[];
+  stats?: readonly Stat[];
 }
 
 /**

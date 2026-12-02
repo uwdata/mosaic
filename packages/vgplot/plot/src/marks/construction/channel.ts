@@ -1,7 +1,9 @@
+import type * as mc from '@uwdata/mosaic-core';
 import { ColumnNameRefNode } from '@uwdata/mosaic-sql';
 import type * as msql from '@uwdata/mosaic-sql';
 
 import type { Arrayish } from '../../array.js';
+import type { Stats } from '../descriptions.js';
 
 /** TODO: Narrow this */
 export type ChannelKey = string;
@@ -16,10 +18,13 @@ export class Field {
     readonly field: msql.SQLNode,
     readonly as: string,
   ) {}
+
+  /** TODO dangotbanned: review static `Field` */
   static fromNode(node: msql.SQLNode, as: string): Field {
     return new Field(node, node instanceof ColumnNameRefNode ? node.column : as);
   }
 
+  /** TODO dangotbanned: review static `Field` */
   static fromString(name: string, as: string = name): Field {
     return new Field(new ColumnNameRefNode(name), as);
   }
@@ -30,6 +35,30 @@ export class Field {
 
   writeObservable(channel: ChannelKey, value: FieldValues, options: Record<string, any>): void {
     options[channel] = value;
+  }
+
+  intoRequest(table: string): mc.FieldInfoRequest {
+    return { table, column: this.field };
+  }
+}
+
+/**
+ * A field channel that requests statistics from the backing database column.
+ *
+ * `BinTransform.stats` can be represented this way too.
+ */
+export class StatsField extends Field {
+  constructor(
+    field: msql.SQLNode,
+    as: string,
+    readonly stats: Stats,
+  ) {
+    super(field, as);
+  }
+
+  /** TODO dangotbanned: review if this still needs to support merging stats */
+  intoRequest(table: string): mc.FieldInfoRequest {
+    return { table, column: this.field, stats: this.stats };
   }
 }
 

@@ -1,15 +1,45 @@
+import type * as mc from '@uwdata/mosaic-core';
+
+import type { MarkName } from '../types.js';
 import { Class, Data, DataIndex, Type } from './enums.js';
 
-/**
- * A _temporary_, dense overview of each mark.
- *
- * TODO dangotbanned: Add `reqs` for each subclass that defines it.
- *
- * - Per-channel `mc.Stats` to request in field info
- * - Subclasses of `Mark` either do this unconditionally, or branch based on `mark.type`
- */
+/** Any channel can be used to look up, but all entries are `'x' | 'y'`. */
+type XY = 'x' | 'y' | string;
+
+/**Note: maybe change to `ReadonlySet` later.*/
+export type Stats = readonly mc.Stat[];
+
+/** Stats to request for the field backing a channel. */
+export type ChannelStats = ReadonlyMap<XY, Stats>;
+export type MarkStats = ReadonlyMap<MarkName, ChannelStats>;
+
+const MinMax = ['min', 'max'] as const;
+const CountMinMax = ['count', 'min', 'max'] as const;
+const YCountMinMax: ChannelStats = new Map([['y', CountMinMax]]);
+const XCountMinMax: ChannelStats = new Map([['x', CountMinMax]]);
+const XYMinMax: ChannelStats = new Map([
+  ['x', MinMax],
+  ['y', MinMax],
+]);
+
+export const MARK_STATS: MarkStats = new Map([
+  ['areaX', YCountMinMax],
+  ['areaY', XCountMinMax],
+  ['lineX', YCountMinMax],
+  ['lineY', XCountMinMax],
+  ['densityX', new Map([['y', MinMax]])],
+  ['densityY', new Map([['x', MinMax]])],
+  ['hexbin', XYMinMax],
+  ['density', XYMinMax],
+  ['contour', XYMinMax],
+  ['denseLine', XYMinMax],
+  ['heatmap', XYMinMax],
+  ['raster', XYMinMax],
+  ['rasterTile', XYMinMax],
+]);
+
+/** A _temporary_, dense overview of each mark. */
 export const MARK_DESCRIPTIONS = [
-  // `Class.Base` never has `reqs`
   ['barX', Class.Base, Type.Name, Data.Required, DataIndex.Annotate],
   ['barY', Class.Base, Type.Name, Data.Required, DataIndex.Annotate],
   ['cell', Class.Base, Type.Name, Data.Required, DataIndex.Annotate],
@@ -76,14 +106,10 @@ export const MARK_DESCRIPTIONS = [
   ['gridY', Class.Base, Type.Name, Data.Never, DataIndex.Never],
   ['gridFx', Class.Base, Type.Name, Data.Never, DataIndex.Never],
   ['gridFy', Class.Base, Type.Name, Data.Never, DataIndex.Never],
-
-  // `Class.Connected` has `reqs` that are keyed to the inverse of what the type name suffix was
-  ['areaX', Class.Connected, Type.Name, Data.Required, DataIndex.Annotate], // (reqs={y: ['count', 'min', 'max']})
-  ['areaY', Class.Connected, Type.Name, Data.Required, DataIndex.Annotate], // (reqs={x: ['count', 'min', 'max']})
-  ['lineX', Class.Connected, Type.Name, Data.Required, DataIndex.Annotate], // (reqs={y: ['count', 'min', 'max']})
-  ['lineY', Class.Connected, Type.Name, Data.Required, DataIndex.Annotate], // (reqs={x: ['count', 'min', 'max']})
-
-  // All `Grid2DMark`s  & `HexbinMark` have (reqs={x: ['min', 'max'], y: ['min', 'max']})
+  ['areaX', Class.Connected, Type.Name, Data.Required, DataIndex.Annotate],
+  ['areaY', Class.Connected, Type.Name, Data.Required, DataIndex.Annotate],
+  ['lineX', Class.Connected, Type.Name, Data.Required, DataIndex.Annotate],
+  ['lineY', Class.Connected, Type.Name, Data.Required, DataIndex.Annotate],
   ['contour', Class.Contour, [Type.ClassStatic, 'geo'], Data.Required, DataIndex.Annotate],
   ['denseLine', Class.DenseLine, [Type.ClassStatic, 'image'], Data.Required, DataIndex.Annotate],
   ['heatmap', Class.Heatmap, [Type.ClassStatic, 'image'], Data.Required, DataIndex.Annotate],
@@ -103,22 +129,20 @@ export const MARK_DESCRIPTIONS = [
     Data.Required,
     DataIndex.Annotate,
   ],
-
-  // `Class.Density1D` does the same inverse thing as `Class.Connected`
   [
     'densityX',
     Class.Density1D,
     [Type.ClassGeneric, 'areaX', ['areaX', 'areaY']], // User specified type is ignored?
     Data.Required,
     DataIndex.Annotate,
-  ], // (reqs={y: ['min', 'max']})
+  ],
   [
     'densityY',
     Class.Density1D,
     [Type.ClassGeneric, 'areaY', ['areaX', 'areaY']], // User specified type is ignored?
     Data.Required,
     DataIndex.Annotate,
-  ], // (reqs={x: ['min', 'max']})
+  ],
 
   // `Class.ErrorBar` doesn't specify `reqs`, but looks like it is managing something similar
   [
@@ -135,6 +159,6 @@ export const MARK_DESCRIPTIONS = [
     Data.Required,
     DataIndex.Annotate,
   ],
-  ['geo', Class.Geo, Type.Name, Data.Required, DataIndex.Annotate], // (reqs=never)
-  ['regressionY', Class.Regression, [Type.ClassStatic, 'line'], Data.Required, DataIndex.Annotate], // (reqs=never)
+  ['geo', Class.Geo, Type.Name, Data.Required, DataIndex.Annotate],
+  ['regressionY', Class.Regression, [Type.ClassStatic, 'line'], Data.Required, DataIndex.Annotate],
 ] as const;

@@ -269,3 +269,16 @@ export class ParseFieldsValues<
     }
   }
 }
+
+/**
+ * TODO dangotbanned: fiddle with `ParseFieldsValues` to make room for branching the `Field` based
+ * on a matching channel.
+ *
+ * ## Notes
+ *
+ * - 13x `MarkName`s will be based on this variant
+ * - At most 2 field channels per-mark will use request stats
+ * - Might be simplest to start with a successful `MARK_STATS.get(MarkName)` being a constructor
+ *   argument?
+ */
+export class ParseStatsFieldsValues extends ParseFieldsValues {}
