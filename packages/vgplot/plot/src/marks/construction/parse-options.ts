@@ -6,6 +6,7 @@ import { SQLNode, walk } from '@uwdata/mosaic-sql';
 import { Transform } from '../../symbols.js';
 import type { BinReturn } from '../../transforms/bin.js';
 import type { TransformScaleName } from '../../types.js';
+import type { ChannelStats } from '../descriptions.js';
 import type { FieldOrLiteralColor, MarkOptions, OptionName } from '../options.js';
 import type { MarkFieldsDeps, MarkParamDeps, Defer } from '../types.js';
 import { isColor } from '../util/is-color.js';
@@ -219,30 +220,40 @@ export class ParseFieldsValues<
       this.throwTypeError(channel, value);
     }
   }
-  private parseBinTransform(channel: ChannelKey, cb: BinReturn): void {
-    if (!isTransformScaleName(channel)) {
-      const msg = `A bin transform cannot be applied to a channel without a scale '${channel}', got: ${cb}`;
-      this.throwTypeError(channel, cb, msg);
-    }
-    const { parseSQLNode } = this;
-    this.deferred.push((mark: MarkFieldsDeps): void => {
-      const result = cb(mark, channel);
-      // oxlint-disable-next-line guard-for-in
-      for (const key in result) {
-        const name = key as keyof typeof result;
-        parseSQLNode(name, result[name]);
-      }
-    });
-  }
 
-  protected parseSQLNode(channel: ChannelKey, node: msql.SQLNode): void {
+  protected collectParams(node: msql.SQLNode): void {
     const { params } = this;
     walk(node, (child) => {
       if (child.type === PARAM) {
         params.add((child as msql.ParamNode).param as mc.Param<any>);
       }
     });
-    this.fields.set(channel, Field.fromNode(node, channel));
+  }
+  private parseBinTransform(channel: ChannelKey, cb: BinReturn): void {
+    if (!isTransformScaleName(channel)) {
+      const msg = `A bin transform cannot be applied to a channel without a scale '${channel}', got: ${cb}`;
+      this.throwTypeError(channel, cb, msg);
+    }
+    const { collectParams, writeField } = this;
+    this.deferred.push((mark: MarkFieldsDeps): void => {
+      const result = cb(mark, channel);
+      // oxlint-disable-next-line guard-for-in
+      for (const key in result) {
+        const name = key as keyof typeof result;
+        const node = result[name];
+        collectParams(node);
+        writeField(channel, Field.fromNode(node, channel).withStats(['min', 'max']));
+      }
+    });
+  }
+
+  protected writeField(channel: ChannelKey, value: Field): void {
+    this.fields.set(channel, value);
+  }
+
+  protected parseSQLNode(channel: ChannelKey, node: msql.SQLNode): void {
+    this.collectParams(node);
+    this.writeField(channel, Field.fromNode(node, channel));
   }
 
   protected parseString(channel: ChannelKey, value: FieldOrLiteralColor): void {
@@ -253,7 +264,7 @@ export class ParseFieldsValues<
     ) {
       this.parseValue(channel, value);
     } else {
-      this.fields.set(channel, Field.fromString(value));
+      this.writeField(channel, Field.fromString(value));
     }
   }
 
@@ -262,7 +273,7 @@ export class ParseFieldsValues<
       const channels = value;
       // oxlint-disable-next-line guard-for-in
       for (const fieldName in channels) {
-        this.fields.set(fieldName, Field.fromString(channels[fieldName], fieldName));
+        this.writeField(fieldName, Field.fromString(channels[fieldName], fieldName));
       }
     } else {
       this.values.set(channel, { value });
@@ -281,4 +292,21 @@ export class ParseFieldsValues<
  * - Might be simplest to start with a successful `MARK_STATS.get(MarkName)` being a constructor
  *   argument?
  */
-export class ParseStatsFieldsValues extends ParseFieldsValues {}
+export class ParseStatsFieldsValues<
+  MarkDeps extends MarkFieldsDeps = MarkFieldsDeps,
+> extends ParseFieldsValues<MarkDeps> {
+  constructor(
+    params = new Set<mc.Param<any>>(),
+    values = new Map<ChannelKey, Value | ObjectValue>(),
+    deferred: Defer<MarkDeps>[] = [],
+    fields = new Map<ChannelKey, Field>(),
+    protected readonly reqStats: ChannelStats = new Map(),
+  ) {
+    super(params, values, deferred, fields);
+  }
+
+  protected writeField(channel: ChannelKey, value: Field): void {
+    const stats = this.reqStats.get(channel);
+    super.writeField(channel, stats ? value.withStats(stats) : value);
+  }
+}

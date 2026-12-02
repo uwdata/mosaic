@@ -33,6 +33,12 @@ export class Field {
     return Reflect.construct(this.constructor, [field, this.as]);
   }
 
+  /** Convert into a stats field, or extend the requested stats of an existing one. */
+  withStats(stats: Stats): StatsField {
+    // oxlint-disable-next-line no-use-before-define
+    return new StatsField(this.field, this.as, stats);
+  }
+
   writeObservable(channel: ChannelKey, value: FieldValues, options: Record<string, any>): void {
     options[channel] = value;
   }
@@ -54,6 +60,14 @@ export class StatsField extends Field {
     readonly stats: Stats,
   ) {
     super(field, as);
+  }
+
+  withField(field: msql.SQLNode): this {
+    return new StatsField(field, this.as, this.stats) as this;
+  }
+  withStats(stats: Stats): StatsField {
+    const s = [...new Set([...this.stats, ...stats])];
+    return new StatsField(this.field, this.as, s);
   }
 
   /** TODO dangotbanned: review if this still needs to support merging stats */
