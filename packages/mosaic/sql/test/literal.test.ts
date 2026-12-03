@@ -42,6 +42,6 @@ describe('literal', () => {
 
   it('handles arrays and plain objects', () => {
     expect(`${literal([1, [true], null])}`).toBe('[1, [TRUE], NULL]');
-    expect(`${literal({ a: 1, 'b\'c': {} })}`).toBe('{\'a\': 1, \'b\'\'c\': {}}');
+    expect(`${literal({ a: 1, "b'c": {} })}`).toBe("{'a': 1, 'b''c': {}}");
   });
 });
