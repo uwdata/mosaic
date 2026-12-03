@@ -40,9 +40,9 @@ describe('loadCSV', () => {
 
   // read_csv binds only if the file exists, hence the on-disk fixture
   const file = decodeURIComponent(
-    new URL('data/john\'s data.csv', import.meta.url).pathname
+    new URL("data/john's data.csv", import.meta.url).pathname
   );
-  const quoted = file.replace('\'', '\'\'');
+  const quoted = file.replace("'", "''");
 
   it('escapes single quotes in file paths', async () => {
     await expect(loadCSV('data', file)).toBeValidQuery(
@@ -51,7 +51,7 @@ describe('loadCSV', () => {
   });
 
   it('escapes single quotes in string options', async () => {
-    await expect(loadCSV('data', file, { quote: '\'' })).toBeValidQuery(
+    await expect(loadCSV('data', file, { quote: "'" })).toBeValidQuery(
       `CREATE TABLE IF NOT EXISTS "data" AS SELECT * FROM read_csv('${quoted}', auto_detect=true, sample_size=-1, quote='''')`
     );
   });
