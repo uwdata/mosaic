@@ -88,18 +88,14 @@ export function filterPushdown(
     return clone;
   }
 
-  // add filtered table as CTE node, after the target CTE if there is one:
-  // non-recursive WITH clauses can not use forward references
+  // add filtered table as CTE node; if the table is itself a CTE, add it
+  // after that definition, as a CTE can not reference one defined later
   const cte = new WithClauseNode(
     filteredName,
     Query.select('*').from(tableRef).where(filter)
   );
   const index = 1 + clone._with.findIndex(w => w.name === tableRef.name);
-  clone._with = [
-    ...clone._with.slice(0, index),
-    cte,
-    ...clone._with.slice(index)
-  ];
+  clone._with = clone._with.toSpliced(index, 0, cte);
   return clone;
 }
 
