@@ -12,6 +12,18 @@ import { literal, verbatim } from '../functions/literal.js';
 import { tableRef } from '../functions/table-ref.js';
 import { parseIdentifier } from './string.js';
 import { isArray, isParamLike, isString } from './type-check.js';
+import type { LiteralNode } from '../ast/literal.js';
+
+function exprNode(node: ExprNode): ExprNode {
+  const { type } = node;
+  return type === SELECT_QUERY || type === SET_OPERATION || type === PIVOT_QUERY
+    ? new ScalarSubqueryNode(node as Query)
+    : node;
+}
+
+function paramOrLiteral(value: unknown): ParamNode | LiteralNode {
+  return isParamLike(value) ? new ParamNode(value) : literal(value)
+}
 
 /**
  * Interpret a value as a SQL AST node. String values are assumed to be
@@ -22,7 +34,7 @@ import { isArray, isParamLike, isString } from './type-check.js';
  * @param value The value to interpret as a SQL AST node.
  */
 export function asNode(value: unknown): ExprNode {
-  return isString(value) ? column(value) : asLiteral(value);
+  return value instanceof ExprNode ? exprNode(value) : isString(value) ? column(value) : paramOrLiteral(value);
 }
 
 /**
@@ -31,7 +43,7 @@ export function asNode(value: unknown): ExprNode {
  * @param value The value to interpret as a column reference AST node.
  */
 export function asColumnRef(value: string | ColumnRefNode): ColumnRefNode {
-  return isString(value) ? column(value) : value;
+  return value instanceof ExprNode ? value : column(value);
 }
 
 /**
@@ -43,9 +55,9 @@ export function asColumnRef(value: string | ColumnRefNode): ColumnRefNode {
  * @param value The value to interpret as a verbatim AST node.
  */
 export function asVerbatim(value: unknown): ExprNode {
-  return isString(value)
+  return value instanceof ExprNode ? exprNode(value) : isString(value)
     ? verbatim(value)
-    : asLiteral(value);
+    : paramOrLiteral(value);
 }
 
 /**
@@ -56,24 +68,7 @@ export function asVerbatim(value: unknown): ExprNode {
  * @param value The value to interpret as a literal AST node.
  */
 export function asLiteral(value: unknown): ExprNode {
-  return isQueryNode(value) ? new ScalarSubqueryNode(value)
-    : value instanceof ExprNode ? value
-    : isParamLike(value) ? new ParamNode(value)
-    : literal(value);
-}
-
-/**
- * Check if a value is a query AST node. Tests node type strings rather
- * than using `isQuery`, as importing the `Query` class here would create
- * a circular module dependency.
- * @param value The value to check.
- */
-function isQueryNode(value: unknown): value is Query {
-  return value instanceof ExprNode && (
-    value.type === SELECT_QUERY ||
-    value.type === SET_OPERATION ||
-    value.type === PIVOT_QUERY
-  );
+  return value instanceof ExprNode ? exprNode(value) : paramOrLiteral(value)
 }
 
 /**

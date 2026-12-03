@@ -32,6 +32,22 @@ describe('astToPython literals', () => {
   });
 });
 
+describe('astToPython data sources', () => {
+  it('wraps a schema-qualified table name in vg.source', () => {
+    const code = astToPython(
+      ast({ plot: [{ mark: 'dot', data: { from: ['schema_name', 'table_name'] } }] })
+    );
+    expect(code).toContain('vg.dot(data=vg.source(["schema_name", "table_name"]))');
+  });
+
+  it('passes a schema-qualified table name to an input source', () => {
+    const code = astToPython(
+      ast({ input: 'menu', from: ['schema_name', 'table_name'], column: 'foo' })
+    );
+    expect(code).toContain('source=["schema_name", "table_name"]');
+  });
+});
+
 describe('astToPython transforms', () => {
   const lineY = y => ast({ plot: [{ mark: 'lineY', x: 'day', y }] });
 
@@ -59,6 +75,13 @@ describe('astToPython transforms', () => {
     expect(code).toContain(
       'y=vg.sum("amount", orderby=[vg.date_month("date"), "day"], partitionby="region")'
     );
+  });
+
+  it('emits sketch transforms', () => {
+    const code = astToPython(lineY({
+      kllQuantile: [{ kllSketch: 'amount' }, 0.5],
+    }));
+    expect(code).toContain('y=vg.kll_quantile(vg.kll_sketch("amount"), 0.5)');
   });
 
   it('emits nested transforms from a parsed spec', () => {
