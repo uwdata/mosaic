@@ -1,0 +1,147 @@
+import * as ast from '../ast/index.js';
+import type { ASTAny } from './types.js';
+
+/** The runtime type of `this.constructor` or static type of `typeof this`. */
+type Constructor<R = any> = abstract new (...args: any) => R;
+
+/**
+ * The return type of a constructor.
+ *
+ * This is almost the same as {@link InstanceType}, mainly rewritten to highlight the use of `infer`.
+ */
+type Constructed<C extends Constructor> = C extends abstract new (...args: any) => infer R
+  ? R
+  : never;
+
+/** A function defined over the result of a constructor. */
+type TypeDispatch<C extends Constructor, R> = (inst: Constructed<C>) => R;
+
+type ChildBound = ASTAny | readonly ASTAny[];
+type ChildBoundNested = ChildBound | Record<string, ChildBound>;
+
+type KeyOfAssignableValues<T, U> = { [P in keyof T]: T[P] extends U ? P : never }[keyof T];
+
+type GetChildKeys<AST extends ASTAny> = KeyOfAssignableValues<AST, ChildBoundNested>;
+
+export type GetChildFields<AST extends ASTAny> = Pick<
+  AST,
+  KeyOfAssignableValues<AST, ChildBoundNested>
+>;
+
+type Keys<AST extends ASTAny> = readonly GetChildKeys<AST>[];
+
+/** Inference helper for `Map` entries. */
+export function typeDispatch<C extends Constructor, R>(
+  ctor: C,
+  fn: TypeDispatch<C, R>,
+): [C, TypeDispatch<C, R>] {
+  return [ctor, fn] as const;
+}
+
+/**
+ * Like {@link typeDispatch} but `keys` is inferring the names of relevant fields.
+ *
+ * Unlike using regular strings, this at least would catch typos.
+ *
+ * Downsides include:
+ *
+ * - Not exhaustive, so a new field isn't flagged as missing
+ * - `Record` picks up `any`s
+ */
+export function astKeys<C extends Constructor>(
+  ctor: C,
+  keys: Keys<Constructed<C>>,
+): [C, Keys<Constructed<C>>] {
+  return [ctor, keys];
+}
+
+type Children = ASTAny | Iterable<ASTAny> | Record<string, ASTAny>;
+
+type GetChildren<C extends Constructor> = TypeDispatch<C, readonly Children[]>;
+
+const noChildren = (inst: ASTAny) => [];
+const onlyChildren = <T extends ASTAny & { readonly children: ASTAny[] }>(inst: T) => [
+  inst.children,
+];
+const onlyOptionsNode = <T extends ASTAny & { readonly options: ast.OptionsNode }>(inst: T) => [
+  inst.options,
+];
+
+function doit() {
+  astKeys(ast.CSVDataNode, ['options']);
+}
+
+/**
+ * Maps ASTNode types to the instance properties that require traversal.
+ *
+ * ## Notes
+ *
+ * This shape is temporary, just trying to get everything defined together
+ *
+ * ### Alternatives
+ *
+ * The most obvious one gives up on typing:
+ *
+ * ```ts
+ * type ASTNodeName = string;
+ * type FieldName = string;
+ *
+ * // Both sides of this are unhelpful
+ * type StringsAllTheWayDown = Map<ASTNodeName, FieldName[]>;
+ * ```
+ *
+ * {@link astKeys} is an improvement on that.
+ *
+ * Could also define as a `static` on `ASTNode`, which keeps things local- but can't be generic.
+ */
+export const CHILDREN = new Map<Constructor<ASTAny>, GetChildren<any>>([
+  typeDispatch(ast.ASTNode, noChildren),
+  typeDispatch(ast.BinTransformNode, (inst) => [inst.arg, inst.options]),
+  typeDispatch(ast.ColumnParamRefNode, (inst) => [inst.param]),
+  typeDispatch(ast.CSVDataNode, onlyOptionsNode),
+  typeDispatch(ast.ExpressionNode, (inst) => [inst.params]),
+  typeDispatch(ast.FileDataNode, onlyOptionsNode),
+  typeDispatch(ast.HConcatNode, onlyChildren),
+  typeDispatch(ast.HSpaceNode, noChildren),
+  typeDispatch(ast.InputNode, onlyOptionsNode),
+  typeDispatch(ast.JSONDataNode, onlyOptionsNode),
+  typeDispatch(ast.LiteralNode, noChildren),
+  typeDispatch(ast.LiteralJSONDataNode, onlyOptionsNode),
+  typeDispatch(ast.OptionsNode, (inst) => [inst.options]),
+  typeDispatch(ast.ParamArrayNode, (inst) => [inst.value]),
+  typeDispatch(ast.ParamDateNode, noChildren),
+  typeDispatch(ast.ParamNode, noChildren),
+  typeDispatch(ast.ParamRefNode, noChildren),
+  typeDispatch(ast.ParamValueNode, (inst) => [inst.value]),
+  typeDispatch(ast.ParquetDataNode, onlyOptionsNode),
+  typeDispatch(ast.PlotAttributeNode, (inst) => [inst.value]),
+  typeDispatch(ast.PlotFixedNode, noChildren),
+  typeDispatch(ast.PlotFromNode, (inst) => [inst.table, inst.options]),
+  typeDispatch(ast.PlotInteractorNode, onlyOptionsNode),
+  typeDispatch(ast.PlotLegendNode, onlyOptionsNode),
+  typeDispatch(ast.PlotMarkNode, (inst) => [inst.data, inst.options]),
+  typeDispatch(ast.PlotNode, (inst) => [inst.children, inst.attributes]),
+  typeDispatch(ast.SpatialDataNode, onlyOptionsNode),
+  typeDispatch(ast.SpecNode, (inst) => [inst.root, inst.data, inst.params, inst.plotDefaults]),
+  typeDispatch(ast.TableDataNode, onlyOptionsNode),
+  typeDispatch(ast.TransformNode, (inst) => [
+    inst.args,
+    /* This one is kinda awkward, but it's an issue everywhere else too */
+    inst.options.orderby,
+    inst.options.partitionby,
+    inst.options.frame,
+  ]),
+  typeDispatch(ast.VConcatNode, onlyChildren),
+  typeDispatch(ast.VSpaceNode, noChildren),
+  typeDispatch(ast.WindowFrameNode, noChildren),
+]);
+
+function* iterNodesIterable(iterable: Iterable<ASTAny>): Generator<ASTAny> {
+  yield* iterable;
+}
+
+function* iterNodesRecord(record: Record<string, ASTAny>): Generator<ASTAny> {
+  for (const name in record) {
+    yield record[name];
+  }
+}

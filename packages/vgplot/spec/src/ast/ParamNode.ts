@@ -41,7 +41,7 @@ export class ParamNode<
   }
 }
 
-class ParamValueNode<T extends ParamLiteral = ParamLiteral> extends ParamNode<T, T> {
+export class ParamValueNode<T extends ParamLiteral = ParamLiteral> extends ParamNode<T, T> {
   constructor(readonly value: LiteralNode<T>) {
     super();
   }
@@ -59,7 +59,7 @@ class ParamValueNode<T extends ParamLiteral = ParamLiteral> extends ParamNode<T,
 
 type Value = LiteralNode<ParamLiteral> | ParamRefNode;
 
-class ParamArrayNode<T extends Value = Value> extends ParamNode<unknown[], ParamLiteral[]> {
+export class ParamArrayNode<T extends Value = Value> extends ParamNode<unknown[], ParamLiteral[]> {
   constructor(readonly value: T[]) {
     super();
   }
@@ -75,7 +75,7 @@ class ParamArrayNode<T extends Value = Value> extends ParamNode<unknown[], Param
   }
 }
 
-class ParamDateNode extends ParamNode<Date, ParamDate> {
+export class ParamDateNode extends ParamNode<Date, ParamDate> {
   constructor(readonly date: string) {
     super();
   }

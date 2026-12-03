@@ -17,7 +17,7 @@ export { HSpaceNode } from './HSpaceNode.js';
 export { InputNode } from './InputNode.js';
 export { LiteralNode } from './LiteralNode.js';
 export { OptionsNode } from './OptionsNode.js';
-export { ParamNode } from './ParamNode.js';
+export { ParamNode, ParamArrayNode, ParamDateNode, ParamValueNode } from './ParamNode.js';
 export { ParamRefNode } from './ParamRefNode.js';
 export { PlotAttributeNode, PlotFixedNode } from './PlotAttributeNode.js';
 export { PlotFromNode } from './PlotFromNode.js';
