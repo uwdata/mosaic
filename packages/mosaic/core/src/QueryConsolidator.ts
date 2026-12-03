@@ -1,20 +1,20 @@
 import type { Table } from '@uwdata/flechette';
-import type { ExprNode, MaybeArray, Query, SelectQuery } from '@uwdata/mosaic-sql';
+import type { ExprNode, MaybeArray, Query, SelectClauseNode, SelectQuery } from '@uwdata/mosaic-sql';
 import { isAggregateExpression, isColumnRef, isDescribeQuery, isSelectQuery } from '@uwdata/mosaic-sql';
 import type { Cache, QueryEntry, QueryType } from './types.js';
 import { tableByteLength } from './util/decode-ipc.js';
 import { resolvePositional } from './util/positional.js';
-import { QueryResult } from './util/query-result.js';
 
 interface GroupEntry {
   entry: QueryEntry;
   priority: number;
   index: number;
+  removed?: boolean;
 }
 
 interface QueryGroup extends Array<GroupEntry> {
   query?: Query;
-  result?: QueryResult;
+  result?: PromiseWithResolvers<unknown>;
   maps?: Array<Array<[string, string]>>;
 }
 
@@ -31,26 +31,29 @@ function wait(callback: () => void): unknown {
 /**
  * Create a consolidator to combine structurally compatible queries.
  * @param enqueue Query manager enqueue method
- * @param cache Client-side query cache (sql -> data)
+ * @param cache Accessor for the client-side query cache (sql -> data)
  * @returns A consolidator object
  */
 export function consolidator(
   enqueue: (entry: QueryEntry, priority?: number) => void,
-  cache: Cache
+  cache: () => Cache,
+  generation: () => number = () => 0
 ) {
   let pending: GroupEntry[] = [];
   let id: unknown = 0;
+  const awaiting = new Set<QueryGroup>();
 
   function run(): void {
     // group queries into bundles that can be consolidated
-    const groups = entryGroups(pending, cache);
+    const groups = entryGroups(pending, cache());
     pending = [];
     id = 0;
 
     // build and issue consolidated queries
     for (const group of groups) {
       consolidate(group, enqueue);
-      processResults(group, cache);
+      if (group.maps) awaiting.add(group);
+      processResults(group, cache, generation, awaiting);
     }
   }
 
@@ -63,6 +66,21 @@ export function consolidator(
         pending.push({ entry, priority, index: pending.length });
       } else {
         enqueue(entry, priority);
+      }
+    },
+
+    /**
+     * Remove entries that are waiting to be consolidated or for their share
+     * of a consolidated result.
+     * @param test A predicate function to test if an entry should be
+     *  removed (true to drop, false to keep).
+     */
+    remove(test: (entry: QueryEntry) => boolean): void {
+      pending = pending.filter(({ entry }) => !test(entry));
+      for (const group of awaiting) {
+        for (const item of group) {
+          item.removed ||= test(item.entry);
+        }
       }
     }
   };
@@ -114,7 +132,7 @@ function consolidationKey(query: MaybeArray<QueryType>, cache: Cache): string {
   if (isSelectQuery(query) && !cache.get(sql)) {
     if (
       query._where.length || query._qualify.length || query._having.length ||
-      query._orderby.length || query._distinct
+      query._orderby.length || query._distinct || query._distinctOn.length
     ) {
       // bail if query includes clauses that may refer to *derived* columns
       // that we can't resolve. also do not consolidate distinct queries
@@ -125,22 +143,17 @@ function consolidationKey(query: MaybeArray<QueryType>, cache: Cache): string {
     const q = query.clone().setSelect('*');
 
     // check group by criteria for compatibility
-    // 1. queries may refer to *derived* columns as group by criteria;
-    //    we resolve these against the true grouping expressions
-    // 2. queries may refer to select clauses using a positional index;
-    //    we need to resolve these as well
+    // queries may refer to select clauses using a positional index,
+    // which we resolve against the true grouping expressions
     const groupby = query._groupby;
     const select = query._select;
     if (groupby.length) {
-      // build expression lookup map (alias -> expr)
-      const map: Record<string, ExprNode> = {};
-      select.forEach(({ alias, expr }) => map[alias] = expr);
+      if (groupby.some(e => isAmbiguousGroupby(e, select))) return sql;
 
       // sorted group by expression list
       const exprs = groupby
         .map(e => {
-          const expr = (isColumnRef(e) && map[e.column])
-            || (resolvePositional(e, select)?.expr ?? e);
+          const expr = resolvePositional(e, select)?.expr ?? e;
           return { sql: `${expr}`, expr }
         })
         .sort((a, b) => a.sql < b.sql ? -1 : a.sql > b.sql ? 1 : 0);
@@ -161,6 +174,21 @@ function consolidationKey(query: MaybeArray<QueryType>, cache: Cache): string {
 }
 
 /**
+ * Check if a group by column reference shares its name with a select alias
+ * for a different expression. DuckDB binds group by names to input columns
+ * before aliases, so without the input schema we can't tell which is meant.
+ * Aggregate aliases are exempt: group by can't refer to them, so the name
+ * must be an input column.
+ */
+function isAmbiguousGroupby(e: ExprNode, select: SelectClauseNode[]): boolean {
+  if (!isColumnRef(e)) return false;
+  const expr = select.find(s => s.alias === e.column)?.expr;
+  return !!expr
+    && !(isColumnRef(expr) && expr.column === e.column)
+    && !isAggregateExpression(expr);
+}
+
+/**
  * Issue queries, consolidating where possible.
  * @param group Array of bundled query entries
  * @param enqueue Add entry to query queue
@@ -177,7 +205,7 @@ function consolidate(
         cache: false,
         query: (group.query = consolidatedQuery(group))
       },
-      result: (group.result = new QueryResult())
+      result: (group.result = Promise.withResolvers())
     });
   } else {
     // issue queries directly
@@ -232,9 +260,8 @@ function consolidatedQuery(group: QueryGroup): Query {
   // use a cloned query as a starting point
   const query = (group[0].entry.request.query as SelectQuery).clone();
 
-  // update group by statement as needed
-  // group by may reference select clauses by alias or by position;
-  // both must be remapped to the consolidated column names
+  // positional group by references must be remapped to the
+  // consolidated column names
   const groupby = query._groupby;
   if (groupby.length) {
     const map: Record<string, string> = {};
@@ -242,8 +269,7 @@ function consolidatedQuery(group: QueryGroup): Query {
     const select = query._select;
     query.setGroupby(
       groupby.map((e: ExprNode) => {
-        const alias = isColumnRef(e) ? e.column
-          : resolvePositional(e, select)?.alias;
+        const alias = resolvePositional(e, select)?.alias;
         return (alias && map[alias]) || e;
       })
     );
@@ -256,41 +282,54 @@ function consolidatedQuery(group: QueryGroup): Query {
 /**
  * Process query results, dispatch results to original requests
  * @param group Array of query requests
- * @param cache Client-side query cache (sql -> data)
+ * @param cache Accessor for the client-side query cache (sql -> data)
+ * @param generation Cache generation accessor; results issued under an
+ *  older generation are delivered but not cached
+ * @param awaiting Consolidated groups awaiting their results
  */
-async function processResults(group: QueryGroup, cache: Cache): Promise<void> {
+async function processResults(
+  group: QueryGroup,
+  cache: () => Cache,
+  generation: () => number,
+  awaiting: Set<QueryGroup>
+): Promise<void> {
   const { maps, query, result } = group;
 
   // exit early if no consolidation performed
   // in this case results are passed directly
   if (!maps) return;
 
+  const issued = generation();
+
   // await consolidated query result, pass errors if needed
   let data: Table;
   try {
-    data = await result as Table;
+    data = await result!.promise as Table;
   } catch (err) {
     // pass error to consolidated queries
-    for (const { entry } of group) {
-      entry.result.reject(err);
+    for (const { entry, removed } of group) {
+      if (!removed) entry.result.reject(err);
     }
     return;
+  } finally {
+    awaiting.delete(group);
   }
 
   // extract result for each query in the consolidation group
   // update cache and pass extract to original issuer
   const describe = isDescribeQuery(query!);
   const bytes = tableByteLength(data) ?? 0;
-  group.forEach(({ entry }, index) => {
+  group.forEach(({ entry, removed }, index) => {
+    if (removed) return;
     const { request, result } = entry;
     const map = maps[index];
     const extract = describe && map ? filterResult(data, map)
       : map ? projectResult(data, map)
       : data;
-    if (request.cache) {
-      cache.set(String(request.query), extract, bytes);
+    if (request.cache && issued === generation()) {
+      cache().set(String(request.query), extract, bytes);
     }
-    result.fulfill(extract);
+    result.resolve(extract);
   });
 }
 

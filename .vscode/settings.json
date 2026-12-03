@@ -5,11 +5,16 @@
       "docs/public/specs/yaml/*"
     ]
   },
+  "js/ts.preferences.quoteStyle": "single",
   "json.schemas": [{
     "fileMatch": [
       "specs/json/*",
       "docs/public/specs/json/*"
     ],
     "url": "./packages/vgplot/spec/dist/mosaic-schema.json"
-  }]
+  }],
+  "jupyter.widgetScriptSources": [
+    "jsdelivr.com",
+    "unpkg.com",
+  ],
 }

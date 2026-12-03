@@ -61,7 +61,7 @@ jobs:
 
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.62.1-noble
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
       options: --user 1001
 
     steps:
@@ -114,6 +114,9 @@ jobs:
           uv run ruff check
           uv run ruff format --check
 
+      - name: Type check
+        run: uv run --all-packages --all-groups ty check
+
       - name: Build server
         run: uv build --package duckdb-server
 
@@ -122,8 +125,7 @@ jobs:
           cd packages/server/duckdb-server
 
           uv build
-          uv run --group dev ty check
-          uv run --group dev pytest --cov-report=term-missing --color=yes --cov=pkg
+          uv run --group dev pytest --color=yes --cov=pkg
 
       - name: Build and test widget
         run: |
@@ -134,7 +136,6 @@ jobs:
           mkdir -p mosaic_widget/static && touch mosaic_widget/static/index.js mosaic_widget/static/index.css
 
           uv build
-          uv run --group test ty check
           uv run --group test pytest --cov-report=term-missing --color=yes --cov=mosaic_widget
 
       - name: Build and test vgplot Python
@@ -142,8 +143,6 @@ jobs:
           cd packages/vgplot/vgplot-python
 
           uv build
-          uv run --group dev ty check
-          uv run --group dev ty check ../../../specs/python
           uv run --group dev pytest --cov-report=term-missing --color=yes --cov=vgplot
 
   rust:
@@ -151,22 +150,31 @@ jobs:
 
     runs-on: ubuntu-latest
 
+    defaults:
+      run:
+        working-directory: ./packages/server/duckdb-server-rust
+
     steps:
       - uses: actions/checkout@v7
       - name: Setup Rust
-        uses: actions-rust-lang/setup-rust-toolchain@v1
+        uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
-          components: clippy, rustfmt
+          rust-src-dir: ./packages/server/duckdb-server-rust
           cache: true
           cache-workspaces: |-
             ./packages/server/duckdb-server-rust
 
+      # rust-cache prunes files but not directories outside cargo profile dirs, so it restores
+      # an empty duckdb-sources tree that makes the libduckdb-sys build script fail with ENOTEMPTY.
+      - name: Remove stale DuckDB sources
+        run: rm -rf target/duckdb-sources
+
       - name: Format
-        run: cargo fmt --manifest-path=./packages/server/duckdb-server-rust/Cargo.toml -- --check
+        run: cargo fmt -- --check
       - name: Clippy
-        run: cargo clippy --manifest-path=./packages/server/duckdb-server-rust/Cargo.toml --all -- -D warnings
+        run: cargo clippy --all -- -D warnings
       - name: Test
-        run: cargo test --manifest-path=./packages/server/duckdb-server-rust/Cargo.toml --verbose
+        run: cargo test --verbose
 
   go:
     name: Test in Go
@@ -179,7 +187,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v7
         with:
-          go-version: "1.25"
+          go-version: "1.27"
           cache-dependency-path: ./packages/server/duckdb-server-go/go.sum
 
       - name: Cache DuckDB extensions

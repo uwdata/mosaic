@@ -1,6 +1,6 @@
 {
   "name": "mosaic-widget",
-  "version": "0.31.0",
+  "version": "0.35.1",
   "private": true,
   "license": "BSD-3-Clause",
   "author": "Dominik Moritz (https://www.domoritz.de)",
@@ -11,18 +11,20 @@
   },
   "scripts": {
     "clean": "rimraf mosaic_widget/static",
-    "build": "esbuild --bundle --format=esm --outdir=mosaic_widget/static src/index.js",
-    "dev": "pnpm run build -- --watch",
+    "build": "vite build",
+    "dev": "vite build --watch",
     "test": "tsc --build",
-    "lint": "eslint src"
+    "typecheck": "tsc --build",
+    "lint": "oxlint src",
+    "format": "eslint src"
   },
   "dependencies": {
     "@uwdata/mosaic-core": "workspace:^",
     "@uwdata/mosaic-spec": "workspace:^",
-    "uuid": "^14.0.1"
+    "uuid": "^14.0.2"
   },
   "devDependencies": {
     "anywidget": "~0.11.0",
-    "esbuild": "^0.28.1"
+    "vite": "^8.3.8"
   }
 }

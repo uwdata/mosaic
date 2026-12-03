@@ -99,7 +99,7 @@ export interface RuleX extends MarkDataOptional, RuleXOptions {
 }
 
 /** The ruleY mark. */
-export interface RuleY extends MarkDataOptional, RuleXOptions {
+export interface RuleY extends MarkDataOptional, RuleYOptions {
   /**
    * A vertically-positioned ruleY mark (a horizontal line, —). The **y**
    * channel specifies the rule's vertical position and defaults to identity,
