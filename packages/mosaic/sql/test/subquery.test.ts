@@ -1,5 +1,5 @@
 import { expect, describe, it } from 'vitest';
-import { avg, column, eq, gt, InOpNode, max, Query, ScalarSubqueryNode } from '../src/index.js';
+import { avg, column, eq, gt, InOpNode, isIn, max, Query, ScalarSubqueryNode } from '../src/index.js';
 import { validateQuery } from './util/validate.js';
 
 describe('Scalar subqueries', () => {
@@ -46,6 +46,19 @@ describe('Scalar subqueries', () => {
         .from('t1')
     ).toBeValidQuery(
       'SELECT (SELECT avg("num1") AS "a" FROM "t1") AS "m" FROM "t1"'
+    );
+  });
+  it('keep a lone query as the IN subquery', async () => {
+    const q = Query.select('num1').from('t2');
+    await expect(
+      Query.select('num1').from('t1').where(isIn('num1', [q]))
+    ).toBeValidQuery(
+      'SELECT "num1" FROM "t1" WHERE ("num1" IN (SELECT "num1" FROM "t2"))'
+    );
+    await expect(
+      Query.select('num1').from('t1').where(isIn('num1', [q.clone().limit(1), 1]))
+    ).toBeValidQuery(
+      'SELECT "num1" FROM "t1" WHERE ("num1" IN ((SELECT "num1" FROM "t2" LIMIT 1), 1))'
     );
   });
 });
