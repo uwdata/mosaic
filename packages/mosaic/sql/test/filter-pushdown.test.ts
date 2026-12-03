@@ -164,4 +164,54 @@ describe('filterPushdown', () => {
       'WITH "_t1" AS (SELECT * FROM "t1" WHERE ("num2" > 2)) SELECT ("num1" / (SELECT count(*) AS "count" FROM "t1")) AS "norm" FROM "_t1" AS "t1"'
     );
   });
+
+  it('updates schema-qualified tables', async () => {
+    const q = Query.select(column('num1', main())).from(main());
+    const f = filterPushdown(q, main(), gt('num2', 2));
+    await expect(f).toBeValidQuery(
+      'WITH "_t1" AS (SELECT * FROM "main"."t1" WHERE ("num2" > 2)) SELECT "t1"."num1" AS "num1" FROM "_t1" AS "t1"'
+    );
+  });
+
+  it('preserves same-named sources in subqueries', async () => {
+    const sub = Query
+      .select({ v: column('num2', 't1') })
+      .from(new FromClauseNode(new TableRefNode('t2'), 't1'));
+    const q = Query
+      .select(column('num1', main()), 'v')
+      .from(main(), new FromClauseNode(sub, 's'));
+    const f = filterPushdown(q, main(), gt('num2', 2));
+    await expect(f).toBeValidQuery(
+      'WITH "_t1" AS (SELECT * FROM "main"."t1" WHERE ("num2" > 2)) SELECT "t1"."num1" AS "num1", "v" FROM "_t1" AS "t1", (SELECT "t1"."num2" AS "v" FROM "t2" AS "t1") AS "s"'
+    );
+  });
+
+  it('does nothing given a table used only in a scalar subquery', async () => {
+    const sub = new ScalarSubqueryNode(Query.select({ c: count() }).from('t1'));
+    const q = Query.select({ c: sub }).from('t2');
+    const f = filterPushdown(q, 't1', gt('num2', 2));
+    await expect(f).toBeValidQuery(
+      'SELECT (SELECT count(*) AS "c" FROM "t1") AS "c" FROM "t2"'
+    );
+  });
+
+  it('throws given a shorter or longer spelling of a table in the query', () => {
+    const qualified = Query.select('num1').from(main());
+    expect(() => filterPushdown(qualified, 't1', gt('num2', 2)))
+      .toThrowError('Filter pushdown table "t1" does not match "main"."t1" in the query.');
+
+    const bare = Query.select('num1').from('t1');
+    expect(() => filterPushdown(bare, main(), gt('num2', 2)))
+      .toThrowError('Filter pushdown table "main"."t1" does not match "t1" in the query.');
+  });
+
+  it('does nothing given a same-named table in another schema', async () => {
+    const q = Query.select('num1').from(main());
+    const f = filterPushdown(q, new TableRefNode(['other', 't1']), gt('num2', 2));
+    await expect(f).toBeValidQuery('SELECT "num1" FROM "main"."t1"');
+  });
 });
+
+function main() {
+  return new TableRefNode(['main', 't1']);
+}
