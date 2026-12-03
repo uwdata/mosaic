@@ -1,10 +1,11 @@
 catalog:
-  "@uwdata/flechette": ^2.7.0
+  "@uwdata/flechette": ^2.8.1
 packages:
   - "packages/mosaic/*"
   - "packages/server/*"
   - "packages/vgplot/*"
   - "packages/examples/*"
+  - "specs/ts"
 allowBuilds:
   esbuild: false
   nx: false
