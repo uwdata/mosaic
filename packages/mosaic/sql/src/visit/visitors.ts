@@ -16,34 +16,36 @@ const aggrRegExp = new RegExp(`^(${aggregateNames.join('|')})$`);
 // regexp to tokenize sql text in order to find function calls
 // includes checks to avoid analyzing text within quoted strings
 // function call tokens will have a pattern like "name(" or "name (".
-const funcRegExp = /(\\'|\\"|"(?:\\"|[^"])*"|'(?:\\'|[^'])*'|\w+\s*\()/g;
+const funcRegExp = /(\\'|\\"|"(?:\\"|[^"])*"|'(?:\\'|[^'])*'|\b\w+\s*\()/g;
 
 // regexp to match window function calls with inline or named definitions
 const windowRegExp = /\)\s*over(\s*\(|\s+[\w"])/;
 
 // regexp to match the start of a scalar subquery
-const subqueryRegExp = /\(\s*select\b/;
+const subqueryRegExp = /\(\s*select\b/g;
 
-// paren counting does not recognize string literals, so a ')' quoted
-// inside a subquery ends that subquery early
+// Paren matching ignores string literals, so a quoted ')' inside a
+// subquery ends its removal early and exposes the rest of the subquery.
 function stripSubqueries(s: string) {
-  for (let i = s.search(subqueryRegExp); i >= 0; i = s.search(subqueryRegExp)) {
-    let depth = 1;
-    let end = i + 1;
-    while (depth > 0 && end < s.length) {
-      const c = s[end++];
-      if (c === '(') ++depth;
-      else if (c === ')') --depth;
+  let out = '';
+  let pos = 0;
+  let match: RegExpExecArray | null;
+  while ((match = subqueryRegExp.exec(s))) {
+    out += s.slice(pos, match.index);
+    pos = match.index + 1;
+    for (let depth = 1; depth > 0 && pos < s.length; ++pos) {
+      if (s[pos] === '(') ++depth;
+      else if (s[pos] === ')') --depth;
     }
-    s = s.slice(0, i) + s.slice(end);
+    subqueryRegExp.lastIndex = pos;
   }
-  return s;
+  return out + s.slice(pos);
 }
 
 function hasVerbatimAggregate(s: string) {
   return s
     .split(funcRegExp)
-    .some(tok => tok.endsWith('(') && aggrRegExp.test(tok.slice(0, -1).trim()));
+    .some(tok => tok.endsWith('(') && aggrRegExp.test(tok.slice(0, -1).trimEnd()));
 }
 
 /**
