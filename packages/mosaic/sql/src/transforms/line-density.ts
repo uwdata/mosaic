@@ -15,16 +15,19 @@ import { over } from '../util/ast.js';
  * pairs, perform line rasterization in-database, normalize arc lengths,
  * and then sum results for all line series to produce a density map.
  * Based on Moritz and Fisher's work: https://arxiv.org/abs/1808.06019
- * @param q The base query over the data.
+ * @param q The base query over the data: a plain projection of its FROM
+ *  clause, without aggregation, to which this method adds select expressions.
  * @param x Bin expression for x dimension.
  *  Provides gridded x coordinates, potentially with a fractional component.
  * @param y Bin expression for x dimension.
  *  Provides gridded y coordinates, potentially with a fractional component.
  * @param z Group by columns that segment data into individual line
  *  series. An empty array indicates there is only a single line series.
+ *  Each name refers to a select alias of the base query if one matches,
+ *  and otherwise to a column of its FROM clause.
  * @param xn The number of grid bins for the x dimension.
  * @param yn The number of grid bins for the y dimension.
- * @param groupby Additional group by expressions. Separate
+ * @param groupby Additional group by columns, resolved like *z*. Separate
  *  line density maps are created for each of these groups.
  * @param normalize Flag toggling approximate arc-length normalization to
  *  improve accuracy and reduce artifacts (default `true`).
@@ -45,7 +48,8 @@ export function lineDensity(
     y: int32(floor(y))
   });
 
-  // select group columns not already provided by the base query
+  // select only the missing group columns, as selecting an existing
+  // alias would replace the base query's expression for it
   const groups = groupby.concat(z);
   const aliases = new Set(q._select.map(node => node.alias));
   q.select(groups.filter(name => !aliases.has(name)));
