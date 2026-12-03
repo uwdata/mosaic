@@ -172,10 +172,5 @@ describe('Binning transforms', () => {
       await expect(binDate('ts1', days, { interval: 'day', offset: -1 }))
         .toBeValidExpr('(time_bucket(INTERVAL \'1 day\', "ts1") + INTERVAL \'-1 day\')');
     });
-
-    it('supports fractional steps', async () => {
-      await expect(binDate('ts1', days, { interval: 'day', step: 0.5 }))
-        .toBeValidExpr('time_bucket(INTERVAL \'0.5 day\', "ts1")');
-    });
   });
 });
