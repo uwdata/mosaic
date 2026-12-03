@@ -50,7 +50,7 @@ export function typeDispatch<C extends Constructor, R>(
  */
 export function astKeys<C extends Constructor>(
   ctor: C,
-  keys: Keys<Constructed<C>>,
+  keys: Keys<Constructed<C>> = [],
 ): [C, Keys<Constructed<C>>] {
   return [ctor, keys];
 }
@@ -134,6 +134,43 @@ export const CHILDREN = new Map<Constructor<ASTAny>, GetChildren<any>>([
   typeDispatch(ast.VConcatNode, onlyChildren),
   typeDispatch(ast.VSpaceNode, noChildren),
   typeDispatch(ast.WindowFrameNode, noChildren),
+]);
+
+export const CHILDREN_KEYS = new Map<Constructor<ASTAny>, Keys<any>>([
+  astKeys(ast.ASTNode),
+  astKeys(ast.BinTransformNode, ['arg', 'options']),
+  astKeys(ast.ColumnParamRefNode, ['param']),
+  astKeys(ast.CSVDataNode, ['options']),
+  astKeys(ast.ExpressionNode, ['params']),
+  astKeys(ast.FileDataNode<any, any>, ['options']),
+  astKeys(ast.HConcatNode, ['children']),
+  astKeys(ast.HSpaceNode),
+  astKeys(ast.InputNode, ['options']),
+  astKeys(ast.JSONDataNode, ['options']),
+  astKeys(ast.LiteralNode),
+  astKeys(ast.LiteralJSONDataNode, ['options']),
+  astKeys(ast.OptionsNode, ['options']),
+  astKeys(ast.ParamArrayNode<any>, ['value']),
+  astKeys(ast.ParamDateNode),
+  astKeys(ast.ParamNode),
+  astKeys(ast.ParamRefNode),
+  astKeys(ast.ParamValueNode<any>, ['value']),
+  astKeys(ast.ParquetDataNode, ['options']),
+  astKeys(ast.PlotAttributeNode<any>, ['value']),
+  astKeys(ast.PlotFixedNode),
+  astKeys(ast.PlotFromNode, ['table', 'options']),
+  astKeys(ast.PlotInteractorNode, ['options']),
+  astKeys(ast.PlotLegendNode, ['options']),
+  astKeys(ast.PlotMarkNode, ['data', 'options']),
+  astKeys(ast.PlotNode, ['children', 'attributes']),
+  astKeys(ast.SpatialDataNode, ['options']),
+  astKeys(ast.SpecNode, ['root', 'data', 'params', 'plotDefaults']),
+  astKeys(ast.TableDataNode, ['options']),
+  //@ts-expect-error `TransformOptions` mixes in non-ast types https://github.com/dangotbanned/mosaic/blob/ebfc1b1e4821e453b036aeb04a22edec4f7cdf3e/packages/vgplot/spec/src/ast/TransformNode.ts#L46-L47
+  astKeys(ast.TransformNode, ['args', 'options']),
+  astKeys(ast.VConcatNode, ['children']),
+  astKeys(ast.VSpaceNode),
+  astKeys(ast.WindowFrameNode),
 ]);
 
 function* iterNodesIterable(iterable: Iterable<ASTAny>): Generator<ASTAny> {
