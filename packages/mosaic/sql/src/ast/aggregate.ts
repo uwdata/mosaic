@@ -36,7 +36,7 @@ export class AggregateNode extends ExprNode {
   ) {
     super(AGGREGATE);
     if (distinct && args.length === 0) {
-      throw new Error(`A DISTINCT aggregate requires an argument; ${name}() without arguments aggregates over all rows.`);
+      throw new Error(`A DISTINCT ${name} aggregate requires an argument; use count() without distinct to count all rows.`);
     }
     this.name = name;
     this.args = args;
