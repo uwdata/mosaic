@@ -1,9 +1,9 @@
 /**
- * @import { Selection } from '@uwdata/mosaic-core'
- * @import { FilterExpr } from '@uwdata/mosaic-sql'
+ * @import { Param, Selection } from '@uwdata/mosaic-core'
+ * @import { FilterExpr, TableRefNode } from '@uwdata/mosaic-sql'
  */
-import { clausePoints, coordinator, isParam, isSelection, queryFieldInfo, toDataColumns } from '@uwdata/mosaic-core';
-import { Query, desc } from '@uwdata/mosaic-sql';
+import { clausePoints, isParam, isSelection, queryFieldInfo, toDataColumns } from '@uwdata/mosaic-core';
+import { Query, asTableRef, desc } from '@uwdata/mosaic-sql';
 import { formatDate, formatLocaleAuto, formatLocaleNumber } from './util/format.js';
 import { Input, input } from './input.js';
 
@@ -25,7 +25,10 @@ let _id = -1;
  *  object that maps column names to format functions to use for that
  *  column's data. Each format function takes a value as input and generates
  *  formatted text or an HTML element to show in the table.
- * @param {string} [options.from] The name of a database table to use as a data
+ * @param {{ [name: string]: string | HTMLElement | SVGElement }} [options.header] An
+ *  object that maps column names to header labels, given as text or an HTML
+ *  element. If unspecified, the column name is used.
+ * @param {string | TableRefNode | Param<string | string[]>} [options.from] The backing table name or `tableRef()` node to use as a data
  *  source for this widget. Used in conjunction with the *columns* option.
  * @param {string[]} [options.columns] The name of database columns to include
  *  in the table component. If unspecified, all columns are included.
@@ -63,7 +66,10 @@ export class Table extends Input {
    *  object that maps column names to format functions to use for that
    *  column's data. Each format function takes a value as input and generates
    *  formatted text or an HTML element to show in the table.
-   * @param {string} [options.from] The name of a database table to use as a data
+   * @param {{ [name: string]: string | HTMLElement | SVGElement }} [options.header] An
+   *  object that maps column names to header labels, given as text or an HTML
+   *  element. If unspecified, the column name is used.
+   * @param {string | TableRefNode | Param<string | string[]>} [options.from] The backing table name or `tableRef()` node to use as a data
    *  source for this widget. Used in conjunction with the *columns* option.
    * @param {string[]} [options.columns] The name of database columns to include
    *  in the table component. If unspecified, all columns are included.
@@ -84,6 +90,7 @@ export class Table extends Input {
     columns = ['*'],
     align = {},
     format,
+    header = {},
     width,
     maxWidth,
     height = 500,
@@ -99,6 +106,7 @@ export class Table extends Input {
     this.columns = columns;
     this.format = format;
     this.align = align;
+    this.header = header;
     this.widths = typeof width === 'object' ? width : {};
 
     if (isParam(from)) {
@@ -157,7 +165,7 @@ export class Table extends Input {
       });
       this.body.addEventListener('pointerleave', () => {
         this.currentRow = -1;
-        this.selection.update(this.clause());
+        this.selection.update(this.clause(null));
       });
     }
 
@@ -166,13 +174,13 @@ export class Table extends Input {
   }
 
   sourceTable() {
-    return isParam(this.from) ? this.from.value : this.from;
+    return asTableRef(isParam(this.from) ? this.from.value : this.from);
   }
 
-  clause(rows = []) {
+  clause(rows) {
     const { data, limit, schema } = this;
     const fields = schema.map(s => s.column);
-    const values = rows.map(row => {
+    const values = rows?.map(row => {
       const { columns } = data[~~(row / limit)];
       return fields.map(f => columns[f][row % limit]);
     });
@@ -187,7 +195,7 @@ export class Table extends Input {
     this.requestQuery(query);
 
     // prefetch subsequent data batch
-    coordinator().prefetch(query.clone().offset(offset + this.limit));
+    this.coordinator?.prefetch(query.clone().offset(offset + this.limit));
   }
 
   async prepare() {
@@ -205,7 +213,10 @@ export class Table extends Input {
       const th = document.createElement('th');
       th.addEventListener('click', evt => this.sort(evt, column));
       th.appendChild(document.createElement('span'));
-      th.appendChild(document.createTextNode(column));
+      const label = Object.hasOwn(this.header, column) ? (this.header[column] ?? column) : column;
+      th.appendChild(label instanceof HTMLElement || label instanceof SVGElement
+        ? label
+        : document.createTextNode(String(label)));
       tr.appendChild(th);
     }
     thead.appendChild(tr);

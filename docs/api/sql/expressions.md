@@ -94,6 +94,18 @@ Named arguments can be included among the arguments of a `FunctionNode`, for exa
 new FunctionNode("struct_pack", [namedArg("x", 1), namedArg("y", column("foo"))])
 ```
 
+## nullif
+
+`nullif(a, b)`
+
+Create an AST node for a `NULLIF` function call, which returns `NULL` if _a_ and _b_ are equal and returns _a_ otherwise.
+String-valued arguments are interpreted as column references.
+A common use is to avoid division by zero:
+
+``` js
+div("total", nullif("count", 0))
+```
+
 ## positionalRef
 
 `positionalRef(index)`
@@ -159,6 +171,14 @@ Query.from("t").select(star(null, {
 ```
 
 A star is a column reference with the column name `*`, so `collectColumns` reports it as referencing all columns, along with any columns referenced by replacement expressions.
+
+## tableRef
+
+`tableRef(...ids)`
+
+Create an AST node that references a table or view by name.
+Multiple identifiers form a schema-qualified name, as in `tableRef("schema", "table")`; an array of identifiers is also accepted.
+Upon string coercion, each identifier will be properly quoted.
 
 ## tryCast
 
