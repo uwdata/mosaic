@@ -12,8 +12,10 @@ import { WithClauseNode } from '../ast/with.js';
 /**
  * Perform filter pushdown on a query: clone a query and push a filter into
  * the given base table via a CTE, so every reference to the table sees the
- * filtered rows. Skips scalar subqueries. Throws if the query references the
- * table under a different name path, as pushing down would otherwise drop the
+ * filtered rows. Skips scalar subqueries. Tables are matched by their full
+ * name path as written: `t1` and `main.t1` are not the same table. Throws if
+ * the query has no match but references a table whose path is a shorter or
+ * longer spelling of the given one, as pushing down would otherwise drop the
  * filter without notice.
  * @param query The query to clone and extend.
  * @param table The base table as a table name or table reference node.
@@ -42,7 +44,9 @@ export function filterPushdown(
     if (parent instanceof ColumnRefNode) {
       return; // a qualifier names a source, it does not introduce one
     }
-    if (node.name === tableRef.name && !arrayEquals(node.table, tableRef.table)) {
+    if (node.table.length !== tableRef.table.length && (
+      endsWith(node.table, tableRef.table) || endsWith(tableRef.table, node.table)
+    )) {
       conflicts.add(`${node}`);
     }
   });
@@ -119,4 +123,9 @@ function arrayEquals(a: unknown[], b: unknown[]) {
     if (a[i] !== b[i]) return false;
   }
   return true;
+}
+
+function endsWith(path: string[], suffix: string[]) {
+  const offset = path.length - suffix.length;
+  return offset >= 0 && suffix.every((s, i) => s === path[offset + i]);
 }
