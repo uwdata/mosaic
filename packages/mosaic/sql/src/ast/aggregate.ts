@@ -35,6 +35,9 @@ export class AggregateNode extends ExprNode {
     argOrder: OrderByExpr = []
   ) {
     super(AGGREGATE);
+    if (distinct && args.length === 0) {
+      throw new Error(`A DISTINCT aggregate requires an argument; ${name}() without arguments aggregates over all rows.`);
+    }
     this.name = name;
     this.args = args;
     this.isDistinct = distinct;
@@ -48,9 +51,6 @@ export class AggregateNode extends ExprNode {
    * @returns A new aggregate node.
    */
   distinct(isDistinct: boolean = true) {
-    if (isDistinct && this.args.length === 0) {
-      throw new Error(`AggregateNode.distinct requires an aggregate argument; ${this.name}() without arguments aggregates over all rows.`);
-    }
     return new AggregateNode(this.name, this.args, isDistinct, this.filter, this.order);
   }
 
