@@ -1,10 +1,6 @@
 import { expect, describe, it } from 'vitest';
 import { loadCSV, loadObjects } from '../src/index.js';
 
-// Resolve a fixture file path without node imports, which lack typings here.
-const dataFile = (name: string) =>
-  decodeURIComponent(new URL(`data/${name}`, import.meta.url).pathname);
-
 // Serialization only: read_csv binds against the named file, which does not
 // exist in the fixture database.
 describe('loadCSV', () => {
@@ -42,18 +38,21 @@ describe('loadCSV', () => {
     );
   });
 
-  // read_csv binds only if the file exists, hence on-disk fixtures
+  // read_csv binds only if the file exists, hence the on-disk fixture
+  const file = decodeURIComponent(
+    new URL('data/john\'s data.csv', import.meta.url).pathname
+  );
+  const quoted = file.replace('\'', '\'\'');
+
   it('escapes single quotes in file paths', async () => {
-    const file = dataFile('john\'s data.csv');
     await expect(loadCSV('data', file)).toBeValidQuery(
-      `CREATE TABLE IF NOT EXISTS "data" AS SELECT * FROM read_csv('${file.replaceAll('\'', '\'\'')}', auto_detect=TRUE, sample_size=-1)`
+      `CREATE TABLE IF NOT EXISTS "data" AS SELECT * FROM read_csv('${quoted}', auto_detect=TRUE, sample_size=-1)`
     );
   });
 
   it('escapes single quotes in string options', async () => {
-    const file = dataFile('quoted.csv');
-    await expect(loadCSV('data2', file, { quote: '\'' })).toBeValidQuery(
-      `CREATE TABLE IF NOT EXISTS "data2" AS SELECT * FROM read_csv('${file}', auto_detect=TRUE, sample_size=-1, quote='''')`
+    await expect(loadCSV('data', file, { quote: '\'' })).toBeValidQuery(
+      `CREATE TABLE IF NOT EXISTS "data" AS SELECT * FROM read_csv('${quoted}', auto_detect=TRUE, sample_size=-1, quote='''')`
     );
   });
 });
@@ -61,11 +60,11 @@ describe('loadCSV', () => {
 describe('loadObjects', () => {
   it('supports list-valued fields', async () => {
     const query = loadObjects('posts', [
-      { id: 1, title: 'duckdb v1.0', tags: ['release', 'duckdb'] },
-      { id: 2, title: 'mosaic v0.18', tags: ['release', 'mosaic'] }
+      { id: 1, tags: [3, 5] },
+      { id: 2, tags: [] }
     ]);
     await expect(query).toBeValidQuery(
-      'CREATE TABLE IF NOT EXISTS "posts" AS (SELECT 1 AS "id", \'duckdb v1.0\' AS "title", [\'release\', \'duckdb\'] AS "tags") UNION ALL (SELECT 2 AS "id", \'mosaic v0.18\' AS "title", [\'release\', \'mosaic\'] AS "tags")'
+      'CREATE TABLE IF NOT EXISTS "posts" AS (SELECT 1 AS "id", [3, 5] AS "tags") UNION ALL (SELECT 2 AS "id", [] AS "tags")'
     );
   });
 
@@ -79,10 +78,9 @@ describe('loadObjects', () => {
   });
 
   it('escapes double quotes in column names', async () => {
-    await expect(loadObjects('responses', [
-      { 'rating ("1-5")': 4, comment: 'ok' }
-    ])).toBeValidQuery(
-      'CREATE TABLE IF NOT EXISTS "responses" AS (SELECT 4 AS "rating (""1-5"")", \'ok\' AS "comment")'
+    const query = loadObjects('responses', [{ 'rating ("1-5")': 4 }]);
+    await expect(query).toBeValidQuery(
+      'CREATE TABLE IF NOT EXISTS "responses" AS (SELECT 4 AS "rating (""1-5"")")'
     );
   });
 });

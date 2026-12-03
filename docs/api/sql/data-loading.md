@@ -17,9 +17,9 @@ Create a `CREATE SCHEMA` query. Set _strict_ to `true` to omit `IF NOT EXISTS`.
 
 ## loadExtension
 
-`loadExtension(extensionName)`
+`loadExtension(extensionName, repository)`
 
-Generates a query to install and load a named DuckDB extension. For example, `vg.loadExtension("spatial")` will load the [`spatial` extension](https://duckdb.org/docs/extensions/spatial.html).
+Generates a query to install and load a named DuckDB extension. For example, `vg.loadExtension("spatial")` will load the [`spatial` extension](https://duckdb.org/docs/extensions/spatial.html). The optional _repository_ argument indicates the repository to install from, such as `"community"` for [community extensions](https://duckdb.org/community_extensions/).
 
 ## loadCSV
 
@@ -102,6 +102,7 @@ loadParquet("table1", "file.parquet", {
 `loadObjects(tableName, objects, options)`
 
 Generate a SQL query to create a table containing the values of the provided JavaScript _objects_.
+Array-valued properties become list columns and plain object properties become struct columns.
 
 The supported _options_ are:
 
