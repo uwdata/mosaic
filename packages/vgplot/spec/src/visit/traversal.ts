@@ -1,4 +1,5 @@
 import * as ast from '../ast/index.js';
+import { ASTNode } from '../ast/index.js';
 import type { ASTAny } from './types.js';
 
 /** The runtime type of `this.constructor` or static type of `typeof this`. */
@@ -66,10 +67,6 @@ const onlyChildren = <T extends ASTAny & { readonly children: ASTAny[] }>(inst: 
 const onlyOptionsNode = <T extends ASTAny & { readonly options: ast.OptionsNode }>(inst: T) => [
   inst.options,
 ];
-
-function doit() {
-  astKeys(ast.CSVDataNode, ['options']);
-}
 
 /**
  * Maps ASTNode types to the instance properties that require traversal.
@@ -173,12 +170,44 @@ export const CHILDREN_KEYS = new Map<Constructor<ASTAny>, Keys<any>>([
   astKeys(ast.WindowFrameNode),
 ]);
 
-function* iterNodesIterable(iterable: Iterable<ASTAny>): Generator<ASTAny> {
-  yield* iterable;
+function getAstKeys<AST extends ASTAny>(node: AST): Keys<AST> {
+  const match = CHILDREN_KEYS.get(node.constructor as Constructor<AST>) as Keys<AST>;
+  if (!match) {
+    throw new Error(`No implementation defined for '${node.constructor.name}'`);
+  }
+  return match;
 }
 
-function* iterNodesRecord(record: Record<string, ASTAny>): Generator<ASTAny> {
-  for (const name in record) {
-    yield record[name];
+const isArray = Array.isArray as (arg: any) => arg is readonly ASTAny[];
+
+/** Iterate over the direct children of `node`. */
+export function* iterChildren<AST extends ASTAny>(node: AST): Generator<ASTAny> {
+  const keys = getAstKeys(node);
+  for (const name of keys) {
+    const field = node[name] as AST[GetChildKeys<AST>] & ChildBoundNested;
+    if (field instanceof ASTNode) {
+      yield field;
+    } else if (isArray(field)) {
+      if (field.length) {
+        yield* field.values();
+      }
+    } else if (typeof field === 'object') {
+      for (const key in field) {
+        const inner = field[key];
+        if (inner instanceof ASTNode) {
+          yield inner;
+        } else if (isArray(inner) && inner.length && inner[0] instanceof ASTNode) {
+          yield* inner.values();
+        }
+      }
+    }
+  }
+}
+
+/** Recursively yield all descendant nodes, including `node` itself. */
+export function* iterDescendants<AST extends ASTAny>(node: AST): Generator<ASTAny> {
+  yield node;
+  for (const child of iterChildren(node)) {
+    yield* iterDescendants(child);
   }
 }
