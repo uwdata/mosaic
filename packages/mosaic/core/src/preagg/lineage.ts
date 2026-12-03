@@ -138,12 +138,7 @@ function columnRefs(expr: ExprNode): ColumnRefNode[] {
   return refs;
 }
 
-/**
- * Test if an expression contains a node of the given type.
- * @param expr The expression to test.
- * @param type The node class to search for.
- */
-export function hasNode(expr: SQLNode, type: new (...args: never[]) => SQLNode): boolean {
+function hasNode(expr: SQLNode, type: new (...args: never[]) => SQLNode): boolean {
   let found = false;
   walk(expr, node => {
     if (node instanceof type) return (found = true, -1);

@@ -1,4 +1,4 @@
-import { ExprNode, ScaleOptions, SelectQuery, Query, ExprValue, MaybeArray, FunctionNode, TableRefNode, VerbatimNode, createSchema, SelectClauseNode, OrderByNode, and, asNode, ceil, collectColumns, createTable, float64, floor, isBetween, isInDistinct, int32, literal, mul, round, scaleTransform, sub, rewrite, deepClone, isTableRef } from '@uwdata/mosaic-sql';
+import { ExprNode, ScaleOptions, SelectQuery, Query, ExprValue, MaybeArray, FunctionNode, TableRefNode, createSchema, SelectClauseNode, OrderByNode, and, asNode, ceil, collectColumns, createTable, float64, floor, isBetween, isInDistinct, int32, literal, mul, round, scaleTransform, sub, rewrite, deepClone } from '@uwdata/mosaic-sql';
 import type { BinMethod, ClauseDimension, ClauseSource, CompositeMetadata, IntervalDimension, IntervalMetadata, SelectionClause } from '../clause/index.js';
 import type { Coordinator } from '../Coordinator.js';
 import type { Connector } from '../connectors/Connector.js';
@@ -7,7 +7,6 @@ import type { Selection } from '../Selection.js';
 import { fnv_hash } from '../util/hash.js';
 import { resolvePositional } from '../util/positional.js';
 import { QueryError } from '../util/query-error.js';
-import { hasNode, queryScope, resolveRelation } from './lineage.js';
 import { preaggColumns, PreAggColumnsResult } from './preagg-columns.js';
 import { subqueryPushdown } from './subquery-pushdown.js';
 import type { SketchOptions } from './sufficient-statistics.js';
@@ -461,13 +460,6 @@ function preaggregateInfo(
   const { groupby, having, orderby, output, preagg, qualify, source } = preaggCols;
   const { columns = {} } = active;
   const selectClauses = query._select;
-
-  // bail if a column expression contains verbatim SQL text, as any
-  // column references within it can not be identified for pushdown
-  if (
-    !isTableRef(resolveRelation(query._from[0], queryScope(query)))
-    && Object.values(columns).some(c => hasNode(c, VerbatimNode))
-  ) return null;
 
   // top-level select and group by changes are overwritten below
   const pushed = subqueryPushdown(
