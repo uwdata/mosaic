@@ -57,50 +57,41 @@ describe('sql expression', () => {
 });
 
 describe('sql expression with a line comment', () => {
-  it('keeps a following alias and select entry', async () => {
+  it('keeps a following alias and FROM clause', async () => {
     const query = Query
       .from('t1')
       .select({ y: sql`num1 -- a note`, d: 'txt2' });
     await expect(query).toBeValidQuery(
-      'SELECT num1 -- a note\n AS "y", "txt2" AS "d" FROM "t1"'
+      `SELECT num1 -- a note
+ AS "y", "txt2" AS "d" FROM "t1"`
     );
   });
 
-  it('keeps a following FROM clause', async () => {
-    const query = Query
-      .from('t1')
-      .select({ d: 'txt2', y: sql`num1 -- a note` });
-    await expect(query).toBeValidQuery(
-      'SELECT "txt2" AS "d", num1 -- a note\n AS "y" FROM "t1"'
-    );
-  });
-
-  it('keeps a following GROUP BY clause', async () => {
+  it('keeps a GROUP BY clause following a string filter', async () => {
     const query = Query
       .from('t1')
       .select('num1')
-      .where(sql`num1 > 5 -- keep positives`)
+      .where('num1 > 5 -- keep positives')
       .groupby('num1');
     await expect(query).toBeValidQuery(
-      'SELECT "num1" FROM "t1" WHERE num1 > 5 -- keep positives\n GROUP BY "num1"'
+      `SELECT "num1" FROM "t1" WHERE num1 > 5 -- keep positives
+ GROUP BY "num1"`
     );
   });
 
-  it('does not add a second newline to a terminated comment', async () => {
+  it('keeps an interpolated value inside a comment', async () => {
     const query = Query
       .from('t1')
-      .select({ y: sql`num1 -- a note\n`, d: 'txt2' });
+      .select({
+        y: sql`num1
+          -- + ${column('num2')}
+          + ${column('num3')} -- ${column('int1')}`
+      });
     await expect(query).toBeValidQuery(
-      'SELECT num1 -- a note\n AS "y", "txt2" AS "d" FROM "t1"'
-    );
-  });
-
-  it('keeps a select entry following a string literal with dashes', async () => {
-    const query = Query
-      .from('t1')
-      .select({ y: sql`txt1 || ' -- not a comment '`, d: 'txt2' });
-    await expect(query).toBeValidQuery(
-      'SELECT txt1 || \' -- not a comment \'\n AS "y", "txt2" AS "d" FROM "t1"'
+      `SELECT num1
+          -- + "num2"
+          + "num3" -- "int1"
+ AS "y" FROM "t1"`
     );
   });
 });

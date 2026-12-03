@@ -59,11 +59,15 @@ import type {
 import { isNode } from '../../ast/node.js';
 import { quoteIdentifier } from '../../util/string.js';
 import { SQLCodeGenerator } from './sql.js';
-import { COLUMN_PARAM, COLUMN_REF, COLUMNS, CURRENT_ROW, FOLLOWING, FUNCTION, LAMBDA_VAR, LIST, PIVOT_QUERY, POSITIONAL_REF, PRECEDING, SELECT_QUERY, SET_OPERATION, SLICE, SUBSCRIPT, TABLE_REF, UNBOUNDED, WINDOW_EXTENT_EXPR } from '../../constants.js';
+import { COLUMN_PARAM, COLUMN_REF, COLUMNS, CURRENT_ROW, FOLLOWING, FUNCTION, LAMBDA_VAR, LIST, PIVOT_QUERY, POSITIONAL_REF, PRECEDING, SELECT_QUERY, SET_OPERATION, SLICE, SUBSCRIPT, TABLE_REF, UNBOUNDED, VERBATIM, WINDOW_EXTENT_EXPR } from '../../constants.js';
 
-// an open `--` comment would swallow whatever the serializer appends next;
-// `--` inside a string literal also matches, costing only a harmless newline
-const OPEN_LINE_COMMENT = /--[^\n]*$/;
+// An open `--` comment would swallow whatever the serializer appends next.
+// The text is not tokenized, so `--` in a string literal or block comment on
+// the last line also matches; that only costs an extra newline.
+function closeLineComment(sql: string): string {
+  const i = sql.lastIndexOf('--');
+  return i >= 0 && !sql.includes('\n', i) ? `${sql}\n` : sql;
+}
 
 /**
  * DuckDB SQL dialect visitor for converting AST nodes to DuckDB-compatible SQL.
@@ -163,9 +167,13 @@ export class DuckDBCodeGenerator extends SQLCodeGenerator {
 
   visitFragment(node: FragmentNode): string {
     const { spans } = node;
-    return spans.map((span: string | SQLNode) => {
-      return typeof span === 'string' ? span : this.toString(span);
-    }).join('');
+    // Spans are joined raw and closed once, so a node interpolated into a
+    // comment stays inside it.
+    return closeLineComment(spans.map((span: string | SQLNode) => {
+      return typeof span === 'string' ? span
+        : span.type === VERBATIM ? (span as VerbatimNode).value
+        : this.toString(span);
+    }).join(''));
   }
 
   visitFromClause(node: FromClauseNode): string {
@@ -511,7 +519,7 @@ export class DuckDBCodeGenerator extends SQLCodeGenerator {
 
   visitVerbatim(node: VerbatimNode): string {
     const { value } = node;
-    return OPEN_LINE_COMMENT.test(value) ? `${value}\n` : value;
+    return closeLineComment(value);
   }
 
   visitWhen(node: WhenNode): string {
