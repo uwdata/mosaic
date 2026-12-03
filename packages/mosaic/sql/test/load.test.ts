@@ -34,7 +34,7 @@ describe('loadCSV', () => {
       skip: 2
     };
     expect(loadCSV('table', 'data.csv', opt).toString()).toBe(
-      'CREATE TABLE IF NOT EXISTS "table" AS SELECT * FROM read_csv(\'data.csv\', auto_detect=false, sample_size=-1, all_varchar=true, columns={\'line\': \'VARCHAR\'}, force_not_null=[\'line\'], new_line=\'\\n\', header=false, skip=2)'
+      'CREATE TABLE IF NOT EXISTS "table" AS SELECT * FROM read_csv(\'data.csv\', auto_detect=FALSE, sample_size=-1, all_varchar=TRUE, columns={\'line\': \'VARCHAR\'}, force_not_null=[\'line\'], new_line=\'\\n\', header=FALSE, skip=2)'
     );
   });
 
