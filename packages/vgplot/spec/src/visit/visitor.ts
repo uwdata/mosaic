@@ -1,4 +1,5 @@
 import type * as ast from '../ast/index.js';
+import { iterDescendants } from './traversal.js';
 import type { ASTAny } from './types.js';
 
 const STOP = new Set(['ASTNode', 'Object']);
@@ -126,27 +127,15 @@ abstract class ASTTraverser<R> {
   protected abstract visitASTNode(node: ASTAny): R;
 }
 
-// oxlint-disable-next-line capitalized-comments
-export abstract class ASTVisitor extends ASTTraverser<void> /*implements VisitMethods<void>*/ {
+/** Base class for AST operators that only observe the contents of an AST. */
+export class ASTVisitor extends ASTTraverser<void> {
   protected visitASTNode(_node: ASTAny): void {
     return;
   }
-  protected recordOfNodes(record: Record<string, ASTAny>): void {
-    // oxlint-disable-next-line guard-for-in
-    for (const name in record) {
-      this.visit(record[name]);
-    }
-  }
-  protected iterableOfNodes(iterable: Iterable<ASTAny>): void {
-    for (const node of iterable) {
+
+  public traverse(root: ASTAny): void {
+    for (const node of iterDescendants(root)) {
       this.visit(node);
     }
-  }
-  visitSpecNode(node: ast.SpecNode): void {
-    const { root, data, params, plotDefaults } = node;
-    this.visit(root);
-    this.recordOfNodes(data);
-    this.recordOfNodes(params);
-    this.iterableOfNodes(plotDefaults);
   }
 }
