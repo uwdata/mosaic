@@ -11,104 +11,111 @@ import type { BinInterval } from './index.js';
 import type { Legend } from './spec/PlotLegend.js';
 import { ASTVisitor } from './visit/visitor.js';
 
+class Description {
+  constructor(
+    readonly marks = new Set<ast.PlotMarkNode['name']>(),
+    readonly inputs = new Set<ast.InputNode['name']>(),
+    readonly interactors = new Set<ast.PlotInteractorNode['name']>(),
+    readonly plotAttributes = new Set<PlotAttributeName>(),
+    public hasParam: boolean = false,
+    public hasSelection: boolean = false,
+    public hasSQLExpression: boolean = false,
+    public hasLegend: boolean = false,
+    public hasFixed: boolean = false,
+    public hasTransform: boolean = false,
+    public hasWindowFrame: boolean = false,
+    readonly paramDetail: { array: boolean; date: boolean; column: boolean; value: boolean } = {
+      array: false,
+      date: false,
+      column: false,
+      value: false,
+    },
+    readonly selectionDetail: { include: boolean; selects: Set<ast.SelectionNode['select']> } = {
+      include: false,
+      selects: new Set(),
+    },
+    readonly legendDetail: { for: boolean; channels: Set<Legend['legend']> } = {
+      for: false,
+      channels: new Set(),
+    },
+    readonly transformDetail: {
+      bin: Set<BinInterval | 'infer'>;
+      names: Set<TransformName>;
+      orderby: boolean;
+      partitionby: boolean;
+      distinct: boolean;
+    } = { bin: new Set(), names: new Set(), orderby: false, partitionby: false, distinct: false },
+  ) {}
+
+  finish(): unknown {
+    throw new Error('Description.finish() is not yet implemented');
+  }
+}
+
 class ASTDescribe extends ASTVisitor {
-  marks: Set<ast.PlotMarkNode['name']>;
-  inputs: Set<ast.InputNode['name']>;
-  interactors: Set<ast.PlotInteractorNode['name']>;
-  plotAttributes: Set<PlotAttributeName>;
-  hasParam: boolean;
-  hasSelection: boolean;
-  hasSQLExpression: boolean;
-  hasLegend: boolean;
-  hasFixed: boolean;
-  hasTransform: boolean;
-  hasWindowFrame: boolean;
-  paramDetail: { array: boolean; date: boolean; column: boolean; value: boolean };
-  selectionDetail: { include: boolean; selects: Set<ast.SelectionNode['select']> };
-  legendDetail: { for: boolean; channels: Set<Legend['legend']> };
-  transformDetail: {
-    bin: Set<BinInterval | 'infer'>;
-    names: Set<TransformName>;
-    orderby: boolean;
-    partitionby: boolean;
-    distinct: boolean;
-  };
+  private inner: Description;
 
   constructor() {
     super();
-    this.marks = new Set();
-    this.inputs = new Set();
-    this.interactors = new Set();
-    this.plotAttributes = new Set();
-    this.hasParam = false;
-    this.hasSelection = false;
-    this.hasSQLExpression = false;
-    this.hasLegend = false;
-    this.hasFixed = false;
-    this.hasTransform = false;
-    this.hasWindowFrame = false;
-    this.paramDetail = { array: false, date: false, column: false, value: false };
-    this.selectionDetail = { include: false, selects: new Set() };
-    this.legendDetail = { for: false, channels: new Set() };
-    this.transformDetail = {
-      bin: new Set(),
-      names: new Set(),
-      orderby: false,
-      partitionby: false,
-      distinct: false,
-    };
+    this.inner = new Description();
+  }
+
+  collect(): ReturnType<Description['finish']> {
+    return this.inner.finish();
   }
   visitColumnParamRefNode(_node: ast.ColumnParamRefNode): void {
-    this.paramDetail.column = true;
+    this.inner.paramDetail.column = true;
   }
   visitExpressionNode(_node: ast.ExpressionNode): void {
-    this.hasSQLExpression = true;
+    this.inner.hasSQLExpression = true;
   }
   visitInputNode(node: ast.InputNode): void {
-    this.inputs.add(node.name);
+    this.inner.inputs.add(node.name);
   }
   visitParamArrayNode(_node: ast.ParamArrayNode): void {
-    this.paramDetail.array = true;
+    this.inner.paramDetail.array = true;
   }
   visitParamDateNode(_node: ast.ParamDateNode): void {
-    this.paramDetail.date = true;
+    this.inner.paramDetail.date = true;
   }
   visitParamValueNode(_node: ast.ParamValueNode): void {
-    this.paramDetail.value = true;
+    this.inner.paramDetail.value = true;
   }
   visitPlotAttributeNode(node: ast.PlotAttributeNode): void {
-    this.plotAttributes.add(node.name);
+    this.inner.plotAttributes.add(node.name);
   }
   visitPlotFixedNode(_node: ast.PlotFixedNode): void {
-    this.hasFixed = true;
+    this.inner.hasFixed = true;
   }
   visitPlotInteractorNode(node: ast.PlotInteractorNode): void {
-    this.interactors.add(node.name);
+    this.inner.interactors.add(node.name);
   }
   visitPlotLegendNode(node: ast.PlotLegendNode): void {
-    this.hasLegend = true;
-    this.legendDetail.channels.add(node.name);
+    this.inner.hasLegend = true;
+    const { legendDetail } = this.inner;
+    legendDetail.channels.add(node.name);
     if ('for' in node.options.options) {
-      this.legendDetail.for = true;
+      legendDetail.for = true;
     }
   }
   visitPlotMarkNode(node: ast.PlotMarkNode): void {
-    this.marks.add(node.name);
+    this.inner.marks.add(node.name);
   }
   visitIncludeNode(_node: ast.IncludeNode): void {
-    this.selectionDetail.include = true;
+    this.inner.selectionDetail.include = true;
   }
   visitSelectionNode(node: ast.SelectionNode): void {
-    this.hasSelection = true;
-    this.selectionDetail.selects.add(node.select);
+    const { inner } = this;
+    inner.hasSelection = true;
+    inner.selectionDetail.selects.add(node.select);
   }
   visitSpecNode(node: ast.SpecNode): void {
-    this.hasParam = Object.keys(node.params).length >= 1;
+    this.inner.hasParam = Object.keys(node.params).length >= 1;
   }
 
   visitBinTransformNode(node: ast.BinTransformNode): void {
-    this.hasTransform = true;
-    const { transformDetail } = this;
+    this.inner.hasTransform = true;
+    const { transformDetail } = this.inner;
     if ('interval' in node.options.options) {
       const value = node.options.options.interval.toJSON();
       if (typeof value === 'string') {
@@ -120,8 +127,8 @@ class ASTDescribe extends ASTVisitor {
     transformDetail.names.add('bin');
   }
   visitTransformNode(node: ast.TransformNode): void {
-    this.hasTransform = true;
-    const { transformDetail } = this;
+    this.inner.hasTransform = true;
+    const { transformDetail } = this.inner;
     transformDetail.names.add(node.name);
     const { distinct, orderby, partitionby } = node.options;
     transformDetail.distinct ||= Boolean(distinct);
@@ -131,7 +138,7 @@ class ASTDescribe extends ASTVisitor {
 
   /** Could have detail, but there's only 2 examples that use it. */
   visitWindowFrameNode(_node: ast.WindowFrameNode): void {
-    this.hasWindowFrame = true;
+    this.inner.hasWindowFrame = true;
   }
 
   // TODO
@@ -149,9 +156,8 @@ class ASTDescribe extends ASTVisitor {
   visitPlotFromNode: (node: ast.PlotFromNode) => void;
 }
 
-export function astDescribe(spec: ast.SpecNode): unknown {
+export function astDescribe(spec: ast.SpecNode): ReturnType<ASTDescribe['collect']> {
   const visitor = new ASTDescribe();
   visitor.traverse(spec);
-
-  throw new Error('TODO @dangotbanned: think about how to present what we collect');
+  return visitor.collect();
 }
