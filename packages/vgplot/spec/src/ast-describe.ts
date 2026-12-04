@@ -81,6 +81,39 @@ class Description {
     return Boolean(title) || description || credit;
   }
 
+  /**
+   * Group details by where the features are documented on the [API Reference][1].
+   *
+   * This view would be useful for connecting those features to the examples that use them.
+   *
+   * [1]: https://idl.uw.edu/mosaic/api/
+   */
+  // oxlint-disable-next-line typescript/explicit-function-return-type
+  byPackage() {
+    const {
+      paramDetail,
+      selectionDetail,
+      hasSQLExpression,
+      transformDetail,
+      dataDetail,
+      inputs,
+      marks,
+      interactors,
+      plotAttributes,
+      parents,
+      legendDetail,
+      hasFixed,
+      metaDetail,
+    } = this;
+    return {
+      core: { paramDetail, selectionDetail },
+      sql: { hasSQLExpression, transformDetail, dataDetail },
+      inputs: { inputs },
+      vgplot: { parents, plotAttributes, hasFixed, marks, interactors, legendDetail },
+      spec: { metaDetail },
+    };
+  }
+
   finish(): unknown {
     throw new Error('Description.finish() is not yet implemented');
   }
