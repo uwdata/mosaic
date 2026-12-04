@@ -4,7 +4,15 @@ import type { ASTAny } from './types.js';
 
 const STOP = new Set(['ASTNode', 'Object']);
 
-const getProto = Object.getPrototypeOf;
+/**
+ * Use to climb up the prototype chain.
+ *
+ * The first call should pass `instance.constructor`, with all subsequent calls just passing the
+ * result back in for the next one.
+ */
+const getParentClass = Object.getPrototypeOf as (
+  constructor: object['constructor'],
+) => object['constructor'];
 
 type ASTExports = typeof ast;
 export type KnownASTNodeName = keyof ASTExports;
@@ -109,7 +117,7 @@ abstract class ASTTraverser<R> {
         this.resolvedCache.set(classNameOriginal, methodName);
         return methodName;
       }
-      ctor = getProto(ctor).constructor;
+      ctor = getParentClass(ctor);
       className = ctor?.name;
     }
     return 'visitASTNode';
