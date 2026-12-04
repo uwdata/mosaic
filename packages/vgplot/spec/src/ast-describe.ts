@@ -24,6 +24,7 @@ class Description {
     public hasFixed: boolean = false,
     public hasTransform: boolean = false,
     public hasWindowFrame: boolean = false,
+    public hasMeta: boolean = false,
     readonly paramDetail: { array: boolean; date: boolean; column: boolean; value: boolean } = {
       array: false,
       date: false,
@@ -45,6 +46,11 @@ class Description {
       partitionby: boolean;
       distinct: boolean;
     } = { bin: new Set(), names: new Set(), orderby: false, partitionby: false, distinct: false },
+    public metaDetail: { title: string | undefined; description: boolean; credit: boolean } = {
+      title: undefined,
+      description: false,
+      credit: false,
+    },
   ) {}
 
   finish(): unknown {
@@ -110,7 +116,13 @@ class ASTDescribe extends ASTVisitor {
     inner.selectionDetail.selects.add(node.select);
   }
   visitSpecNode(node: ast.SpecNode): void {
-    this.inner.hasParam = Object.keys(node.params).length >= 1;
+    const { inner } = this;
+    inner.hasParam = Object.keys(node.params).length >= 1;
+    if ('meta' in node) {
+      inner.hasMeta = true;
+      const { title, description, credit } = node.meta;
+      inner.metaDetail = { title, description: Boolean(description), credit: Boolean(credit) };
+    }
   }
 
   visitBinTransformNode(node: ast.BinTransformNode): void {
