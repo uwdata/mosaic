@@ -19,14 +19,8 @@ class Description {
     readonly interactors = new Set<ast.PlotInteractorNode['name']>(),
     readonly plotAttributes = new Set<PlotAttributeName>(),
     readonly parents = new Set<'plot' | 'hconcat' | 'vconcat' | string>(),
-    public hasParam: boolean = false,
-    public hasSelection: boolean = false,
     public hasSQLExpression: boolean = false,
-    public hasLegend: boolean = false,
     public hasFixed: boolean = false,
-    public hasTransform: boolean = false,
-    public hasWindowFrame: boolean = false,
-    public hasMeta: boolean = false,
     readonly paramDetail: { array: boolean; date: boolean; column: boolean; value: boolean } = {
       array: false,
       date: false,
@@ -47,7 +41,15 @@ class Description {
       orderby: boolean;
       partitionby: boolean;
       distinct: boolean;
-    } = { bin: new Set(), names: new Set(), orderby: false, partitionby: false, distinct: false },
+      frame: boolean;
+    } = {
+      bin: new Set(),
+      names: new Set(),
+      orderby: false,
+      partitionby: false,
+      distinct: false,
+      frame: false,
+    },
     public metaDetail: { title: string | undefined; description: boolean; credit: boolean } = {
       title: undefined,
       description: false,
@@ -60,6 +62,24 @@ class Description {
       objects: boolean;
     } = { fileTypes: new Set(), fileNames: new Set(), query: false, objects: false },
   ) {}
+
+  get hasParam(): boolean {
+    const { array, date, column, value } = this.paramDetail;
+    return array || date || column || value;
+  }
+  get hasSelection(): boolean {
+    return Boolean(this.selectionDetail.selects.size);
+  }
+  get hasTransform(): boolean {
+    return Boolean(this.transformDetail.names.size);
+  }
+  get hasLegend(): boolean {
+    return Boolean(this.legendDetail.channels.size);
+  }
+  get hasMeta(): boolean {
+    const { title, description, credit } = this.metaDetail;
+    return Boolean(title) || description || credit;
+  }
 
   finish(): unknown {
     throw new Error('Description.finish() is not yet implemented');
@@ -105,7 +125,6 @@ class ASTDescribe extends ASTVisitor {
     this.inner.interactors.add(node.name);
   }
   visitPlotLegendNode(node: ast.PlotLegendNode): void {
-    this.inner.hasLegend = true;
     const { legendDetail } = this.inner;
     legendDetail.channels.add(node.name);
     if ('for' in node.options.options) {
@@ -119,21 +138,15 @@ class ASTDescribe extends ASTVisitor {
     this.inner.selectionDetail.include = true;
   }
   visitSelectionNode(node: ast.SelectionNode): void {
-    const { inner } = this;
-    inner.hasSelection = true;
-    inner.selectionDetail.selects.add(node.select);
+    this.inner.selectionDetail.selects.add(node.select);
   }
   visitSpecNode(node: ast.SpecNode): void {
-    const { inner } = this;
-    inner.hasParam = Object.keys(node.params).length >= 1;
     if ('meta' in node) {
-      inner.hasMeta = true;
       const { title, description, credit } = node.meta;
-      inner.metaDetail = { title, description: Boolean(description), credit: Boolean(credit) };
+      this.inner.metaDetail = { title, description: Boolean(description), credit: Boolean(credit) };
     }
   }
   visitBinTransformNode(node: ast.BinTransformNode): void {
-    this.inner.hasTransform = true;
     const { transformDetail } = this.inner;
     if ('interval' in node.options.options) {
       const value = node.options.options.interval.toJSON();
@@ -146,7 +159,6 @@ class ASTDescribe extends ASTVisitor {
     transformDetail.names.add('bin');
   }
   visitTransformNode(node: ast.TransformNode): void {
-    this.inner.hasTransform = true;
     const { transformDetail } = this.inner;
     transformDetail.names.add(node.name);
     const { distinct, orderby, partitionby } = node.options;
@@ -156,7 +168,7 @@ class ASTDescribe extends ASTVisitor {
   }
   /** Could have detail, but there's only 2 examples that use it. */
   visitWindowFrameNode(_node: ast.WindowFrameNode): void {
-    this.inner.hasWindowFrame = true;
+    this.inner.transformDetail.frame = true;
   }
   visitFileDataNode(node: ast.FileDataNode<FileType, any>): void {
     const { dataDetail } = this.inner;
