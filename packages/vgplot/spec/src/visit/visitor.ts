@@ -141,9 +141,10 @@ export class ASTVisitor extends ASTTraverser<void> {
     return;
   }
 
-  public traverse(root: ASTAny): void {
+  public traverse(root: ASTAny): this {
     for (const node of iterDescendants(root)) {
       this.visit(node);
     }
+    return this;
   }
 }

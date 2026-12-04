@@ -157,7 +157,5 @@ class ASTDescribe extends ASTVisitor {
 }
 
 export function astDescribe(spec: ast.SpecNode): ReturnType<ASTDescribe['collect']> {
-  const visitor = new ASTDescribe();
-  visitor.traverse(spec);
-  return visitor.collect();
+  return new ASTDescribe().traverse(spec).collect();
 }

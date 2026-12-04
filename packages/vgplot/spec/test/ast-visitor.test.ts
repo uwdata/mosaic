@@ -52,14 +52,12 @@ describe('ASTVisitor', () => {
   });
 
   it('calls exact overrides', () => {
-    const visitor = new TestVisitor();
-    visitor.traverse(specNode('csv'));
-    expect(visitor.collectSeen()).toEqual({ SpecNode: 1, CSVDataNode: 1 });
+    const seen = new TestVisitor().traverse(specNode('csv')).collectSeen();
+    expect(seen).toEqual({ SpecNode: 1, CSVDataNode: 1 });
   });
 
   it('calls loose overrides', () => {
-    const visitor = new TestVisitor();
-    visitor.traverse(specNode('parquet'));
-    expect(visitor.collectSeen()).toEqual({ SpecNode: 1, DataNode: 1 });
+    const seen = new TestVisitor().traverse(specNode('parquet')).collectSeen();
+    expect(seen).toEqual({ SpecNode: 1, DataNode: 1 });
   });
 });
