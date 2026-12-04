@@ -18,12 +18,12 @@ type ASTExports = typeof ast;
 export type KnownASTNodeName = keyof ASTExports;
 export type KnownASTNode = ASTExports[KnownASTNodeName];
 export type VisitName<N extends string = string> = `visit${N}`;
-type ConcreteASTNodeName = Exclude<
+export type ConcreteASTNodeName = Exclude<
   KnownASTNodeName,
   'ASTNode' | 'QueryDataNode' | 'DataNode' | 'FileDataNode' | 'ParamNode'
 >;
 
-type GenerateVisitMethods<NodeNames extends KnownASTNodeName, R> = {
+export type GenerateVisitMethods<NodeNames extends KnownASTNodeName, R> = {
   [N in NodeNames as VisitName<N>]: (node: InstanceType<ASTExports[N]>) => R;
 };
 export type VisitMethods<R> = GenerateVisitMethods<KnownASTNodeName, R>;
@@ -137,7 +137,7 @@ abstract class ASTTraverser<R> {
 
 /** Base class for AST operators that only observe the contents of an AST. */
 export class ASTVisitor extends ASTTraverser<void> {
-  protected visitASTNode(_node: ASTAny): void {
+  visitASTNode(_node: ASTAny): void {
     return;
   }
 
