@@ -1,4 +1,4 @@
-export { ASTNode } from './ASTNode.js';
+export { ASTNode, ParentNode } from './ASTNode.js';
 export { ColumnParamRefNode } from './ColumnParamRefNode.js';
 export {
   CSVDataNode,

@@ -20,7 +20,7 @@ export type KnownASTNode = ASTExports[KnownASTNodeName];
 export type VisitName<N extends string = string> = `visit${N}`;
 export type ConcreteASTNodeName = Exclude<
   KnownASTNodeName,
-  'ASTNode' | 'QueryDataNode' | 'DataNode' | 'FileDataNode' | 'ParamNode'
+  'ASTNode' | 'QueryDataNode' | 'DataNode' | 'FileDataNode' | 'ParamNode' | 'ParentNode'
 >;
 
 export type GenerateVisitMethods<NodeNames extends KnownASTNodeName, R> = {
@@ -44,6 +44,7 @@ export abstract class Require1Test<R> implements VisitMethodsPartial<R> {
  * prototype-chain-fallback.
  */
 export abstract class RequireAllTest<R> implements VisitMethods<R> {
+  abstract visitParentNode: (node: ast.ParentNode) => R;
   abstract visitASTNode: (node: ASTAny) => R;
   abstract visitColumnParamRefNode: (node: ast.ColumnParamRefNode) => R;
   abstract visitCSVDataNode: (node: ast.CSVDataNode) => R;

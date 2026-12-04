@@ -18,6 +18,7 @@ class Description {
     readonly inputs = new Set<ast.InputNode['name']>(),
     readonly interactors = new Set<ast.PlotInteractorNode['name']>(),
     readonly plotAttributes = new Set<PlotAttributeName>(),
+    readonly parents = new Set<'plot' | 'hconcat' | 'vconcat' | string>(),
     public hasParam: boolean = false,
     public hasSelection: boolean = false,
     public hasSQLExpression: boolean = false,
@@ -131,7 +132,6 @@ class ASTDescribe extends ASTVisitor {
       inner.metaDetail = { title, description: Boolean(description), credit: Boolean(credit) };
     }
   }
-
   visitBinTransformNode(node: ast.BinTransformNode): void {
     this.inner.hasTransform = true;
     const { transformDetail } = this.inner;
@@ -154,7 +154,6 @@ class ASTDescribe extends ASTVisitor {
     transformDetail.orderby ||= Boolean(orderby.length);
     transformDetail.partitionby ||= Boolean(partitionby.length);
   }
-
   /** Could have detail, but there's only 2 examples that use it. */
   visitWindowFrameNode(_node: ast.WindowFrameNode): void {
     this.inner.hasWindowFrame = true;
@@ -170,12 +169,9 @@ class ASTDescribe extends ASTVisitor {
   visitTableDataNode(_node: ast.TableDataNode): void {
     this.inner.dataDetail.query = true;
   }
-
-  // Probably too common to be helpful
-  visitPlotNode: (node: ast.PlotNode) => void;
-  visitHConcatNode: (node: ast.HConcatNode) => void;
-  visitVConcatNode: (node: ast.VConcatNode) => void;
-  visitPlotFromNode: (node: ast.PlotFromNode) => void;
+  visitParentNode(node: ast.ParentNode): void {
+    this.inner.parents.add(node.type);
+  }
 }
 
 export function astDescribe(spec: ast.SpecNode): ReturnType<ASTDescribe['collect']> {
