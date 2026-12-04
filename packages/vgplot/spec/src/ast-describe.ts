@@ -114,8 +114,9 @@ class Description {
     };
   }
 
-  finish(): unknown {
-    throw new Error('Description.finish() is not yet implemented');
+  /** TODO dangotbanned: replace using `byPackage` here when there's a tabular representation. */
+  finish(): ReturnType<Description['byPackage']> {
+    return this.byPackage();
   }
 }
 
