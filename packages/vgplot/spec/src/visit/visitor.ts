@@ -1,5 +1,4 @@
-import {
-  ASTNode,
+import type {
   BinTransformNode,
   ColumnParamRefNode,
   CSVDataNode,
@@ -129,10 +128,11 @@ abstract class ASTTraverser<R> {
 }
 
 export abstract class ASTVisitor extends ASTTraverser<void> {
-  visitASTNode(node: ASTAny): void {
+  visitASTNode(_node: ASTAny): void {
     return;
   }
   protected recordOfNodes(record: Record<string, ASTAny>): void {
+    // oxlint-disable-next-line guard-for-in
     for (const name in record) {
       this.visit(record[name]);
     }
