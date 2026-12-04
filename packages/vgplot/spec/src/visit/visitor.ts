@@ -1,38 +1,4 @@
-import type {
-  BinTransformNode,
-  ColumnParamRefNode,
-  CSVDataNode,
-  DataNode,
-  ExpressionNode,
-  FileDataNode,
-  HConcatNode,
-  HSpaceNode,
-  IncludeNode,
-  InputNode,
-  JSONDataNode,
-  LiteralJSONDataNode,
-  LiteralNode,
-  OptionsNode,
-  ParamNode,
-  ParamRefNode,
-  ParquetDataNode,
-  PlotAttributeNode,
-  PlotFixedNode,
-  PlotFromNode,
-  PlotInteractorNode,
-  PlotLegendNode,
-  PlotMarkNode,
-  PlotNode,
-  QueryDataNode,
-  SelectionNode,
-  SpatialDataNode,
-  SpecNode,
-  TableDataNode,
-  TransformNode,
-  VConcatNode,
-  VSpaceNode,
-  WindowFrameNode,
-} from '../ast/index.js';
+import type * as ast from '../ast/index.js';
 import type { ASTAny } from './types.js';
 
 const STOP = new Set(['ASTNode', 'Object']);
@@ -92,39 +58,39 @@ abstract class ASTTraverser<R> {
    */
   abstract visitASTNode(node: ASTAny): R;
 
-  abstract visitBinTransformNode(node: BinTransformNode): R;
-  abstract visitColumnParamRefNode(node: ColumnParamRefNode): R;
-  abstract visitCSVDataNode(node: CSVDataNode): R;
-  abstract visitDataNode(node: DataNode): R;
-  abstract visitExpressionNode(node: ExpressionNode): R;
-  abstract visitFileDataNode(node: FileDataNode<any, any>): R;
-  abstract visitHConcatNode(node: HConcatNode): R;
-  abstract visitHSpaceNode(node: HSpaceNode): R;
-  abstract visitIncludeNode(node: IncludeNode): R;
-  abstract visitInputNode(node: InputNode): R;
-  abstract visitJSONDataNode(node: JSONDataNode): R;
-  abstract visitLiteralJSONDataNode(node: LiteralJSONDataNode): R;
-  abstract visitLiteralNode(node: LiteralNode<any>): R;
-  abstract visitOptionsNode(node: OptionsNode): R;
-  abstract visitParamNode(node: ParamNode): R;
-  abstract visitParamRefNode(node: ParamRefNode): R;
-  abstract visitParquetDataNode(node: ParquetDataNode): R;
-  abstract visitPlotAttributeNode(node: PlotAttributeNode): R;
-  abstract visitPlotFixedNode(node: PlotFixedNode): R;
-  abstract visitPlotFromNode(node: PlotFromNode): R;
-  abstract visitPlotInteractorNode(node: PlotInteractorNode): R;
-  abstract visitPlotLegendNode(node: PlotLegendNode): R;
-  abstract visitPlotMarkNode(node: PlotMarkNode): R;
-  abstract visitPlotNode(node: PlotNode): R;
-  abstract visitQueryDataNode(node: QueryDataNode<any>): R;
-  abstract visitSelectionNode(node: SelectionNode): R;
-  abstract visitSpatialDataNode(node: SpatialDataNode): R;
-  abstract visitSpecNode(node: SpecNode): R;
-  abstract visitTableDataNode(node: TableDataNode): R;
-  abstract visitTransformNode(node: TransformNode): R;
-  abstract visitVConcatNode(node: VConcatNode): R;
-  abstract visitVSpaceNode(node: VSpaceNode): R;
-  abstract visitWindowFrameNode(node: WindowFrameNode): R;
+  abstract visitBinTransformNode(node: ast.BinTransformNode): R;
+  abstract visitColumnParamRefNode(node: ast.ColumnParamRefNode): R;
+  abstract visitCSVDataNode(node: ast.CSVDataNode): R;
+  abstract visitDataNode(node: ast.DataNode): R;
+  abstract visitExpressionNode(node: ast.ExpressionNode): R;
+  abstract visitFileDataNode(node: ast.FileDataNode<any, any>): R;
+  abstract visitHConcatNode(node: ast.HConcatNode): R;
+  abstract visitHSpaceNode(node: ast.HSpaceNode): R;
+  abstract visitIncludeNode(node: ast.IncludeNode): R;
+  abstract visitInputNode(node: ast.InputNode): R;
+  abstract visitJSONDataNode(node: ast.JSONDataNode): R;
+  abstract visitLiteralJSONDataNode(node: ast.LiteralJSONDataNode): R;
+  abstract visitLiteralNode(node: ast.LiteralNode<any>): R;
+  abstract visitOptionsNode(node: ast.OptionsNode): R;
+  abstract visitParamNode(node: ast.ParamNode): R;
+  abstract visitParamRefNode(node: ast.ParamRefNode): R;
+  abstract visitParquetDataNode(node: ast.ParquetDataNode): R;
+  abstract visitPlotAttributeNode(node: ast.PlotAttributeNode): R;
+  abstract visitPlotFixedNode(node: ast.PlotFixedNode): R;
+  abstract visitPlotFromNode(node: ast.PlotFromNode): R;
+  abstract visitPlotInteractorNode(node: ast.PlotInteractorNode): R;
+  abstract visitPlotLegendNode(node: ast.PlotLegendNode): R;
+  abstract visitPlotMarkNode(node: ast.PlotMarkNode): R;
+  abstract visitPlotNode(node: ast.PlotNode): R;
+  abstract visitQueryDataNode(node: ast.QueryDataNode<any>): R;
+  abstract visitSelectionNode(node: ast.SelectionNode): R;
+  abstract visitSpatialDataNode(node: ast.SpatialDataNode): R;
+  abstract visitSpecNode(node: ast.SpecNode): R;
+  abstract visitTableDataNode(node: ast.TableDataNode): R;
+  abstract visitTransformNode(node: ast.TransformNode): R;
+  abstract visitVConcatNode(node: ast.VConcatNode): R;
+  abstract visitVSpaceNode(node: ast.VSpaceNode): R;
+  abstract visitWindowFrameNode(node: ast.WindowFrameNode): R;
 }
 
 export abstract class ASTVisitor extends ASTTraverser<void> {
@@ -142,7 +108,7 @@ export abstract class ASTVisitor extends ASTTraverser<void> {
       this.visit(node);
     }
   }
-  visitSpecNode(node: SpecNode): void {
+  visitSpecNode(node: ast.SpecNode): void {
     const { root, data, params, plotDefaults } = node;
     this.visit(root);
     this.recordOfNodes(data);
