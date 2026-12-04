@@ -4,6 +4,7 @@
  * Intended as a metadata collection tool that produces tags we can attach to examples.
  */
 
+import type { FileType } from './ast/DataNode.js';
 import type * as ast from './ast/index.js';
 import type { PlotAttributeName } from './config/plots.js';
 import type { TransformName } from './config/transforms.js';
@@ -51,6 +52,12 @@ class Description {
       description: false,
       credit: false,
     },
+    readonly dataDetail: {
+      fileTypes: Set<FileType>;
+      fileNames: Set<string>;
+      query: boolean;
+      objects: boolean;
+    } = { fileTypes: new Set(), fileNames: new Set(), query: false, objects: false },
   ) {}
 
   finish(): unknown {
@@ -152,14 +159,17 @@ class ASTDescribe extends ASTVisitor {
   visitWindowFrameNode(_node: ast.WindowFrameNode): void {
     this.inner.hasWindowFrame = true;
   }
-
-  // TODO
-  visitCSVDataNode: (node: ast.CSVDataNode) => void;
-  visitJSONDataNode: (node: ast.JSONDataNode) => void;
-  visitLiteralJSONDataNode: (node: ast.LiteralJSONDataNode) => void;
-  visitParquetDataNode: (node: ast.ParquetDataNode) => void;
-  visitSpatialDataNode: (node: ast.SpatialDataNode) => void;
-  visitTableDataNode: (node: ast.TableDataNode) => void;
+  visitFileDataNode(node: ast.FileDataNode<FileType, any>): void {
+    const { dataDetail } = this.inner;
+    dataDetail.fileTypes.add(node.format);
+    dataDetail.fileNames.add(node.file);
+  }
+  visitLiteralJSONDataNode(_node: ast.LiteralJSONDataNode): void {
+    this.inner.dataDetail.objects = true;
+  }
+  visitTableDataNode(_node: ast.TableDataNode): void {
+    this.inner.dataDetail.query = true;
+  }
 
   // Probably too common to be helpful
   visitPlotNode: (node: ast.PlotNode) => void;

@@ -28,7 +28,7 @@ export const CSV_DATA = 'csv';
 export const JSON_DATA = 'json';
 export const SPATIAL_DATA = 'spatial';
 
-type FileType = 'parquet' | 'csv' | 'json' | 'spatial';
+export type FileType = 'parquet' | 'csv' | 'json' | 'spatial';
 type LoadMethod = 'loadParquet' | 'loadCSV' | 'loadJSON' | 'loadSpatial';
 type Format = FileType | 'table';
 type ParseFn =
