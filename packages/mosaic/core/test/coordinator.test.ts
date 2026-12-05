@@ -202,6 +202,62 @@ describe('coordinator', () => {
     expect(requests).toHaveLength(2);
   });
 
+  it('does not deliver results to a disconnected client', async () => {
+    const { connector, requests } = heldConnector();
+    const coord = new Coordinator(connector, { logger: null, cache: false, consolidate: false });
+    let results = 0;
+    const client = new TestClient(Query.from('t').select('x'), undefined, {
+      queryResult() { results += 1; return this; }
+    });
+    coord.connect(client);
+    await wait();
+    client.destroy();
+    requests[0].resolve([]);
+    await wait();
+    expect(results).toBe(0);
+  });
+
+  it('does not deliver errors to clients removed by clear', async () => {
+    const errors: unknown[] = [];
+    const { connector } = heldConnector();
+    const coord = new Coordinator(connector, {
+      logger: { error: (e: unknown) => errors.push(e), warn() {}, info() {}, log() {}, debug() {}, group() {}, groupCollapsed() {}, groupEnd() {} },
+      cache: false,
+      consolidate: false
+    });
+    const queryErrors: unknown[] = [];
+    const client = new TestClient(Query.from('t').select('x'), undefined, {
+      queryError(e: unknown) { queryErrors.push(e); return this; }
+    });
+    coord.connect(client);
+    await wait();
+    coord.clear();
+    await wait();
+    expect(queryErrors).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  it('does not deliver stale results to a reconnected client', async () => {
+    const { connector, requests } = heldConnector();
+    const coord = new Coordinator(connector, { logger: null, cache: false, consolidate: false });
+    const results: unknown[] = [];
+    const row = (i: number) => tableToIPC(tableFromArrays({ i: [i] }), {})!;
+    let n = 0;
+    const client = new TestClient(null, undefined, {
+      query: () => Query.from('t').select({ n: n++ }),
+      queryResult(data: Table) { results.push(data.get(0)!.i); return this; }
+    });
+    coord.connect(client);
+    await wait();
+    coord.disconnect(client);
+    coord.connect(client);
+    await wait();
+    requests[0].resolve(row(0));
+    requests[1].resolve(row(1));
+    await wait();
+    expect(results).toEqual([1]);
+  });
+
   it('logs a failing selection update instead of leaving it unhandled', async () => {
     const errors: unknown[] = [];
     const connector = { async query() { return []; } } as unknown as Connector;

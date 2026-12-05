@@ -144,6 +144,7 @@ Cancel the provided query _requests_, a list of one or more request Promise inst
 
 Initiate a _client_ update for a given _query_ and _priority_ (default `Priority.Normal`), and return a Promise that resolves when the query is complete.
 The [`client.queryPending()`](./client#querypending) method will be invoked, followed by [`client.queryResult()`](./client#queryresult) or [`client.queryError()`](./client#queryerror) upon completion.
+If the client disconnects (or disconnects and reconnects) before the query completes, the result or error is not delivered.
 
 ::: warning
 This method is used internally, application code should _not_ call this method directly.
