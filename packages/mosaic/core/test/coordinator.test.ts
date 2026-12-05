@@ -2,6 +2,7 @@ import { type Table, tableFromArrays, tableToIPC } from '@uwdata/flechette';
 import { count, Query } from '@uwdata/mosaic-sql';
 import { describe, it, expect } from 'vitest';
 import { type ArrowQueryRequest, clausePoint, type Connector, Coordinator, coordinator, makeClient, Selection } from '../src/index.js';
+import { QueryManager } from '../src/QueryManager.js';
 import { heldConnector } from './util/held-connector.js';
 import { TestClient } from './util/test-client.js';
 
@@ -200,6 +201,105 @@ describe('coordinator', () => {
     await wait();
 
     expect(requests).toHaveLength(2);
+  });
+
+  it('does not deliver results to a disconnected client', async () => {
+    const { connector, requests } = heldConnector();
+    const coord = new Coordinator(connector, { logger: null, cache: false, consolidate: false });
+    let results = 0;
+    const client = new TestClient(Query.from('t').select('x'), undefined, {
+      queryResult() { results += 1; return this; }
+    });
+    coord.connect(client);
+    await wait();
+    client.destroy();
+    requests[0].resolve([]);
+    await wait();
+    expect(results).toBe(0);
+  });
+
+  it('does not deliver errors to clients removed by clear', async () => {
+    const errors: unknown[] = [];
+    const { connector } = heldConnector();
+    const coord = new Coordinator(connector, {
+      logger: { error: (e: unknown) => errors.push(e), warn() {}, info() {}, log() {}, debug() {}, group() {}, groupCollapsed() {}, groupEnd() {} },
+      cache: false,
+      consolidate: false
+    });
+    const queryErrors: unknown[] = [];
+    const client = new TestClient(Query.from('t').select('x'), undefined, {
+      queryError(e: unknown) { queryErrors.push(e); return this; }
+    });
+    coord.connect(client);
+    await wait();
+    coord.clear();
+    await wait();
+    expect(queryErrors).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  it('does not deliver stale results to a reconnected client', async () => {
+    const { connector, requests } = heldConnector();
+    const coord = new Coordinator(connector, { logger: null, cache: false, consolidate: false });
+    const results: unknown[] = [];
+    const row = (i: number) => tableToIPC(tableFromArrays({ i: [i] }), {})!;
+    let n = 0;
+    const client = new TestClient(null, undefined, {
+      query: () => Query.from('t').select({ n: n++ }),
+      queryResult(data: Table) { results.push(data.get(0)!.i); return this; }
+    });
+    coord.connect(client);
+    await wait();
+    coord.disconnect(client);
+    coord.connect(client);
+    await wait();
+    requests[0].resolve(row(0));
+    requests[1].resolve(row(1));
+    await wait();
+    expect(results).toEqual([1]);
+  });
+
+  it('cancels queued queries of a disconnected client', async () => {
+    const { connector, requests } = heldConnector();
+    const coord = new Coordinator(connector, {
+      logger: null,
+      manager: new QueryManager(1),
+      cache: false,
+      consolidate: false
+    });
+    const a = new TestClient(Query.from('t').select('a'));
+    const b = new TestClient(Query.from('t').select('b'));
+    coord.connect(a);
+    coord.connect(b);
+    await wait();
+    expect(requests).toHaveLength(1);
+
+    coord.disconnect(b);
+    requests[0].resolve([]);
+    await wait();
+    expect(requests).toHaveLength(1);
+  });
+
+  it('issues no selection update for a client disconnected while preparing', async () => {
+    const { connector, requests } = heldConnector();
+    const coord = new Coordinator(connector, {
+      logger: null,
+      cache: false,
+      consolidate: false,
+      preagg: { enabled: false }
+    });
+    const prepared = Promise.withResolvers<void>();
+    const filterBy = Selection.single();
+    const client = new TestClient(Query.from('t').select('x'), filterBy, {
+      prepare: () => prepared.promise
+    });
+    coord.connect(client);
+    filterBy.update(clausePoint('x', 1, { source: {} }));
+    await wait();
+    coord.disconnect(client);
+    prepared.resolve();
+    await wait();
+    expect(requests).toHaveLength(0);
   });
 
   it('logs a failing selection update instead of leaving it unhandled', async () => {
