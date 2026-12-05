@@ -17,14 +17,18 @@ type Input = ast.InputNode['name'];
 type Interactor = ast.PlotInteractorNode['name'];
 type Param = 'array' | 'column' | 'date' | 'value';
 type Select = ast.SelectionNode['select'];
+type Parent = 'plot' | 'hconcat' | 'vconcat';
+type Space = 'hspace' | 'vspace';
+type Invoked = 'directive' | 'standalone';
+type Channel = Legend['legend'];
 
 interface Selections {
   include: boolean;
   selects: Set<Select>;
 }
 interface Legends {
-  invoked: Set<'directive' | 'standalone'>;
-  channels: Set<Legend['legend']>;
+  invoked: Set<Invoked>;
+  channels: Set<Channel>;
 }
 
 interface Transforms {
@@ -36,7 +40,7 @@ interface Transforms {
   frame: boolean;
 }
 interface Spaces {
-  spaces: Set<'hspace' | 'vspace'>;
+  spaces: Set<Space>;
   sizeTypes: Set<'pixel' | 'dimension'>;
 }
 
@@ -52,6 +56,20 @@ interface Data {
   query: boolean;
   objects: boolean;
 }
+
+type Tag =
+  | `param:${Param}`
+  | `selection:${Select | 'include'}`
+  | `sql:${FileType | 'expression' | 'table' | 'objects'}`
+  | `file:${string}`
+  | `sql:transform:${TransformName}`
+  | `sql:window:${'orderby' | 'partitionby' | 'frame'}`
+  | 'sql:aggregate:distinct'
+  | `inputs:${Input}`
+  | `vgplot:mark:${Mark}`
+  | `vgplot:interactor:${Interactor}`
+  | `vgplot:${Parent | Space | 'fixed'}`
+  | `vgplot:legend:${Invoked | Channel}`;
 
 class Description {
   constructor(
@@ -69,7 +87,7 @@ class Description {
     readonly legends: Legends = { invoked: new Set(), channels: new Set() },
     readonly marks = new Set<Mark>(),
     readonly params = new Set<Param>(),
-    readonly parents = new Set<'plot' | 'hconcat' | 'vconcat' | string>(),
+    readonly parents = new Set<Parent>(),
     readonly plotAttributes = new Set<PlotAttributeName>(),
     readonly selections: Selections = { include: false, selects: new Set() },
     readonly spaces: Spaces = { spaces: new Set(), sizeTypes: new Set() },
@@ -127,13 +145,115 @@ class Description {
     };
   }
 
+  /**
+   * Flatten everything that can reasonably be represented as a string #tag.
+   *
+   * TODO dangotbanned: Use classes for the sections and call a method on each instead of this
+   * insane branching
+   */
+  // oxlint-disable-next-line max-statements complexity
+  asTags(): Tag[] {
+    const result: Tag[] = [];
+    for (const name of this.params) {
+      result.push(`param:${name}`);
+    }
+    const { include, selects } = this.selections;
+    if (selects.size) {
+      if (include) {
+        result.push('selection:include');
+      }
+      for (const name of selects) {
+        result.push(`selection:${name}`);
+      }
+    }
+    if (this.hasExpression) {
+      result.push('sql:expression');
+    }
+
+    const { fileTypes, fileNames, query, objects } = this.data;
+    if (query) {
+      result.push('sql:table');
+    }
+    if (objects) {
+      result.push('sql:objects');
+    }
+    for (const name of fileTypes) {
+      result.push(`sql:${name}`);
+    }
+    for (const name of fileNames) {
+      // TODO @dangotbanned: remove the `data/` prefix on entry
+      result.push(`file:${name}`);
+    }
+    if (this.transforms.names.size) {
+      const { names, orderby, partitionby, distinct, frame } = this.transforms;
+      for (const name of names) {
+        /* TODO @dangotbanned: might wanna restrict which kinds are added to `names` in the first place
+         * - `IntervalTransform` isn't mentioned on the API ref
+         * - `ColumnTransform` is spread across many different pages
+         */
+        result.push(`sql:transform:${name}`);
+      }
+      // TODO @dangotbanned: `window` should be a set
+      if (orderby) {
+        result.push('sql:window:orderby');
+      }
+      if (partitionby) {
+        result.push('sql:window:partitionby');
+      }
+      if (frame) {
+        result.push('sql:window:frame');
+      }
+      if (distinct) {
+        result.push('sql:aggregate:distinct');
+      }
+    }
+
+    for (const name of this.inputs) {
+      result.push(`inputs:${name}`);
+    }
+
+    const {
+      marks,
+      interactors,
+      parents,
+      legends,
+      hasFixed,
+      spaces: { spaces },
+    } = this;
+
+    if (hasFixed) {
+      result.push('vgplot:fixed');
+    }
+    for (const name of marks) {
+      result.push(`vgplot:mark:${name}`);
+    }
+    for (const name of interactors) {
+      result.push(`vgplot:interactor:${name}`);
+    }
+    for (const name of parents) {
+      result.push(`vgplot:${name}`);
+    }
+    for (const name of spaces) {
+      result.push(`vgplot:${name}`);
+    }
+    if (legends.invoked.size) {
+      for (const name of legends.invoked) {
+        result.push(`vgplot:legend:${name}`);
+      }
+      for (const name of legends.channels) {
+        result.push(`vgplot:legend:${name}`);
+      }
+    }
+    return result;
+  }
+
   /** TODO dangotbanned: replace using `byPackage` here when there's a tabular representation. */
   finish(): ReturnType<Description['byPackage']> {
     return this.byPackage();
   }
 }
 
-class ASTDescribe extends ASTVisitor {
+export class ASTDescribe extends ASTVisitor {
   private inner: Description;
 
   constructor() {
@@ -141,6 +261,9 @@ class ASTDescribe extends ASTVisitor {
     this.inner = new Description();
   }
 
+  asTags(): Tag[] {
+    return this.inner.asTags();
+  }
   collect(): ReturnType<Description['finish']> {
     return this.inner.finish();
   }
@@ -227,6 +350,7 @@ class ASTDescribe extends ASTVisitor {
     this.inner.data.query = true;
   }
   visitParentNode(node: ast.ParentNode): void {
+    //@ts-expect-error `type` is not generic in the base class, and these cases can only be plot | hconcat | vconcat
     this.inner.parents.add(node.type);
   }
   // TODO @dangotbanned: should probably be a base class
