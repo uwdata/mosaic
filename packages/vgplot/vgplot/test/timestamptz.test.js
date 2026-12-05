@@ -9,7 +9,7 @@ async function xScaleType(columnType, ...attributes) {
   const mc = new Coordinator(await NodeConnector.make(), { logger: null });
   const vg = createAPIContext({ coordinator: mc });
   await mc.exec(`CREATE TABLE data AS SELECT
-    ${columnType} '2029-01-01 00:00:00' + INTERVAL (6 * v) HOUR AS datetime,
+    (TIMESTAMPTZ '2029-01-01 00:00:00' + INTERVAL (6 * v) HOUR)::${columnType} AS datetime,
     v AS value
   FROM generate_series(0, 3) AS t(v)`);
   const el = vg.plot(
@@ -23,6 +23,10 @@ async function xScaleType(columnType, ...attributes) {
 describe('timestamptz scales', () => {
   it('renders TIMESTAMPTZ columns on a local time scale', async () => {
     expect(await xScaleType('TIMESTAMPTZ')).toBe('time');
+  });
+
+  it('renders TIMESTAMPTZ_NS columns on a local time scale', async () => {
+    expect(await xScaleType('TIMESTAMPTZ_NS')).toBe('time');
   });
 
   it('renders naive TIMESTAMP columns on a UTC scale', async () => {

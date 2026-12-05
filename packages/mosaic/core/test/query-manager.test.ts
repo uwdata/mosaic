@@ -131,6 +131,33 @@ describe('QueryManager', () => {
     expect(submitted.map(s => s.sql.split(' ')[0])).toEqual(['CREATE', 'SELECT']);
   });
 
+  it('cancels requests awaiting consolidation', async () => {
+    const { manager, submitted } = managerWithMockConnector();
+    manager.consolidate(true);
+    const result = manager.request({ type: 'arrow', query: Query.from('t').select({ v: count() }) });
+    const rejected = expect(result).rejects.toBe('Canceled');
+    manager.cancel([result]);
+    await rejected;
+    await wait();
+    expect(submitted).toHaveLength(0);
+  });
+
+  it('cancels one request of a consolidated group', async () => {
+    const { manager, submitted } = managerWithMockConnector();
+    manager.consolidate(true);
+    const a = manager.request({ type: 'arrow', query: Query.from('t').select({ v: count() }) });
+    const b = manager.request({ type: 'arrow', query: Query.from('t').select({ v: sum('x') }) });
+    await wait();
+    await wait();
+    expect(submitted).toHaveLength(1);
+
+    const rejected = expect(b).rejects.toBe('Canceled');
+    manager.cancel([b]);
+    await rejected;
+    submitted[0].resolve(tableToIPC(tableFromArrays({ col0: [1], col1: [2] }), {})!);
+    expect(((await a) as Table).get(0)!.v).toBe(1);
+  });
+
   it('limits the number of concurrent requests', async () => {
     const { manager, submitted } = managerWithMockConnector(2);
 

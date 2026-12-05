@@ -77,6 +77,8 @@ If the client exposes a `filterBy` selection, the coordinator will handle update
 `coordinator.disconnect(client)`
 
 Disconnect the [_client_](./client) from the coordinator and remove all update handling.
+The client's pending queries are canceled: the client receives no [`queryResult`](./client#queryresult) or [`queryError`](./client#queryerror) call for a query it was told is [pending](./client#querypending).
+If the client is later connected again, it is re-initialized: its `prepare` method is called again, followed by a new query request.
 
 ## logger
 
@@ -137,6 +139,7 @@ If prefetch requests are no longer needed, the [`cancel`](#cancel) method can be
 `coordinator.cancel(requests)`
 
 Cancel the provided query _requests_, a list of one or more request Promise instances returned by earlier `exec`, `query`, or `prefetch` calls.
+Canceled requests are rejected with `'Canceled'`. Requests that are queued or awaiting [consolidation](#constructor) are not issued; a request already sent to the database still runs, but its result is discarded.
 
 ## updateClient
 
@@ -144,6 +147,7 @@ Cancel the provided query _requests_, a list of one or more request Promise inst
 
 Initiate a _client_ update for a given _query_ and _priority_ (default `Priority.Normal`), and return a Promise that resolves when the query is complete.
 The [`client.queryPending()`](./client#querypending) method will be invoked, followed by [`client.queryResult()`](./client#queryresult) or [`client.queryError()`](./client#queryerror) upon completion.
+If the client disconnects before the query completes, the query is canceled and no result or error is delivered, even if the client later reconnects.
 
 ::: warning
 This method is used internally, application code should _not_ call this method directly.

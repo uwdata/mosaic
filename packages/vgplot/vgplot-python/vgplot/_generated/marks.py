@@ -3171,8 +3171,8 @@ def rule_y(
     href: ChannelValue | UNSET = UNSET,
     image_filter: ChannelValue | UNSET = UNSET,
     inset: ChannelValue | UNSET = UNSET,
-    inset_bottom: ChannelValue | UNSET = UNSET,
-    inset_top: ChannelValue | UNSET = UNSET,
+    inset_left: ChannelValue | UNSET = UNSET,
+    inset_right: ChannelValue | UNSET = UNSET,
     interval: ChannelValue | UNSET = UNSET,
     margin: ChannelValue | UNSET = UNSET,
     margin_bottom: ChannelValue | UNSET = UNSET,
@@ -3203,9 +3203,9 @@ def rule_y(
     tip: ChannelValue | UNSET = UNSET,
     title: ChannelValue | UNSET = UNSET,
     x: ChannelValue | UNSET = UNSET,
+    x1: ChannelValue | UNSET = UNSET,
+    x2: ChannelValue | UNSET = UNSET,
     y: ChannelValue | UNSET = UNSET,
-    y1: ChannelValue | UNSET = UNSET,
-    y2: ChannelValue | UNSET = UNSET,
     **options: Any,
 ) -> Mark:
     """The ruleY mark."""
