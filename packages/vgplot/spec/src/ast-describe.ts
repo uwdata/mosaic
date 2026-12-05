@@ -22,15 +22,15 @@ class Description {
     public hasExpression: boolean = false,
     public hasFixed: boolean = false,
     readonly params = new Set<'array' | 'column' | 'date' | 'value'>(),
-    readonly selectionDetail: { include: boolean; selects: Set<ast.SelectionNode['select']> } = {
+    readonly selections: { include: boolean; selects: Set<ast.SelectionNode['select']> } = {
       include: false,
-      selects: new Set(),
+      selects: new Set<ast.SelectionNode['select']>(),
     },
-    readonly legendDetail: {
+    readonly legends: {
       invoked: Set<'directive' | 'standalone'>;
       channels: Set<Legend['legend']>;
     } = { invoked: new Set(), channels: new Set() },
-    readonly transformDetail: {
+    readonly transforms: {
       bin: Set<BinInterval | 'infer'>;
       names: Set<TransformName>;
       orderby: boolean;
@@ -45,16 +45,16 @@ class Description {
       distinct: false,
       frame: false,
     },
-    readonly spacesDetail: {
-      spaces: Set<'hspace' | 'vspace'>;
-      sizeTypes: Set<'pixel' | 'dimension'>;
-    } = { spaces: new Set(), sizeTypes: new Set() },
-    public metaDetail: { title: string | undefined; description: boolean; credit: boolean } = {
+    readonly spaces: { spaces: Set<'hspace' | 'vspace'>; sizeTypes: Set<'pixel' | 'dimension'> } = {
+      spaces: new Set(),
+      sizeTypes: new Set(),
+    },
+    public meta: { title: string | undefined; description: boolean; credit: boolean } = {
       title: undefined,
       description: false,
       credit: false,
     },
-    readonly dataDetail: {
+    readonly data: {
       fileTypes: Set<FileType>;
       fileNames: Set<string>;
       query: boolean;
@@ -66,16 +66,16 @@ class Description {
     return Boolean(this.params.size);
   }
   get hasSelection(): boolean {
-    return Boolean(this.selectionDetail.selects.size);
+    return Boolean(this.selections.selects.size);
   }
   get hasTransform(): boolean {
-    return Boolean(this.transformDetail.names.size);
+    return Boolean(this.transforms.names.size);
   }
   get hasLegend(): boolean {
-    return Boolean(this.legendDetail.channels.size);
+    return Boolean(this.legends.channels.size);
   }
   get hasMeta(): boolean {
-    const { title, description, credit } = this.metaDetail;
+    const { title, description, credit } = this.meta;
     return Boolean(title) || description || credit;
   }
 
@@ -90,26 +90,26 @@ class Description {
   byPackage() {
     const {
       params,
-      selectionDetail,
+      selections,
       hasExpression,
-      transformDetail,
-      dataDetail,
+      transforms,
+      data,
       inputs,
       marks,
       interactors,
       plotAttributes,
       parents,
-      legendDetail,
+      legends,
       hasFixed,
-      metaDetail,
-      spacesDetail,
+      meta,
+      spaces,
     } = this;
     return {
-      core: { params, selectionDetail },
-      sql: { hasExpression, transformDetail, dataDetail },
+      core: { params, selections },
+      sql: { hasExpression, transforms, data },
       inputs: { inputs },
-      vgplot: { parents, plotAttributes, hasFixed, marks, interactors, legendDetail, spacesDetail },
-      spec: { metaDetail },
+      vgplot: { parents, plotAttributes, hasFixed, marks, interactors, legends, spaces },
+      spec: { meta },
     };
   }
 
@@ -158,7 +158,7 @@ class ASTDescribe extends ASTVisitor {
     this.inner.interactors.add(node.name);
   }
   visitPlotLegendNode(node: ast.PlotLegendNode): void {
-    const { channels, invoked } = this.inner.legendDetail;
+    const { channels, invoked } = this.inner.legends;
     channels.add(node.name);
     invoked.add('for' in node.options.options ? 'standalone' : 'directive');
   }
@@ -166,60 +166,60 @@ class ASTDescribe extends ASTVisitor {
     this.inner.marks.add(node.name);
   }
   visitIncludeNode(_node: ast.IncludeNode): void {
-    this.inner.selectionDetail.include = true;
+    this.inner.selections.include = true;
   }
   visitSelectionNode(node: ast.SelectionNode): void {
-    this.inner.selectionDetail.selects.add(node.select);
+    this.inner.selections.selects.add(node.select);
   }
   visitSpecNode(node: ast.SpecNode): void {
     if ('meta' in node) {
       const { title, description, credit } = node.meta;
-      this.inner.metaDetail = { title, description: Boolean(description), credit: Boolean(credit) };
+      this.inner.meta = { title, description: Boolean(description), credit: Boolean(credit) };
     }
   }
   visitBinTransformNode(node: ast.BinTransformNode): void {
-    const { transformDetail } = this.inner;
+    const { bin, names } = this.inner.transforms;
     if ('interval' in node.options.options) {
       const value = node.options.options.interval.toJSON();
       if (typeof value === 'string') {
-        transformDetail.bin.add(value as any);
+        bin.add(value as any);
       }
     } else {
-      transformDetail.bin.add('infer');
+      bin.add('infer');
     }
-    transformDetail.names.add('bin');
+    names.add('bin');
   }
   visitTransformNode(node: ast.TransformNode): void {
-    const { transformDetail } = this.inner;
-    transformDetail.names.add(node.name);
+    const { transforms } = this.inner;
+    transforms.names.add(node.name);
     const { distinct, orderby, partitionby } = node.options;
-    transformDetail.distinct ||= Boolean(distinct);
-    transformDetail.orderby ||= Boolean(orderby.length);
-    transformDetail.partitionby ||= Boolean(partitionby.length);
+    transforms.distinct ||= Boolean(distinct);
+    transforms.orderby ||= Boolean(orderby.length);
+    transforms.partitionby ||= Boolean(partitionby.length);
   }
   /** Could have detail, but there's only 2 examples that use it. */
   visitWindowFrameNode(_node: ast.WindowFrameNode): void {
-    this.inner.transformDetail.frame = true;
+    this.inner.transforms.frame = true;
   }
   visitFileDataNode(node: ast.FileDataNode<FileType, any>): void {
-    const { dataDetail } = this.inner;
-    dataDetail.fileTypes.add(node.format);
-    dataDetail.fileNames.add(node.file);
+    const { fileTypes, fileNames } = this.inner.data;
+    fileTypes.add(node.format);
+    fileNames.add(node.file);
   }
   visitLiteralJSONDataNode(_node: ast.LiteralJSONDataNode): void {
-    this.inner.dataDetail.objects = true;
+    this.inner.data.objects = true;
   }
   visitTableDataNode(_node: ast.TableDataNode): void {
-    this.inner.dataDetail.query = true;
+    this.inner.data.query = true;
   }
   visitParentNode(node: ast.ParentNode): void {
     this.inner.parents.add(node.type);
   }
   // TODO @dangotbanned: should probably be a base class
   visitSpaceNode(node: ast.HSpaceNode | ast.VSpaceNode): void {
-    const { spacesDetail } = this.inner;
-    spacesDetail.spaces.add(node.type === 'vspace' ? node.type : 'hspace');
-    spacesDetail.sizeTypes.add(typeof node.value === 'number' ? 'pixel' : 'dimension');
+    const { spaces, sizeTypes } = this.inner.spaces;
+    spaces.add(node.type === 'vspace' ? node.type : 'hspace');
+    sizeTypes.add(typeof node.value === 'number' ? 'pixel' : 'dimension');
   }
   visitHSpaceNode(node: ast.HSpaceNode): void {
     this.visitSpaceNode(node);
