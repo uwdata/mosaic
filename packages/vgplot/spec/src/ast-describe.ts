@@ -19,7 +19,7 @@ class Description {
     readonly interactors = new Set<ast.PlotInteractorNode['name']>(),
     readonly plotAttributes = new Set<PlotAttributeName>(),
     readonly parents = new Set<'plot' | 'hconcat' | 'vconcat' | string>(),
-    public hasSQLExpression: boolean = false,
+    public hasExpression: boolean = false,
     public hasFixed: boolean = false,
     readonly params = new Set<'array' | 'column' | 'date' | 'value'>(),
     readonly selectionDetail: { include: boolean; selects: Set<ast.SelectionNode['select']> } = {
@@ -91,7 +91,7 @@ class Description {
     const {
       params,
       selectionDetail,
-      hasSQLExpression,
+      hasExpression,
       transformDetail,
       dataDetail,
       inputs,
@@ -106,7 +106,7 @@ class Description {
     } = this;
     return {
       core: { params, selectionDetail },
-      sql: { hasSQLExpression, transformDetail, dataDetail },
+      sql: { hasExpression, transformDetail, dataDetail },
       inputs: { inputs },
       vgplot: { parents, plotAttributes, hasFixed, marks, interactors, legendDetail, spacesDetail },
       spec: { metaDetail },
@@ -134,7 +134,7 @@ class ASTDescribe extends ASTVisitor {
     this.inner.params.add('column');
   }
   visitExpressionNode(_node: ast.ExpressionNode): void {
-    this.inner.hasSQLExpression = true;
+    this.inner.hasExpression = true;
   }
   visitInputNode(node: ast.InputNode): void {
     this.inner.inputs.add(node.name);
