@@ -1,0 +1,16 @@
+[
+  "file:data/athletes.parquet",
+  "inputs:slider",
+  "param:value",
+  "selection:single",
+  "sql:parquet",
+  "sql:transform:count",
+  "vgplot:fixed",
+  "vgplot:hconcat",
+  "vgplot:legend:color",
+  "vgplot:legend:standalone",
+  "vgplot:mark:errorbarX",
+  "vgplot:mark:text",
+  "vgplot:plot",
+  "vgplot:vconcat"
+]

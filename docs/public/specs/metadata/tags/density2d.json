@@ -1,0 +1,11 @@
+[
+  "file:data/penguins.parquet",
+  "inputs:slider",
+  "param:value",
+  "sql:parquet",
+  "vgplot:hconcat",
+  "vgplot:mark:density",
+  "vgplot:mark:dot",
+  "vgplot:plot",
+  "vgplot:vconcat"
+]

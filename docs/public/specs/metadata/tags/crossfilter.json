@@ -1,0 +1,12 @@
+[
+  "file:data/flights-200k.parquet",
+  "selection:crossfilter",
+  "sql:parquet",
+  "sql:transform:bin",
+  "sql:transform:count",
+  "vgplot:fixed",
+  "vgplot:interactor:intervalX",
+  "vgplot:mark:rectY",
+  "vgplot:plot",
+  "vgplot:vconcat"
+]

@@ -1,0 +1,14 @@
+[
+  "file:data/athletes.parquet",
+  "inputs:menu",
+  "inputs:slider",
+  "param:value",
+  "sql:expression",
+  "sql:parquet",
+  "sql:transform:count",
+  "vgplot:hconcat",
+  "vgplot:mark:waffleY",
+  "vgplot:plot",
+  "vgplot:vconcat",
+  "vgplot:vspace"
+]

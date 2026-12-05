@@ -1,0 +1,13 @@
+[
+  "file:data/penguins.parquet",
+  "selection:intersect",
+  "sql:parquet",
+  "vgplot:hconcat",
+  "vgplot:hspace",
+  "vgplot:interactor:panZoom",
+  "vgplot:mark:dot",
+  "vgplot:mark:frame",
+  "vgplot:plot",
+  "vgplot:vconcat",
+  "vgplot:vspace"
+]

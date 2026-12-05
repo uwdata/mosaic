@@ -1,0 +1,11 @@
+[
+  "file:data/us-president-favorability.parquet",
+  "inputs:menu",
+  "param:value",
+  "sql:expression",
+  "sql:parquet",
+  "vgplot:mark:image",
+  "vgplot:mark:ruleY",
+  "vgplot:plot",
+  "vgplot:vconcat"
+]

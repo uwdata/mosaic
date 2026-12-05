@@ -1,0 +1,15 @@
+[
+  "param:array",
+  "selection:intersect",
+  "selection:single",
+  "vgplot:hconcat",
+  "vgplot:hspace",
+  "vgplot:legend:color",
+  "vgplot:legend:directive",
+  "vgplot:legend:opacity",
+  "vgplot:legend:standalone",
+  "vgplot:legend:symbol",
+  "vgplot:plot",
+  "vgplot:vconcat",
+  "vgplot:vspace"
+]

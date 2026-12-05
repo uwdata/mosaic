@@ -1,0 +1,11 @@
+[
+  "file:data/triangle-wave-day.csv",
+  "selection:intersect",
+  "sql:csv",
+  "vgplot:fixed",
+  "vgplot:interactor:intervalX",
+  "vgplot:mark:lineY",
+  "vgplot:plot",
+  "vgplot:vconcat",
+  "vgplot:vspace"
+]

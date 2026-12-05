@@ -1,0 +1,11 @@
+[
+  "file:data/flights-200k.parquet",
+  "inputs:slider",
+  "param:value",
+  "sql:parquet",
+  "vgplot:hconcat",
+  "vgplot:mark:contour",
+  "vgplot:mark:heatmap",
+  "vgplot:plot",
+  "vgplot:vconcat"
+]

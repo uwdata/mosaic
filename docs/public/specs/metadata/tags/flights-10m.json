@@ -1,0 +1,11 @@
+[
+  "selection:crossfilter",
+  "sql:table",
+  "sql:transform:bin",
+  "sql:transform:count",
+  "vgplot:fixed",
+  "vgplot:interactor:intervalX",
+  "vgplot:mark:rectY",
+  "vgplot:plot",
+  "vgplot:vconcat"
+]

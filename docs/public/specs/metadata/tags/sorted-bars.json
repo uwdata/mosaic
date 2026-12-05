@@ -1,0 +1,11 @@
+[
+  "file:data/athletes.parquet",
+  "inputs:menu",
+  "selection:intersect",
+  "sql:parquet",
+  "sql:transform:sum",
+  "vgplot:mark:barX",
+  "vgplot:plot",
+  "vgplot:vconcat",
+  "vgplot:vspace"
+]

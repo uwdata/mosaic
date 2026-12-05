@@ -1,0 +1,15 @@
+[
+  "file:data/wind.parquet",
+  "inputs:slider",
+  "param:value",
+  "selection:union",
+  "sql:expression",
+  "sql:parquet",
+  "vgplot:interactor:highlight",
+  "vgplot:interactor:region",
+  "vgplot:legend:color",
+  "vgplot:legend:standalone",
+  "vgplot:mark:vector",
+  "vgplot:plot",
+  "vgplot:vconcat"
+]

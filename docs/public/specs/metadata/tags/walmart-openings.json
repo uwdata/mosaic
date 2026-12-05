@@ -1,0 +1,12 @@
+[
+  "file:data/us-counties-10m.json",
+  "file:data/walmarts.parquet",
+  "sql:expression",
+  "sql:parquet",
+  "sql:spatial",
+  "vgplot:mark:axisFy",
+  "vgplot:mark:dot",
+  "vgplot:mark:geo",
+  "vgplot:plot",
+  "vgplot:vconcat"
+]

@@ -1,0 +1,17 @@
+[
+  "file:data/athletes.parquet",
+  "inputs:menu",
+  "inputs:search",
+  "inputs:table",
+  "selection:include",
+  "selection:intersect",
+  "sql:parquet",
+  "vgplot:fixed",
+  "vgplot:hconcat",
+  "vgplot:interactor:intervalXY",
+  "vgplot:mark:dot",
+  "vgplot:mark:regressionY",
+  "vgplot:plot",
+  "vgplot:vconcat",
+  "vgplot:vspace"
+]

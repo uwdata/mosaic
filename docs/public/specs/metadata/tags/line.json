@@ -1,0 +1,6 @@
+[
+  "file:data/stocks.parquet",
+  "sql:parquet",
+  "vgplot:mark:lineY",
+  "vgplot:plot"
+]

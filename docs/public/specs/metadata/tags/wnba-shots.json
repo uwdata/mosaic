@@ -1,0 +1,21 @@
+[
+  "file:data/wnba-half-court.parquet",
+  "file:data/wnba-shots-2023.parquet",
+  "inputs:menu",
+  "param:value",
+  "selection:crossfilter",
+  "sql:parquet",
+  "sql:transform:avg",
+  "sql:transform:count",
+  "vgplot:fixed",
+  "vgplot:hconcat",
+  "vgplot:legend:color",
+  "vgplot:legend:standalone",
+  "vgplot:mark:frame",
+  "vgplot:mark:hexbin",
+  "vgplot:mark:hexgrid",
+  "vgplot:mark:line",
+  "vgplot:plot",
+  "vgplot:vconcat",
+  "vgplot:vspace"
+]

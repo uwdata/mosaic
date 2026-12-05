@@ -1,0 +1,10 @@
+[
+  "file:data/random-walk.parquet",
+  "inputs:slider",
+  "param:value",
+  "sql:expression",
+  "sql:parquet",
+  "vgplot:mark:areaY",
+  "vgplot:plot",
+  "vgplot:vconcat"
+]

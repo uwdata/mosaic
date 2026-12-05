@@ -1,0 +1,15 @@
+[
+  "file:data/ca55-south.parquet",
+  "inputs:menu",
+  "inputs:slider",
+  "param:value",
+  "sql:parquet",
+  "sql:transform:max",
+  "vgplot:fixed",
+  "vgplot:hconcat",
+  "vgplot:hspace",
+  "vgplot:mark:raster",
+  "vgplot:plot",
+  "vgplot:vconcat",
+  "vgplot:vspace"
+]

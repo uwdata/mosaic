@@ -1,0 +1,9 @@
+[
+  "file:data/travelers.parquet",
+  "sql:parquet",
+  "sql:table",
+  "vgplot:mark:lineY",
+  "vgplot:mark:ruleY",
+  "vgplot:mark:text",
+  "vgplot:plot"
+]

@@ -1,0 +1,12 @@
+[
+  "file:data/flights-200k.parquet",
+  "inputs:slider",
+  "param:value",
+  "selection:crossfilter",
+  "sql:parquet",
+  "vgplot:fixed",
+  "vgplot:interactor:intervalX",
+  "vgplot:mark:densityY",
+  "vgplot:plot",
+  "vgplot:vconcat"
+]

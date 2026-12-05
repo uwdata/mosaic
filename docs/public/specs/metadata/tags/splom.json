@@ -1,0 +1,13 @@
+[
+  "file:data/penguins.parquet",
+  "selection:single",
+  "sql:parquet",
+  "vgplot:fixed",
+  "vgplot:hconcat",
+  "vgplot:interactor:highlight",
+  "vgplot:interactor:intervalXY",
+  "vgplot:mark:dot",
+  "vgplot:mark:frame",
+  "vgplot:plot",
+  "vgplot:vconcat"
+]

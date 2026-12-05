@@ -1,0 +1,17 @@
+[
+  "file:data/countries-110m.json",
+  "file:data/earthquakes.parquet",
+  "inputs:slider",
+  "param:array",
+  "param:value",
+  "sql:expression",
+  "sql:parquet",
+  "sql:spatial",
+  "sql:transform:geojson",
+  "vgplot:hconcat",
+  "vgplot:mark:dot",
+  "vgplot:mark:geo",
+  "vgplot:mark:sphere",
+  "vgplot:plot",
+  "vgplot:vconcat"
+]

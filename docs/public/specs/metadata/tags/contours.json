@@ -1,0 +1,12 @@
+[
+  "file:data/penguins.parquet",
+  "inputs:slider",
+  "param:value",
+  "sql:parquet",
+  "vgplot:hconcat",
+  "vgplot:mark:contour",
+  "vgplot:mark:dot",
+  "vgplot:mark:heatmap",
+  "vgplot:plot",
+  "vgplot:vconcat"
+]

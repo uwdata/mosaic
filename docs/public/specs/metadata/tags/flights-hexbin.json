@@ -1,0 +1,22 @@
+[
+  "file:data/flights-200k.parquet",
+  "inputs:menu",
+  "param:value",
+  "selection:intersect",
+  "sql:parquet",
+  "sql:transform:bin",
+  "sql:transform:count",
+  "vgplot:fixed",
+  "vgplot:hconcat",
+  "vgplot:hspace",
+  "vgplot:interactor:intervalX",
+  "vgplot:interactor:intervalY",
+  "vgplot:legend:color",
+  "vgplot:legend:standalone",
+  "vgplot:mark:hexbin",
+  "vgplot:mark:hexgrid",
+  "vgplot:mark:rectX",
+  "vgplot:mark:rectY",
+  "vgplot:plot",
+  "vgplot:vconcat"
+]

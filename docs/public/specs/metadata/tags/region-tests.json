@@ -1,0 +1,19 @@
+[
+  "file:data/bls-metro-unemployment.parquet",
+  "file:data/countries-110m.json",
+  "file:data/us-counties-10m.json",
+  "file:data/usgs-feed.geojson",
+  "selection:single",
+  "sql:expression",
+  "sql:parquet",
+  "sql:spatial",
+  "vgplot:interactor:highlight",
+  "vgplot:interactor:region",
+  "vgplot:mark:geo",
+  "vgplot:mark:lineY",
+  "vgplot:mark:ruleY",
+  "vgplot:mark:sphere",
+  "vgplot:plot",
+  "vgplot:vconcat",
+  "vgplot:vspace"
+]

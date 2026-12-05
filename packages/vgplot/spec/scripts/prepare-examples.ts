@@ -15,6 +15,7 @@ import path from 'node:path';
 import { parse } from 'yaml';
 
 import { parseSpec, astToESM, astToPython } from '../src/index.js';
+import { ASTDescribe } from '../src/ast-describe.js';
 
 const rootDir = path.resolve(path.join('..', '..', '..'));
 const specDir = path.join(rootDir, 'specs', 'yaml');
@@ -29,6 +30,8 @@ const jsonDocsDir = path.join(docsDir, 'public', 'specs', 'json');
 const esmDocsDir = path.join(docsDir, 'public', 'specs', 'esm');
 const exampleDir = path.join(docsDir, 'examples');
 const pythonDocsDir = path.join(docsDir, 'public', 'specs', 'python');
+const metadataDocsDir = path.join(docsDir, 'public', 'specs', 'metadata');
+const metadataTagsDir =  path.join(metadataDocsDir, 'tags');
 
 let hadFailure = false;
 
@@ -55,6 +58,9 @@ const files = await Promise.allSettled(
       const code = astToESM(ast);
       const python = astToPython(ast);
 
+      const description = new ASTDescribe().traverse(ast);
+      const tags = description.asTags().sort();
+
       try {
         await Promise.all([
           // Write ESM DSL spec to tests
@@ -79,6 +85,8 @@ const files = await Promise.allSettled(
           writeFile(path.join(pythonTestDir, `${base}.py`), python),
           // Write Python spec to docs
           writeFile(path.join(pythonDocsDir, `${base}.py`), python),
+
+          writeFile(path.join(metadataTagsDir, `${base}.json`), JSON.stringify(tags, null, 2))
         ]);
       } catch (error) {
         hadFailure = true;

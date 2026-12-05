@@ -1,0 +1,12 @@
+[
+  "file:data/bls-metro-unemployment.parquet",
+  "selection:intersect",
+  "sql:parquet",
+  "vgplot:interactor:highlight",
+  "vgplot:interactor:nearestX",
+  "vgplot:mark:dot",
+  "vgplot:mark:lineY",
+  "vgplot:mark:ruleY",
+  "vgplot:mark:text",
+  "vgplot:plot"
+]

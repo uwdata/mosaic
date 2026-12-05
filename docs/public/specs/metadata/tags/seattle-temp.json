@@ -1,0 +1,11 @@
+[
+  "file:data/seattle-weather.parquet",
+  "sql:parquet",
+  "sql:transform:avg",
+  "sql:transform:dateMonth",
+  "sql:transform:max",
+  "sql:transform:min",
+  "vgplot:mark:areaY",
+  "vgplot:mark:ruleY",
+  "vgplot:plot"
+]

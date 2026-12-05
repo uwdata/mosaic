@@ -1,0 +1,13 @@
+[
+  "file:data/us-counties-10m.json",
+  "file:data/us-county-unemployment.parquet",
+  "sql:expression",
+  "sql:parquet",
+  "sql:spatial",
+  "sql:table",
+  "vgplot:legend:color",
+  "vgplot:legend:standalone",
+  "vgplot:mark:geo",
+  "vgplot:plot",
+  "vgplot:vconcat"
+]

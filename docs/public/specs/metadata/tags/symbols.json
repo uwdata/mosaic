@@ -1,0 +1,14 @@
+[
+  "file:data/penguins.parquet",
+  "inputs:menu",
+  "param:value",
+  "sql:parquet",
+  "sql:transform:column",
+  "vgplot:hconcat",
+  "vgplot:legend:standalone",
+  "vgplot:legend:symbol",
+  "vgplot:mark:dot",
+  "vgplot:plot",
+  "vgplot:vconcat",
+  "vgplot:vspace"
+]
