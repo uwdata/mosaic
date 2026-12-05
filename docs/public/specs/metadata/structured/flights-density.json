@@ -1,0 +1,29 @@
+{
+  "core": {
+    "params": [
+      "value"
+    ]
+  },
+  "sql": {
+    "data": {
+      "fileNames": [
+        "data/flights-200k.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "inputs": {
+    "inputs": [
+      "slider"
+    ]
+  },
+  "spec": {
+    "meta": {
+      "title": "Flights Density",
+      "description": true,
+      "credit": false
+    }
+  }
+}

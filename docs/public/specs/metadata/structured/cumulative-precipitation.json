@@ -1,0 +1,29 @@
+{
+  "sql": {
+    "transforms": {
+      "names": [
+        "dateMonth",
+        "sum"
+      ],
+      "orderby": true,
+      "partitionby": false,
+      "distinct": false,
+      "frame": false
+    },
+    "data": {
+      "fileNames": [
+        "data/seattle-weather.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "spec": {
+    "meta": {
+      "title": "Cumulative Precipitation",
+      "description": true,
+      "credit": false
+    }
+  }
+}

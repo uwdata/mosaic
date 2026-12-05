@@ -1,0 +1,20 @@
+{
+  "sql": {
+    "data": {
+      "query": true,
+      "fileNames": [
+        "data/travelers.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "spec": {
+    "meta": {
+      "title": "Airline Travelers",
+      "description": true,
+      "credit": true
+    }
+  }
+}

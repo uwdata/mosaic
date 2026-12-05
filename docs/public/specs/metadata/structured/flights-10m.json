@@ -1,0 +1,34 @@
+{
+  "core": {
+    "selections": {
+      "selects": [
+        "crossfilter"
+      ]
+    }
+  },
+  "sql": {
+    "transforms": {
+      "names": [
+        "bin",
+        "count"
+      ],
+      "orderby": false,
+      "partitionby": false,
+      "distinct": false,
+      "frame": false,
+      "bin": [
+        "infer"
+      ]
+    },
+    "data": {
+      "query": true
+    }
+  },
+  "spec": {
+    "meta": {
+      "title": "Cross-Filter Flights (10M)",
+      "description": true,
+      "credit": false
+    }
+  }
+}

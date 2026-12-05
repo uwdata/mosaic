@@ -1,0 +1,26 @@
+{
+  "core": {
+    "selections": {
+      "selects": [
+        "intersect"
+      ]
+    }
+  },
+  "sql": {
+    "data": {
+      "fileNames": [
+        "data/athletes.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "spec": {
+    "meta": {
+      "title": "Linear Regression",
+      "description": true,
+      "credit": false
+    }
+  }
+}

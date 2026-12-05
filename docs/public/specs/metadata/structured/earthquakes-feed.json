@@ -1,0 +1,21 @@
+{
+  "sql": {
+    "hasExpression": true,
+    "data": {
+      "fileNames": [
+        "data/usgs-feed.geojson",
+        "data/countries-110m.json"
+      ],
+      "fileTypes": [
+        "spatial"
+      ]
+    }
+  },
+  "spec": {
+    "meta": {
+      "title": "Earthquakes Feed",
+      "description": true,
+      "credit": true
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "core": {
+    "params": [
+      "value"
+    ],
+    "selections": {
+      "selects": [
+        "intersect"
+      ]
+    }
+  },
+  "sql": {
+    "transforms": {
+      "names": [
+        "bin",
+        "count"
+      ],
+      "orderby": false,
+      "partitionby": false,
+      "distinct": false,
+      "frame": false,
+      "bin": [
+        "infer"
+      ]
+    },
+    "data": {
+      "fileNames": [
+        "data/flights-200k.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "inputs": {
+    "inputs": [
+      "menu"
+    ]
+  },
+  "spec": {
+    "meta": {
+      "title": "Flights Hexbin",
+      "description": true,
+      "credit": false
+    }
+  }
+}

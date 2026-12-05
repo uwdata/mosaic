@@ -1,0 +1,45 @@
+{
+  "core": {
+    "params": [
+      "value"
+    ],
+    "selections": {
+      "selects": [
+        "crossfilter"
+      ]
+    }
+  },
+  "sql": {
+    "transforms": {
+      "names": [
+        "avg",
+        "count"
+      ],
+      "orderby": false,
+      "partitionby": false,
+      "distinct": false,
+      "frame": false
+    },
+    "data": {
+      "fileNames": [
+        "data/wnba-shots-2023.parquet",
+        "data/wnba-half-court.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "inputs": {
+    "inputs": [
+      "menu"
+    ]
+  },
+  "spec": {
+    "meta": {
+      "title": "WNBA Shot Chart",
+      "description": true,
+      "credit": true
+    }
+  }
+}

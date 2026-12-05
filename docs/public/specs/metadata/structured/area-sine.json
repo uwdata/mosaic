@@ -1,0 +1,26 @@
+{
+  "core": {
+    "selections": {
+      "selects": [
+        "intersect"
+      ]
+    }
+  },
+  "sql": {
+    "data": {
+      "fileNames": [
+        "data/m4-area-sine.csv"
+      ],
+      "fileTypes": [
+        "csv"
+      ]
+    }
+  },
+  "spec": {
+    "meta": {
+      "title": "Area Sine Wave",
+      "description": true,
+      "credit": false
+    }
+  }
+}

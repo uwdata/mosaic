@@ -1,0 +1,12 @@
+{
+  "sql": {
+    "data": {
+      "fileNames": [
+        "data/stocks.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  }
+}

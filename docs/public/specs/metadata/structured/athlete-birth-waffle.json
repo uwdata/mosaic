@@ -1,0 +1,40 @@
+{
+  "core": {
+    "params": [
+      "value"
+    ]
+  },
+  "sql": {
+    "hasExpression": true,
+    "transforms": {
+      "names": [
+        "count"
+      ],
+      "orderby": false,
+      "partitionby": false,
+      "distinct": false,
+      "frame": false
+    },
+    "data": {
+      "fileNames": [
+        "data/athletes.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "inputs": {
+    "inputs": [
+      "menu",
+      "slider"
+    ]
+  },
+  "spec": {
+    "meta": {
+      "title": "Athlete Birth Waffle",
+      "description": true,
+      "credit": true
+    }
+  }
+}

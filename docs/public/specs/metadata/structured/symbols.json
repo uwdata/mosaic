@@ -1,0 +1,38 @@
+{
+  "core": {
+    "params": [
+      "value"
+    ]
+  },
+  "sql": {
+    "transforms": {
+      "names": [
+        "column"
+      ],
+      "orderby": false,
+      "partitionby": false,
+      "distinct": false,
+      "frame": false
+    },
+    "data": {
+      "fileNames": [
+        "data/penguins.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "inputs": {
+    "inputs": [
+      "menu"
+    ]
+  },
+  "spec": {
+    "meta": {
+      "title": "Symbol Plots",
+      "description": true,
+      "credit": false
+    }
+  }
+}

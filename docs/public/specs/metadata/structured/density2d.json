@@ -1,0 +1,29 @@
+{
+  "core": {
+    "params": [
+      "value"
+    ]
+  },
+  "sql": {
+    "data": {
+      "fileNames": [
+        "data/penguins.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "inputs": {
+    "inputs": [
+      "slider"
+    ]
+  },
+  "spec": {
+    "meta": {
+      "title": "Density 2D",
+      "description": true,
+      "credit": false
+    }
+  }
+}

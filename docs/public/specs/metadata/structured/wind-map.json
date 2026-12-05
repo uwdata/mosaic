@@ -1,0 +1,35 @@
+{
+  "core": {
+    "params": [
+      "value"
+    ],
+    "selections": {
+      "selects": [
+        "union"
+      ]
+    }
+  },
+  "sql": {
+    "hasExpression": true,
+    "data": {
+      "fileNames": [
+        "data/wind.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "inputs": {
+    "inputs": [
+      "slider"
+    ]
+  },
+  "spec": {
+    "meta": {
+      "title": "Wind Map",
+      "description": true,
+      "credit": true
+    }
+  }
+}

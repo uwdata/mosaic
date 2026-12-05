@@ -1,0 +1,26 @@
+{
+  "core": {
+    "selections": {
+      "selects": [
+        "intersect"
+      ]
+    }
+  },
+  "sql": {
+    "data": {
+      "fileNames": [
+        "data/penguins.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "spec": {
+    "meta": {
+      "title": "Pan & Zoom",
+      "description": true,
+      "credit": false
+    }
+  }
+}

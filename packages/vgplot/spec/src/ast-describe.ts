@@ -146,6 +146,81 @@ class Description {
   }
 
   /**
+   * TODO dangotbanned: Urgently need to split into smaller classes.
+   *
+   * This representation is awful to work with
+   */
+  // oxlint-disable-next-line max-statements
+  byPackageJSON(): Record<string, any> {
+    const {
+      params,
+      selections,
+      hasExpression,
+      transforms,
+      data,
+      inputs,
+      // TODO @dangotbanned: start/finish vgplot section
+      // oxlint-disable-next-line no-unused-vars
+      marks,
+      // oxlint-disable-next-line no-unused-vars
+      interactors,
+      // oxlint-disable-next-line no-unused-vars
+      plotAttributes,
+      // oxlint-disable-next-line no-unused-vars
+      parents,
+      // oxlint-disable-next-line no-unused-vars
+      legends,
+      // oxlint-disable-next-line no-unused-vars
+      hasFixed,
+      meta,
+      // oxlint-disable-next-line no-unused-vars
+      spaces,
+    } = this;
+
+    const result: Record<string, any> = {};
+    if (params.size || selections.selects.size) {
+      const core: Record<string, any> = (result.core = {});
+      if (params.size) {
+        core.params = [...params];
+      }
+      if (selections.selects.size) {
+        core.selections = {
+          selects: [...selections.selects],
+          ...(selections.include ? { include: selections.include } : {}),
+        };
+      }
+    }
+    const sql: Record<string, any> = hasExpression ? { hasExpression } : {};
+    if (transforms.names.size) {
+      const { bin, names, orderby, partitionby, distinct, frame } = transforms;
+      sql.transforms = { names: [...names], orderby, partitionby, distinct, frame };
+      if (bin.size) {
+        sql.transforms.bin = [...bin];
+      }
+    }
+    if (data.fileNames.size || data.objects || data.query) {
+      sql.data = data.objects ? { objects: data.objects } : {};
+      if (data.query) {
+        sql.data.query = data.query;
+      }
+      if (data.fileNames.size) {
+        sql.data.fileNames = [...data.fileNames];
+        sql.data.fileTypes = [...data.fileTypes];
+      }
+    }
+    result.sql = sql;
+
+    if (inputs.size) {
+      // TODO @dangotbanned: the inner one should be called `names` or something
+      result.inputs = { inputs: [...inputs] };
+    }
+    if (meta.title) {
+      result.spec = { meta };
+    }
+    return result;
+  }
+
+  /**
    * Flatten everything that can reasonably be represented as a string #tag.
    *
    * TODO dangotbanned: Use classes for the sections and call a method on each instead of this
@@ -266,6 +341,10 @@ export class ASTDescribe extends ASTVisitor {
   }
   collect(): ReturnType<Description['finish']> {
     return this.inner.finish();
+  }
+
+  byPackageJSON(): Record<string, any> {
+    return this.inner.byPackageJSON();
   }
   visitColumnParamRefNode(_node: ast.ColumnParamRefNode): void {
     this.inner.params.add('column');

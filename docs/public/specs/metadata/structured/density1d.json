@@ -1,0 +1,34 @@
+{
+  "core": {
+    "params": [
+      "value"
+    ],
+    "selections": {
+      "selects": [
+        "crossfilter"
+      ]
+    }
+  },
+  "sql": {
+    "data": {
+      "fileNames": [
+        "data/flights-200k.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "inputs": {
+    "inputs": [
+      "slider"
+    ]
+  },
+  "spec": {
+    "meta": {
+      "title": "Density 1D",
+      "description": true,
+      "credit": false
+    }
+  }
+}

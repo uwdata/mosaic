@@ -1,0 +1,29 @@
+{
+  "sql": {
+    "transforms": {
+      "names": [
+        "centroidX",
+        "centroidY"
+      ],
+      "orderby": false,
+      "partitionby": false,
+      "distinct": false,
+      "frame": false
+    },
+    "data": {
+      "fileNames": [
+        "data/us-counties-10m.json"
+      ],
+      "fileTypes": [
+        "spatial"
+      ]
+    }
+  },
+  "spec": {
+    "meta": {
+      "title": "U.S. Counties",
+      "description": true,
+      "credit": false
+    }
+  }
+}

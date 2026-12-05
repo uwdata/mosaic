@@ -1,0 +1,31 @@
+{
+  "sql": {
+    "transforms": {
+      "names": [
+        "dateMonth",
+        "max",
+        "min",
+        "avg"
+      ],
+      "orderby": false,
+      "partitionby": false,
+      "distinct": false,
+      "frame": false
+    },
+    "data": {
+      "fileNames": [
+        "data/seattle-weather.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "spec": {
+    "meta": {
+      "title": "Seattle Temperatures",
+      "description": true,
+      "credit": false
+    }
+  }
+}

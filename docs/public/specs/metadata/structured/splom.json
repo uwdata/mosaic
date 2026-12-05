@@ -1,0 +1,26 @@
+{
+  "core": {
+    "selections": {
+      "selects": [
+        "single"
+      ]
+    }
+  },
+  "sql": {
+    "data": {
+      "fileNames": [
+        "data/penguins.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "spec": {
+    "meta": {
+      "title": "Scatter Plot Matrix (SPLOM)",
+      "description": true,
+      "credit": false
+    }
+  }
+}

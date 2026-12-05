@@ -1,0 +1,35 @@
+{
+  "core": {
+    "params": [
+      "value"
+    ],
+    "selections": {
+      "selects": [
+        "intersect"
+      ]
+    }
+  },
+  "sql": {
+    "data": {
+      "fileNames": [
+        "data/stocks_after_2006.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "inputs": {
+    "inputs": [
+      "slider",
+      "menu"
+    ]
+  },
+  "spec": {
+    "meta": {
+      "title": "Line Density",
+      "description": true,
+      "credit": false
+    }
+  }
+}

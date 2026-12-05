@@ -1,0 +1,20 @@
+{
+  "sql": {
+    "hasExpression": true,
+    "data": {
+      "fileNames": [
+        "data/driving.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "spec": {
+    "meta": {
+      "title": "Driving Shifts into Reverse",
+      "description": true,
+      "credit": true
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "core": {
+    "params": [
+      "value"
+    ],
+    "selections": {
+      "selects": [
+        "intersect"
+      ]
+    }
+  },
+  "sql": {
+    "data": {
+      "query": true
+    }
+  },
+  "inputs": {
+    "inputs": [
+      "menu"
+    ]
+  },
+  "spec": {
+    "meta": {
+      "title": "Linear Regression 10M",
+      "description": true,
+      "credit": false
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "core": {
+    "params": [
+      "value"
+    ]
+  },
+  "sql": {
+    "hasExpression": true,
+    "data": {
+      "fileNames": [
+        "data/random-walk.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "inputs": {
+    "inputs": [
+      "slider"
+    ]
+  },
+  "spec": {
+    "meta": {
+      "title": "Bias Parameter",
+      "description": true,
+      "credit": false
+    }
+  }
+}

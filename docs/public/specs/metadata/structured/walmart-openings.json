@@ -1,0 +1,22 @@
+{
+  "sql": {
+    "hasExpression": true,
+    "data": {
+      "fileNames": [
+        "data/us-counties-10m.json",
+        "data/walmarts.parquet"
+      ],
+      "fileTypes": [
+        "spatial",
+        "parquet"
+      ]
+    }
+  },
+  "spec": {
+    "meta": {
+      "title": "Walmart Openings",
+      "description": true,
+      "credit": true
+    }
+  }
+}

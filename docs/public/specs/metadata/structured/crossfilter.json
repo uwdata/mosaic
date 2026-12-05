@@ -1,0 +1,32 @@
+{
+  "core": {
+    "selections": {
+      "selects": [
+        "crossfilter"
+      ]
+    }
+  },
+  "sql": {
+    "transforms": {
+      "names": [
+        "bin",
+        "count"
+      ],
+      "orderby": false,
+      "partitionby": false,
+      "distinct": false,
+      "frame": false,
+      "bin": [
+        "infer"
+      ]
+    },
+    "data": {
+      "fileNames": [
+        "data/flights-200k.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  }
+}

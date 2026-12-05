@@ -1,0 +1,37 @@
+{
+  "core": {
+    "selections": {
+      "selects": [
+        "crossfilter",
+        "intersect"
+      ]
+    }
+  },
+  "sql": {
+    "transforms": {
+      "names": [
+        "argmax",
+        "sum"
+      ],
+      "orderby": false,
+      "partitionby": false,
+      "distinct": false,
+      "frame": false
+    },
+    "data": {
+      "fileNames": [
+        "https://pub-1da360b43ceb401c809f68ca37c7f8a4.r2.dev/data/observable-latency.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "spec": {
+    "meta": {
+      "title": "Observable Latency",
+      "description": true,
+      "credit": true
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "core": {
+    "selections": {
+      "selects": [
+        "intersect"
+      ],
+      "include": true
+    }
+  },
+  "sql": {
+    "data": {
+      "fileNames": [
+        "data/athletes.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "inputs": {
+    "inputs": [
+      "menu",
+      "search",
+      "table"
+    ]
+  },
+  "spec": {
+    "meta": {
+      "title": "Olympic Athletes",
+      "description": true,
+      "credit": false
+    }
+  }
+}

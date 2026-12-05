@@ -1,0 +1,31 @@
+{
+  "core": {
+    "selections": {
+      "selects": [
+        "single"
+      ]
+    }
+  },
+  "sql": {
+    "hasExpression": true,
+    "data": {
+      "fileNames": [
+        "data/bls-metro-unemployment.parquet",
+        "data/usgs-feed.geojson",
+        "data/countries-110m.json",
+        "data/us-counties-10m.json"
+      ],
+      "fileTypes": [
+        "parquet",
+        "spatial"
+      ]
+    }
+  },
+  "spec": {
+    "meta": {
+      "title": "Region Interactor Tests",
+      "description": false,
+      "credit": false
+    }
+  }
+}

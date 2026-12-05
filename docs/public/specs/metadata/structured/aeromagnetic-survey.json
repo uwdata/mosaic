@@ -1,0 +1,39 @@
+{
+  "core": {
+    "params": [
+      "value"
+    ]
+  },
+  "sql": {
+    "transforms": {
+      "names": [
+        "max"
+      ],
+      "orderby": false,
+      "partitionby": false,
+      "distinct": false,
+      "frame": false
+    },
+    "data": {
+      "fileNames": [
+        "data/ca55-south.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "inputs": {
+    "inputs": [
+      "menu",
+      "slider"
+    ]
+  },
+  "spec": {
+    "meta": {
+      "title": "Aeromagnetic Survey",
+      "description": true,
+      "credit": true
+    }
+  }
+}

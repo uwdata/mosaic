@@ -1,0 +1,30 @@
+{
+  "core": {
+    "params": [
+      "value"
+    ]
+  },
+  "sql": {
+    "hasExpression": true,
+    "data": {
+      "fileNames": [
+        "data/metros.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "inputs": {
+    "inputs": [
+      "menu"
+    ]
+  },
+  "spec": {
+    "meta": {
+      "title": "Population Change Arrows",
+      "description": true,
+      "credit": true
+    }
+  }
+}

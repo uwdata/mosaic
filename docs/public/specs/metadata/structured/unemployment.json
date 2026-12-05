@@ -1,0 +1,23 @@
+{
+  "sql": {
+    "hasExpression": true,
+    "data": {
+      "query": true,
+      "fileNames": [
+        "data/us-counties-10m.json",
+        "data/us-county-unemployment.parquet"
+      ],
+      "fileTypes": [
+        "spatial",
+        "parquet"
+      ]
+    }
+  },
+  "spec": {
+    "meta": {
+      "title": "U.S. Unemployment",
+      "description": true,
+      "credit": true
+    }
+  }
+}

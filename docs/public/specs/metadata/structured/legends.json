@@ -1,0 +1,21 @@
+{
+  "core": {
+    "params": [
+      "array"
+    ],
+    "selections": {
+      "selects": [
+        "single",
+        "intersect"
+      ]
+    }
+  },
+  "sql": {},
+  "spec": {
+    "meta": {
+      "title": "Legends",
+      "description": true,
+      "credit": false
+    }
+  }
+}

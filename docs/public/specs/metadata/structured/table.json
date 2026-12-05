@@ -1,0 +1,24 @@
+{
+  "sql": {
+    "data": {
+      "fileNames": [
+        "data/flights-200k.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "inputs": {
+    "inputs": [
+      "table"
+    ]
+  },
+  "spec": {
+    "meta": {
+      "title": "Sortable Table",
+      "description": true,
+      "credit": false
+    }
+  }
+}

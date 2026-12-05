@@ -1,0 +1,39 @@
+{
+  "core": {
+    "params": [
+      "array"
+    ]
+  },
+  "sql": {
+    "hasExpression": true,
+    "transforms": {
+      "names": [
+        "avg"
+      ],
+      "orderby": true,
+      "partitionby": false,
+      "distinct": false,
+      "frame": true
+    },
+    "data": {
+      "fileNames": [
+        "data/berlin-covid.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "inputs": {
+    "inputs": [
+      "menu"
+    ]
+  },
+  "spec": {
+    "meta": {
+      "title": "Moving Average",
+      "description": true,
+      "credit": true
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "sql": {
+    "transforms": {
+      "names": [
+        "avg"
+      ],
+      "orderby": true,
+      "partitionby": false,
+      "distinct": false,
+      "frame": true
+    },
+    "data": {
+      "fileNames": [
+        "data/stocks.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "spec": {
+    "meta": {
+      "title": "Time-Based Moving Average",
+      "description": true,
+      "credit": false
+    }
+  }
+}

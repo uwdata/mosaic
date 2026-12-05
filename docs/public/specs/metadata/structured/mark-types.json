@@ -1,0 +1,23 @@
+{
+  "sql": {
+    "transforms": {
+      "names": [
+        "count"
+      ],
+      "orderby": false,
+      "partitionby": false,
+      "distinct": false,
+      "frame": false
+    },
+    "data": {
+      "objects": true
+    }
+  },
+  "spec": {
+    "meta": {
+      "title": "Mark Types",
+      "description": true,
+      "credit": false
+    }
+  }
+}

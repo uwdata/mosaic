@@ -1,0 +1,25 @@
+{
+  "sql": {
+    "data": {
+      "query": true,
+      "fileNames": [
+        "data/seattle-weather.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "inputs": {
+    "inputs": [
+      "table"
+    ]
+  },
+  "spec": {
+    "meta": {
+      "title": "Seattle Weather Pivot",
+      "description": true,
+      "credit": false
+    }
+  }
+}

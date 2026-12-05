@@ -1,0 +1,26 @@
+{
+  "core": {
+    "selections": {
+      "selects": [
+        "intersect"
+      ]
+    }
+  },
+  "sql": {
+    "data": {
+      "fileNames": [
+        "data/bls-metro-unemployment.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "spec": {
+    "meta": {
+      "title": "Line Multi-Series",
+      "description": true,
+      "credit": true
+    }
+  }
+}

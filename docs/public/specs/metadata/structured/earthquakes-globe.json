@@ -1,0 +1,42 @@
+{
+  "core": {
+    "params": [
+      "value",
+      "array"
+    ]
+  },
+  "sql": {
+    "hasExpression": true,
+    "transforms": {
+      "names": [
+        "geojson"
+      ],
+      "orderby": false,
+      "partitionby": false,
+      "distinct": false,
+      "frame": false
+    },
+    "data": {
+      "fileNames": [
+        "data/earthquakes.parquet",
+        "data/countries-110m.json"
+      ],
+      "fileTypes": [
+        "parquet",
+        "spatial"
+      ]
+    }
+  },
+  "inputs": {
+    "inputs": [
+      "slider"
+    ]
+  },
+  "spec": {
+    "meta": {
+      "title": "Earthquakes Globe",
+      "description": true,
+      "credit": true
+    }
+  }
+}

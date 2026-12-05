@@ -31,7 +31,8 @@ const esmDocsDir = path.join(docsDir, 'public', 'specs', 'esm');
 const exampleDir = path.join(docsDir, 'examples');
 const pythonDocsDir = path.join(docsDir, 'public', 'specs', 'python');
 const metadataDocsDir = path.join(docsDir, 'public', 'specs', 'metadata');
-const metadataTagsDir =  path.join(metadataDocsDir, 'tags');
+const metadataTagsDir = path.join(metadataDocsDir, 'tags');
+const metadataStructuredDir = path.join(metadataDocsDir, 'structured');
 
 let hadFailure = false;
 
@@ -60,6 +61,7 @@ const files = await Promise.allSettled(
 
       const description = new ASTDescribe().traverse(ast);
       const tags = description.asTags().sort();
+      const structured = description.byPackageJSON()
 
       try {
         await Promise.all([
@@ -86,7 +88,8 @@ const files = await Promise.allSettled(
           // Write Python spec to docs
           writeFile(path.join(pythonDocsDir, `${base}.py`), python),
 
-          writeFile(path.join(metadataTagsDir, `${base}.json`), JSON.stringify(tags, null, 2))
+          writeFile(path.join(metadataTagsDir, `${base}.json`), JSON.stringify(tags, null, 2)),
+          writeFile(path.join(metadataStructuredDir, `${base}.json`), JSON.stringify(structured, null, 2)),
         ]);
       } catch (error) {
         hadFailure = true;

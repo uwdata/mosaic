@@ -1,0 +1,40 @@
+{
+  "core": {
+    "params": [
+      "array"
+    ],
+    "selections": {
+      "selects": [
+        "single",
+        "intersect"
+      ]
+    }
+  },
+  "sql": {
+    "transforms": {
+      "names": [
+        "dateMonthDay",
+        "count"
+      ],
+      "orderby": false,
+      "partitionby": false,
+      "distinct": false,
+      "frame": false
+    },
+    "data": {
+      "fileNames": [
+        "data/seattle-weather.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "spec": {
+    "meta": {
+      "title": "Seattle Weather",
+      "description": true,
+      "credit": true
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "core": {
+    "selections": {
+      "selects": [
+        "crossfilter"
+      ]
+    }
+  },
+  "sql": {
+    "transforms": {
+      "names": [
+        "bin",
+        "count"
+      ],
+      "orderby": false,
+      "partitionby": false,
+      "distinct": false,
+      "frame": false,
+      "bin": [
+        "infer"
+      ]
+    },
+    "data": {
+      "query": true,
+      "fileNames": [
+        "https://pub-1da360b43ceb401c809f68ca37c7f8a4.r2.dev/data/nyc-rides-2010.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "spec": {
+    "meta": {
+      "title": "NYC Taxi Rides",
+      "description": true,
+      "credit": false
+    }
+  }
+}

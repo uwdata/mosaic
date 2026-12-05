@@ -1,0 +1,40 @@
+{
+  "core": {
+    "selections": {
+      "selects": [
+        "intersect"
+      ]
+    }
+  },
+  "sql": {
+    "transforms": {
+      "names": [
+        "bin",
+        "count",
+        "median"
+      ],
+      "orderby": false,
+      "partitionby": false,
+      "distinct": true,
+      "frame": false,
+      "bin": [
+        "infer"
+      ]
+    },
+    "data": {
+      "fileNames": [
+        "data/athletes.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "spec": {
+    "meta": {
+      "title": "Sketch Aggregates",
+      "description": true,
+      "credit": false
+    }
+  }
+}

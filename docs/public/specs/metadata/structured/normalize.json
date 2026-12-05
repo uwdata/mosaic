@@ -1,0 +1,26 @@
+{
+  "core": {
+    "params": [
+      "date"
+    ]
+  },
+  "sql": {
+    "hasExpression": true,
+    "data": {
+      "query": true,
+      "fileNames": [
+        "data/stocks.parquet"
+      ],
+      "fileTypes": [
+        "parquet"
+      ]
+    }
+  },
+  "spec": {
+    "meta": {
+      "title": "Normalized Stock Prices",
+      "description": true,
+      "credit": false
+    }
+  }
+}
