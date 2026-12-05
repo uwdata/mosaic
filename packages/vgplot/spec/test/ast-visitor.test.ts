@@ -1,17 +1,21 @@
+// oxlint-disable no-magic-numbers
 import { describe, it, assert, expect } from 'vitest';
 
+import { ASTDescribe } from '../src/ast-describe.js';
 import type * as ast from '../src/ast/index.js';
-import { parseSpec, type LineOptions, type SpecNode } from '../src/index.js';
+import { parseSpec, type LineOptions, type PlotAttributes, type SpecNode } from '../src/index.js';
 import { ASTVisitor } from '../src/visit/visitor.js';
 
 function specNode(
   fileType: 'csv' | 'json' | 'parquet',
   tableName: string = 'tbl',
-  options: LineOptions = { x: 'column' },
+  markOptions: LineOptions = { x: 'column' },
+  plotOptions: PlotAttributes = {},
 ): SpecNode {
   return parseSpec({
     data: { [tableName]: { file: `data.${fileType}`, type: fileType } },
-    plot: [{ mark: 'line', data: { from: tableName }, ...options }],
+    plot: [{ mark: 'line', data: { from: tableName }, ...markOptions }],
+    ...plotOptions,
   });
 }
 
@@ -59,5 +63,46 @@ describe('ASTVisitor', () => {
   it('calls loose overrides', () => {
     const seen = new TestVisitor().traverse(specNode('parquet')).collectSeen();
     expect(seen).toEqual({ SpecNode: 1, DataNode: 1 });
+  });
+});
+
+describe('ASTDescribe', () => {
+  const root = specNode(
+    'parquet',
+    'something',
+    { x: { sql: 'day + 1' }, y: { avg: 'cases, ', orderby: 'day', rows: [-6, 0] } },
+    { colorDomain: 'Fixed', width: 800 },
+  );
+
+  it('collects features into a structured representation', () => {
+    const { sql, vgplot, inputs } = new ASTDescribe().traverse(root).collect();
+
+    expect(inputs).toEqual({ inputs: new Set() });
+    expect(sql).toEqual({
+      hasExpression: true,
+      transforms: {
+        bin: new Set(),
+        names: new Set(['avg']),
+        orderby: true,
+        partitionby: false,
+        distinct: false,
+        frame: true,
+      },
+      data: {
+        fileNames: new Set(['data.parquet']),
+        fileTypes: new Set(['parquet']),
+        objects: false,
+        query: false,
+      },
+    });
+    expect(vgplot).toEqual({
+      parents: new Set(['plot']),
+      plotAttributes: new Set(['colorDomain', 'width']),
+      hasFixed: true,
+      marks: new Set(['line']),
+      interactors: new Set(),
+      legends: { channels: new Set(), invoked: new Set() },
+      spaces: { sizeTypes: new Set(), spaces: new Set() },
+    });
   });
 });
