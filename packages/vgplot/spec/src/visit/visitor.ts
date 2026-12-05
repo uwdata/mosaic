@@ -2,7 +2,9 @@ import type * as ast from '../ast/index.js';
 import { iterDescendants } from './traversal.js';
 import type { ASTAny } from './types.js';
 
-const STOP = new Set(['ASTNode', 'Object']);
+const STOP = new Set(['ASTNode', 'Object', undefined]);
+const VISIT = 'visit';
+const VISIT_DEFAULT = 'visitASTNode';
 
 /**
  * Use to climb up the prototype chain.
@@ -85,41 +87,45 @@ export abstract class RequireAllTest<R> implements VisitMethods<R> {
 }
 
 /** Generic spec AST utility. */
-abstract class ASTTraverser<R> {
+abstract class ASTDispatch<R> {
   [method: VisitName]: (node: ASTAny) => R;
   private readonly resolvedCache: Map<string, VisitName>;
   constructor() {
     this.resolvedCache = new Map<string, VisitName>();
   }
 
-  protected getVisitName(node: ASTAny): VisitName | VisitName<'ASTNode'> {
-    let ctor = node.constructor;
-    const classNameOriginal = ctor.name;
-    let methodName: VisitName | undefined = this.resolvedCache.get(classNameOriginal);
+  protected getVisitMethodName(node: ASTAny): VisitName | VisitName<'ASTNode'> {
+    const { resolvedCache } = this;
+    const { name: classNameOriginal } = node.constructor;
+    let methodName: VisitName | undefined = resolvedCache.get(classNameOriginal);
     if (methodName) {
       return methodName;
     }
+    let { constructor } = node;
     let className = classNameOriginal;
-    while (className && !STOP.has(className)) {
-      methodName = `visit${className}`;
-      if (methodName in this) {
-        this.resolvedCache.set(classNameOriginal, methodName);
+    while (!STOP.has(className)) {
+      if ((methodName = `${VISIT}${className}`) in this) {
+        resolvedCache.set(classNameOriginal, methodName);
         return methodName;
       }
-      ctor = getParentClass(ctor);
-      className = ctor?.name;
+      constructor = getParentClass(constructor);
+      className = constructor?.name;
     }
-    return 'visitASTNode';
+    methodName = VISIT_DEFAULT;
+    resolvedCache.set(classNameOriginal, methodName);
+    return methodName;
   }
+
   public visit(node: ASTAny): R {
-    const methodName = this.getVisitName(node);
-    return this[methodName](node);
+    return this[this.getVisitMethodName(node)](node);
   }
+
+  /** The default behavior to use when a narrower `visit*` method is not defined for `node`. */
   protected abstract visitASTNode(node: ASTAny): R;
 }
 
 /** Base class for AST operators that only observe the contents of an AST. */
-export class ASTVisitor extends ASTTraverser<void> {
+export class ASTVisitor extends ASTDispatch<void> {
   visitASTNode(_node: ASTAny): void {
     return;
   }
