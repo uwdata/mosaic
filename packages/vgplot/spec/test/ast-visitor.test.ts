@@ -105,4 +105,21 @@ describe('ASTDescribe', () => {
       spaces: { sizeTypes: new Set(), spaces: new Set() },
     });
   });
+
+  it('collects features into a flat string representation', () => {
+    const tags = new ASTDescribe().traverse(root).asTags();
+    const expectedTags: typeof tags = [
+      'file:data.parquet',
+      'sql:expression',
+      'sql:parquet',
+      'sql:transform:avg',
+      'sql:window:frame',
+      'sql:window:orderby',
+      'vgplot:fixed',
+      'vgplot:plot',
+      'vgplot:mark:line',
+    ];
+    expect(tags).to.have.length(expectedTags.length, 'tags contain duplicate elements');
+    expect(tags).to.have.same.members(expectedTags);
+  });
 });
