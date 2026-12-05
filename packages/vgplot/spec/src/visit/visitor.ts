@@ -84,19 +84,7 @@ export abstract class RequireAllTest<R> implements VisitMethods<R> {
   abstract visitWindowFrameNode: (node: ast.WindowFrameNode) => R;
 }
 
-/**
- * Generic spec AST utility.
- *
- * ## Notes
- *
- * - Original idea was to have two direct implementations, which share the astract methods and
- *   single-dispatch logic
- *
- *   - `ASTVisitor` (`ASTTraverser<void>`)
- *   - `ASTTransformer` (`ASTTraverser<ASTAny>`)
- * - But this will be a huge copy/paste without defining iteration per-node **first** (preferably
- *   somewhere else)
- */
+/** Generic spec AST utility. */
 abstract class ASTTraverser<R> {
   [method: VisitName]: (node: ASTAny) => R;
   private readonly resolvedCache: Map<string, VisitName>;
@@ -127,12 +115,6 @@ abstract class ASTTraverser<R> {
     const methodName = this.getVisitName(node);
     return this[methodName](node);
   }
-  /**
-   * TODO @dangotbanned: maybe remove the rest afterwards, since the not implemented autofix would
-   * block prototype chain lookup.
-   *
-   * The index signature is already enforcing the typing and preventing incorrect visit methods
-   */
   protected abstract visitASTNode(node: ASTAny): R;
 }
 
