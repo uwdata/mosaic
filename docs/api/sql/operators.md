@@ -1,6 +1,7 @@
 # Operators
 
 SQL comparison operator expressions.
+A query provided as an operand is included as a scalar subquery.
 
 ## and
 
@@ -106,6 +107,7 @@ Equivalent to `NOT(lo <= expression AND expression <= hi)`.
 
 Returns an expression testing if the input _expression_ matches any of the entries in the _values_ array. Maps to `expression IN (...values)`.
 The _expression_ and _values_ may be tuples to test multiple columns at once, as in `isIn(tuple([column('a'), column('b')]), [tuple([1, 2]), tuple([3, 4])])`, which maps to `(a, b) IN ((1, 2), (3, 4))`.
+If _values_ contains a single query, it is used as the subquery to test against, as in `expression IN (SELECT ...)`.
 
 ## isInDistinct
 
