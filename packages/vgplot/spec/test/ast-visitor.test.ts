@@ -2,8 +2,9 @@
 import { describe, it, assert, expect } from 'vitest';
 
 import { ASTDescribe } from '../src/ast-describe.js';
-import type * as ast from '../src/ast/index.js';
+import * as ast from '../src/ast/index.js';
 import { parseSpec, type LineOptions, type PlotAttributes, type SpecNode } from '../src/index.js';
+import { getAstKeys } from '../src/visit/traversal.js';
 import { ASTVisitor } from '../src/visit/visitor.js';
 
 function specNode(
@@ -63,6 +64,11 @@ describe('ASTVisitor', () => {
   it('calls loose overrides', () => {
     const seen = new TestVisitor().traverse(specNode('parquet')).collectSeen();
     expect(seen).toEqual({ SpecNode: 1, DataNode: 1 });
+  });
+  // `name` is used exclusively for the name of the test
+  // oxlint-disable-next-line no-unused-vars
+  it.for(Object.entries(ast))('can iterate over $0', ([name, constructor]) => {
+    assert.doesNotThrow(() => getAstKeys(constructor));
   });
 });
 

@@ -39,7 +39,7 @@ type InferKeys<AST extends ASTAny> = readonly GetChildKeys<AST>[];
  *   - A generic function reusing that bound needs to cast everywhere to reintroduce `ChildBoundNested`,
  *     which is fragile
  */
-export function astKeys<C extends Constructor>(
+function astKeys<C extends Constructor>(
   ctor: C,
   keys: InferKeys<Constructed<C>> = [],
 ): [C, InferKeys<Constructed<C>>] {
@@ -66,15 +66,17 @@ export function astKeys<C extends Constructor>(
  *    - The call either always needs to be evaluated or use a sentinel
  *    - Would only provide the values and not the names
  */
-export const CHILDREN_KEYS = new Map<Constructor<ASTAny>, InferKeys<any>>([
+const CHILDREN_KEYS = new Map<Constructor<ASTAny>, InferKeys<any>>([
   astKeys(ast.ASTNode),
   astKeys(ast.BinTransformNode, ['arg', 'options']),
   astKeys(ast.ColumnParamRefNode, ['param']),
   astKeys(ast.CSVDataNode, ['options']),
+  astKeys(ast.DataNode),
   astKeys(ast.ExpressionNode, ['params']),
   astKeys(ast.FileDataNode<any, any>, ['options']),
   astKeys(ast.HConcatNode, ['children']),
   astKeys(ast.HSpaceNode),
+  astKeys(ast.IncludeNode, ['refs']),
   astKeys(ast.InputNode, ['options']),
   astKeys(ast.JSONDataNode, ['options']),
   astKeys(ast.LiteralNode),
@@ -85,6 +87,7 @@ export const CHILDREN_KEYS = new Map<Constructor<ASTAny>, InferKeys<any>>([
   astKeys(ast.ParamNode),
   astKeys(ast.ParamRefNode),
   astKeys(ast.ParamValueNode<any>, ['value']),
+  astKeys(ast.ParentNode<any, any>, ['children']),
   astKeys(ast.ParquetDataNode, ['options']),
   astKeys(ast.PlotAttributeNode<any>, ['value']),
   astKeys(ast.PlotFixedNode),
@@ -93,6 +96,8 @@ export const CHILDREN_KEYS = new Map<Constructor<ASTAny>, InferKeys<any>>([
   astKeys(ast.PlotLegendNode, ['options']),
   astKeys(ast.PlotMarkNode, ['data', 'options']),
   astKeys(ast.PlotNode, ['children', 'attributes']),
+  astKeys(ast.QueryDataNode),
+  astKeys(ast.SelectionNode, ['options']),
   astKeys(ast.SpatialDataNode, ['options']),
   astKeys(ast.SpecNode, ['root', 'data', 'params', 'plotDefaults']),
   astKeys(ast.TableDataNode, ['options']),
@@ -103,19 +108,19 @@ export const CHILDREN_KEYS = new Map<Constructor<ASTAny>, InferKeys<any>>([
   astKeys(ast.WindowFrameNode),
 ]);
 
-function getAstKeys<AST extends ASTAny>(node: AST): InferKeys<AST> {
-  const match = CHILDREN_KEYS.get(node.constructor as Constructor<AST>) as InferKeys<AST>;
-  if (!match) {
-    throw new Error(`No implementation defined for '${node.constructor.name}'`);
+export function getAstKeys<AST extends ASTAny>(constructor: Constructor<AST>): InferKeys<AST> {
+  const keys = CHILDREN_KEYS.get(constructor) as InferKeys<AST>;
+  if (!keys) {
+    throw new Error(`Missing iteration definition for 'ASTNode' subclass '${constructor.name}'`);
   }
-  return match;
+  return keys;
 }
 
 const isArray = Array.isArray as (arg: any) => arg is readonly ASTAny[];
 
 /** Iterate over the direct children of `node`. */
 export function* iterChildren<AST extends ASTAny>(node: AST): Generator<ASTAny> {
-  const keys = getAstKeys(node);
+  const keys = getAstKeys(node.constructor as Constructor<AST>);
   for (const name of keys) {
     const field = node[name] as AST[GetChildKeys<AST>] & ChildBoundNested;
     if (field instanceof ASTNode) {
