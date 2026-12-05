@@ -83,18 +83,11 @@ class Description {
     },
   ) {}
 
-  get hasParam(): boolean {
-    return Boolean(this.params.size);
-  }
-  get hasSelection(): boolean {
-    return Boolean(this.selections.selects.size);
-  }
-  get hasTransform(): boolean {
-    return Boolean(this.transforms.names.size);
-  }
-  get hasLegend(): boolean {
-    return Boolean(this.legends.channels.size);
-  }
+  /**
+   * Expected to be used for self-linting the examples.
+   *
+   * https://github.com/uwdata/mosaic/issues/1153#issuecomment-5302826226
+   */
   get hasMeta(): boolean {
     const { title, description, credit } = this.meta;
     return Boolean(title) || description || credit;
