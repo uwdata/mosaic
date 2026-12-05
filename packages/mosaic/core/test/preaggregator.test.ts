@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { CreateQuery, ExprNode, FilterExpr, ScaleOptions } from '@uwdata/mosaic-sql';
-import { Query, add, argmax, argmin, asTableRef, avg, corr, count, covarPop, covariance, cte, desc, eq, filterPushdown, geomean, gt, literal, loadObjects, max, min, mul, neq, product, regrAvgX, regrAvgY, regrCount, regrIntercept, regrR2, regrSXX, regrSXY, regrSYY, regrSlope, sql, stddev, stddevPop, sum, upper, varPop, columns, cpcEstimate, cpcSketch, hllEstimate, hllSketch, hllUnion, kllQuantile, kllSketch, median, quantile, variance } from '@uwdata/mosaic-sql';
+import { Query, ScalarSubqueryNode, add, argmax, argmin, asTableRef, avg, corr, count, covarPop, covariance, cte, desc, eq, filterPushdown, geomean, gt, literal, loadObjects, max, min, mul, neq, product, regrAvgX, regrAvgY, regrCount, regrIntercept, regrR2, regrSXX, regrSXY, regrSYY, regrSlope, row_number, sql, stddev, stddevPop, sum, upper, varPop, columns, cpcEstimate, cpcSketch, hllEstimate, hllSketch, hllUnion, kllQuantile, kllSketch, median, quantile, variance } from '@uwdata/mosaic-sql';
 import { clauseComposite, clauseInterval, clauseIntervals, clausePoint, type CompositeMetadata, Coordinator, Param, Selection, SelectionClause } from '../src/index.js';
 import type { PreAggregateInfo, PreAggregateOptions } from '../src/preagg/PreAggregator.js';
 import { preaggColumns } from '../src/preagg/preagg-columns.js';
@@ -253,6 +253,30 @@ describe('PreAggregator', () => {
     expect(await run(query)).toStrictEqual([13, true]);
   });
 
+  it('does not support window functions without aggregate inputs', async () => {
+    // should handle query, but through non-optimized route
+    const query = (predicate: FilterExpr = []) => {
+      return Query.from('testData')
+        .select({ measure: avg('x'), rn: row_number().orderby('dim'), dim: 'dim' })
+        .groupby('dim')
+        .where(predicate);
+    };
+    expect(await run(query)).toStrictEqual([3.5, false]);
+  });
+
+  it('supports window functions within scalar subqueries', async () => {
+    const first = Query.from('testData')
+      .select({ rn: row_number().orderby('dim') })
+      .limit(1);
+    const query = (predicate: FilterExpr = []) => {
+      return Query.from('testData')
+        .select({ measure: avg('x'), first: new ScalarSubqueryNode(first), dim: 'dim' })
+        .groupby('dim')
+        .where(predicate);
+    };
+    expect(await run(query)).toStrictEqual([3.5, true]);
+  });
+
   it('supports queries with having clause', async () => {
     const query = (predicate: FilterExpr = []) => {
       return Query.from('testData')
@@ -329,6 +353,22 @@ describe('PreAggregator', () => {
     // one preaggregate row per expression value ('big', 'small')
     const rows = await mc.query(Query.from(info!.table).select({ n: count() }));
     expect(rows.get(0).n).toBe(2);
+  });
+
+  it('supports verbatim selection fields over subqueries', async () => {
+    const size = sql`CASE WHEN "x" > 2 THEN 'big' ELSE 'small' END`;
+    const clause = clausePoint(size, 'big', { source: {} });
+    const query = (predicate: FilterExpr = []) => {
+      const scaled = Query.from('testData')
+        .select({ x: 'x', z: mul('y', 2) })
+        .where(predicate);
+      return Query.with({ scaled })
+        .from('scaled')
+        .select({ measure: sum('z') });
+    };
+    const { value, info } = await runQuery(query, clause);
+    expect(value).toBe(26);
+    expect(info).toBeTruthy();
   });
 
   it('supports case-insensitive collisions among groupby dimensions', async () => {
