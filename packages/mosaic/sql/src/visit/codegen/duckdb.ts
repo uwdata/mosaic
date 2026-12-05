@@ -193,7 +193,9 @@ export class DuckDBCodeGenerator extends SQLCodeGenerator {
 
   visitInterval(node: IntervalNode): string {
     const { steps, name } = node;
-    return `INTERVAL ${steps} ${name}`;
+    // DuckDB rejects unquoted negative steps and truncates unquoted
+    // fractional steps to an integer for units coarser than a second
+    return `INTERVAL '${steps} ${name}'`;
   }
 
   visitJoinClause(node: JoinNode): string {
