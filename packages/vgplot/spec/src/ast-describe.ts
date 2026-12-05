@@ -55,16 +55,24 @@ interface Data {
 
 class Description {
   constructor(
-    readonly marks = new Set<Mark>(),
-    readonly inputs = new Set<Input>(),
-    readonly interactors = new Set<Interactor>(),
-    readonly plotAttributes = new Set<PlotAttributeName>(),
-    readonly parents = new Set<'plot' | 'hconcat' | 'vconcat' | string>(),
+    readonly data: Data = {
+      fileTypes: new Set(),
+      fileNames: new Set(),
+      query: false,
+      objects: false,
+    },
+    public meta: Meta = { title: undefined, description: false, credit: false },
     public hasExpression: boolean = false,
     public hasFixed: boolean = false,
-    readonly params = new Set<Param>(),
-    readonly selections: Selections = { include: false, selects: new Set() },
+    readonly inputs = new Set<Input>(),
+    readonly interactors = new Set<Interactor>(),
     readonly legends: Legends = { invoked: new Set(), channels: new Set() },
+    readonly marks = new Set<Mark>(),
+    readonly params = new Set<Param>(),
+    readonly parents = new Set<'plot' | 'hconcat' | 'vconcat' | string>(),
+    readonly plotAttributes = new Set<PlotAttributeName>(),
+    readonly selections: Selections = { include: false, selects: new Set() },
+    readonly spaces: Spaces = { spaces: new Set(), sizeTypes: new Set() },
     readonly transforms: Transforms = {
       bin: new Set(),
       names: new Set(),
@@ -72,14 +80,6 @@ class Description {
       partitionby: false,
       distinct: false,
       frame: false,
-    },
-    readonly spaces: Spaces = { spaces: new Set(), sizeTypes: new Set() },
-    public meta: Meta = { title: undefined, description: false, credit: false },
-    readonly data: Data = {
-      fileTypes: new Set(),
-      fileNames: new Set(),
-      query: false,
-      objects: false,
     },
   ) {}
 
