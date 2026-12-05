@@ -50,7 +50,7 @@ export class Coordinator {
   public filterGroups = new Map<Selection, FilterGroupEntry>;
   protected _logger: Logger = voidLogger();
   private lastUpdate = new WeakMap<MosaicClient, Promise<unknown>>();
-  private connections = new WeakMap<MosaicClient, object>();
+  private connections = new WeakMap<MosaicClient, Set<Promise<unknown>>>();
   /** How many selection updates a client may have in flight. */
   public maxPendingUpdates: number;
 
@@ -152,8 +152,9 @@ export class Coordinator {
   // -- Query Management ----
 
   /**
-   * Cancel previously submitted query requests. These queries will be
-   * canceled if they are queued but have not yet been submitted.
+   * Cancel previously submitted query requests, rejecting them. Queries
+   * that are queued or awaiting consolidation are not issued; queries
+   * already sent to the database still run, but their results are dropped.
    * @param requests An array of query result objects, such as those returned by the `query` method.
    */
   cancel(requests: Promise<unknown>[]) {
@@ -227,8 +228,9 @@ export class Coordinator {
   /**
    * Update client data by submitting the given query and returning the
    * data (or error) to the client. A client receives results in the order
-   * its queries were issued, independent of other clients. Results are not
-   * delivered if the client disconnects (or reconnects) before they arrive.
+   * its queries were issued, independent of other clients. If the client
+   * disconnects first, its query is canceled and nothing is delivered, even
+   * if the client reconnects.
    * @param client A Mosaic client.
    * @param query The data query.
    * @param priority The query priority.
@@ -243,7 +245,10 @@ export class Coordinator {
     const prior = this.lastUpdate.get(client);
     const connection = this.connections.get(client);
     const current = () => this.connections.get(client) === connection;
-    const update = this.query(query, { priority })
+    const request = this.query(query, { priority });
+    connection?.add(request);
+    const update = request
+      .finally(() => connection?.delete(request))
       .then(
         async data => {
           await prior;
@@ -292,7 +297,7 @@ export class Coordinator {
 
     // add client to client set
     clients?.add(client);
-    this.connections.set(client, {});
+    this.connections.set(client, new Set);
 
     // register coordinator on client instance
     client.coordinator = this;
@@ -313,7 +318,9 @@ export class Coordinator {
     const { clients, filterGroups } = this;
     if (!clients?.has(client)) return;
     clients.delete(client);
+    const requests = this.connections.get(client)!;
     this.connections.delete(client);
+    this.manager.cancel([...requests]);
     client.coordinator = null;
 
     const group = filterGroups?.get(client.filterBy!);
@@ -444,6 +451,7 @@ async function updateClientSelection(mc: Coordinator, selection: Selection, clie
   }
 
   if (!client.initialized) await client.pending;
+  if (!mc.clients.has(client)) return;
 
   const { active } = selection;
   const info = mc.preaggregator.request(client, selection, active);
@@ -452,6 +460,7 @@ async function updateClientSelection(mc: Coordinator, selection: Selection, clie
     if (!deferred) return;
   } else if (info?.result) {
     const created = await info.result.then(() => true, () => false);
+    if (!mc.clients.has(client)) return;
     if (created) {
       const result = await mc.updateClient(client, info.query(active));
       if (!(result instanceof QueryError)) return;

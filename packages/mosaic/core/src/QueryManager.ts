@@ -272,13 +272,15 @@ export class QueryManager {
   cancel(requests: Promise<unknown>[]): void {
     const set = new Set(requests);
     if (set.size) {
-      this.queue.remove(({ result }) => {
+      const cancel = ({ result }: QueryEntry) => {
         if (set.has(result.promise)) {
           result.reject('Canceled');
           return true;
         }
         return false;
-      });
+      };
+      this._consolidate?.remove(cancel);
+      this.queue.remove(cancel);
 
       for (const [promise, { result }] of this.running) {
         if (set.has(promise)) {
