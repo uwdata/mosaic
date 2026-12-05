@@ -309,7 +309,7 @@ export class ASTDescribe extends ASTVisitor {
     this.inner.selections.selects.add(node.select);
   }
   visitSpecNode(node: ast.SpecNode): void {
-    if ('meta' in node) {
+    if (node['meta']) {
       const { title, description, credit } = node.meta;
       this.inner.meta = { title, description: Boolean(description), credit: Boolean(credit) };
     }
