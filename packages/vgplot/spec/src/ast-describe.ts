@@ -26,10 +26,10 @@ class Description {
       include: false,
       selects: new Set(),
     },
-    readonly legendDetail: { for: boolean; channels: Set<Legend['legend']> } = {
-      for: false,
-      channels: new Set(),
-    },
+    readonly legendDetail: {
+      invoked: Set<'directive' | 'standalone'>;
+      channels: Set<Legend['legend']>;
+    } = { invoked: new Set(), channels: new Set() },
     readonly transformDetail: {
       bin: Set<BinInterval | 'infer'>;
       names: Set<TransformName>;
@@ -158,11 +158,9 @@ class ASTDescribe extends ASTVisitor {
     this.inner.interactors.add(node.name);
   }
   visitPlotLegendNode(node: ast.PlotLegendNode): void {
-    const { legendDetail } = this.inner;
-    legendDetail.channels.add(node.name);
-    if ('for' in node.options.options) {
-      legendDetail.for = true;
-    }
+    const { channels, invoked } = this.inner.legendDetail;
+    channels.add(node.name);
+    invoked.add('for' in node.options.options ? 'standalone' : 'directive');
   }
   visitPlotMarkNode(node: ast.PlotMarkNode): void {
     this.inner.marks.add(node.name);
