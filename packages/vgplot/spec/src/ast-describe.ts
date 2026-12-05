@@ -12,32 +12,60 @@ import type { BinInterval } from './index.js';
 import type { Legend } from './spec/PlotLegend.js';
 import { ASTVisitor } from './visit/visitor.js';
 
+type Mark = ast.PlotMarkNode['name'];
+type Input = ast.InputNode['name'];
+type Interactor = ast.PlotInteractorNode['name'];
+type Param = 'array' | 'column' | 'date' | 'value';
+type Select = ast.SelectionNode['select'];
+
+interface Selections {
+  include: boolean;
+  selects: Set<Select>;
+}
+interface Legends {
+  invoked: Set<'directive' | 'standalone'>;
+  channels: Set<Legend['legend']>;
+}
+
+interface Transforms {
+  bin: Set<BinInterval | 'infer'>;
+  names: Set<TransformName>;
+  orderby: boolean;
+  partitionby: boolean;
+  distinct: boolean;
+  frame: boolean;
+}
+interface Spaces {
+  spaces: Set<'hspace' | 'vspace'>;
+  sizeTypes: Set<'pixel' | 'dimension'>;
+}
+
+interface Meta {
+  title: string | undefined;
+  description: boolean;
+  credit: boolean;
+}
+
+interface Data {
+  fileTypes: Set<FileType>;
+  fileNames: Set<string>;
+  query: boolean;
+  objects: boolean;
+}
+
 class Description {
   constructor(
-    readonly marks = new Set<ast.PlotMarkNode['name']>(),
-    readonly inputs = new Set<ast.InputNode['name']>(),
-    readonly interactors = new Set<ast.PlotInteractorNode['name']>(),
+    readonly marks = new Set<Mark>(),
+    readonly inputs = new Set<Input>(),
+    readonly interactors = new Set<Interactor>(),
     readonly plotAttributes = new Set<PlotAttributeName>(),
     readonly parents = new Set<'plot' | 'hconcat' | 'vconcat' | string>(),
     public hasExpression: boolean = false,
     public hasFixed: boolean = false,
-    readonly params = new Set<'array' | 'column' | 'date' | 'value'>(),
-    readonly selections: { include: boolean; selects: Set<ast.SelectionNode['select']> } = {
-      include: false,
-      selects: new Set<ast.SelectionNode['select']>(),
-    },
-    readonly legends: {
-      invoked: Set<'directive' | 'standalone'>;
-      channels: Set<Legend['legend']>;
-    } = { invoked: new Set(), channels: new Set() },
-    readonly transforms: {
-      bin: Set<BinInterval | 'infer'>;
-      names: Set<TransformName>;
-      orderby: boolean;
-      partitionby: boolean;
-      distinct: boolean;
-      frame: boolean;
-    } = {
+    readonly params = new Set<Param>(),
+    readonly selections: Selections = { include: false, selects: new Set() },
+    readonly legends: Legends = { invoked: new Set(), channels: new Set() },
+    readonly transforms: Transforms = {
       bin: new Set(),
       names: new Set(),
       orderby: false,
@@ -45,21 +73,14 @@ class Description {
       distinct: false,
       frame: false,
     },
-    readonly spaces: { spaces: Set<'hspace' | 'vspace'>; sizeTypes: Set<'pixel' | 'dimension'> } = {
-      spaces: new Set(),
-      sizeTypes: new Set(),
+    readonly spaces: Spaces = { spaces: new Set(), sizeTypes: new Set() },
+    public meta: Meta = { title: undefined, description: false, credit: false },
+    readonly data: Data = {
+      fileTypes: new Set(),
+      fileNames: new Set(),
+      query: false,
+      objects: false,
     },
-    public meta: { title: string | undefined; description: boolean; credit: boolean } = {
-      title: undefined,
-      description: false,
-      credit: false,
-    },
-    readonly data: {
-      fileTypes: Set<FileType>;
-      fileNames: Set<string>;
-      query: boolean;
-      objects: boolean;
-    } = { fileTypes: new Set(), fileNames: new Set(), query: false, objects: false },
   ) {}
 
   get hasParam(): boolean {
