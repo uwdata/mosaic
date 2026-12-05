@@ -21,12 +21,7 @@ class Description {
     readonly parents = new Set<'plot' | 'hconcat' | 'vconcat' | string>(),
     public hasSQLExpression: boolean = false,
     public hasFixed: boolean = false,
-    readonly paramDetail: { array: boolean; date: boolean; column: boolean; value: boolean } = {
-      array: false,
-      date: false,
-      column: false,
-      value: false,
-    },
+    readonly params = new Set<'array' | 'column' | 'date' | 'value'>(),
     readonly selectionDetail: { include: boolean; selects: Set<ast.SelectionNode['select']> } = {
       include: false,
       selects: new Set(),
@@ -68,8 +63,7 @@ class Description {
   ) {}
 
   get hasParam(): boolean {
-    const { array, date, column, value } = this.paramDetail;
-    return array || date || column || value;
+    return Boolean(this.params.size);
   }
   get hasSelection(): boolean {
     return Boolean(this.selectionDetail.selects.size);
@@ -95,7 +89,7 @@ class Description {
   // oxlint-disable-next-line typescript/explicit-function-return-type
   byPackage() {
     const {
-      paramDetail,
+      params,
       selectionDetail,
       hasSQLExpression,
       transformDetail,
@@ -111,7 +105,7 @@ class Description {
       spacesDetail,
     } = this;
     return {
-      core: { paramDetail, selectionDetail },
+      core: { params, selectionDetail },
       sql: { hasSQLExpression, transformDetail, dataDetail },
       inputs: { inputs },
       vgplot: { parents, plotAttributes, hasFixed, marks, interactors, legendDetail, spacesDetail },
@@ -137,7 +131,7 @@ class ASTDescribe extends ASTVisitor {
     return this.inner.finish();
   }
   visitColumnParamRefNode(_node: ast.ColumnParamRefNode): void {
-    this.inner.paramDetail.column = true;
+    this.inner.params.add('column');
   }
   visitExpressionNode(_node: ast.ExpressionNode): void {
     this.inner.hasSQLExpression = true;
@@ -146,13 +140,13 @@ class ASTDescribe extends ASTVisitor {
     this.inner.inputs.add(node.name);
   }
   visitParamArrayNode(_node: ast.ParamArrayNode): void {
-    this.inner.paramDetail.array = true;
+    this.inner.params.add('array');
   }
   visitParamDateNode(_node: ast.ParamDateNode): void {
-    this.inner.paramDetail.date = true;
+    this.inner.params.add('date');
   }
   visitParamValueNode(_node: ast.ParamValueNode): void {
-    this.inner.paramDetail.value = true;
+    this.inner.params.add('value');
   }
   visitPlotAttributeNode(node: ast.PlotAttributeNode): void {
     this.inner.plotAttributes.add(node.name);
