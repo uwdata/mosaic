@@ -50,6 +50,10 @@ class Description {
       distinct: false,
       frame: false,
     },
+    readonly spacesDetail: {
+      spaces: Set<'hspace' | 'vspace'>;
+      sizeTypes: Set<'pixel' | 'dimension'>;
+    } = { spaces: new Set(), sizeTypes: new Set() },
     public metaDetail: { title: string | undefined; description: boolean; credit: boolean } = {
       title: undefined,
       description: false,
@@ -104,12 +108,13 @@ class Description {
       legendDetail,
       hasFixed,
       metaDetail,
+      spacesDetail,
     } = this;
     return {
       core: { paramDetail, selectionDetail },
       sql: { hasSQLExpression, transformDetail, dataDetail },
       inputs: { inputs },
-      vgplot: { parents, plotAttributes, hasFixed, marks, interactors, legendDetail },
+      vgplot: { parents, plotAttributes, hasFixed, marks, interactors, legendDetail, spacesDetail },
       spec: { metaDetail },
     };
   }
@@ -218,8 +223,21 @@ class ASTDescribe extends ASTVisitor {
   visitParentNode(node: ast.ParentNode): void {
     this.inner.parents.add(node.type);
   }
+  // TODO @dangotbanned: should probably be a base class
+  visitSpaceNode(node: ast.HSpaceNode | ast.VSpaceNode): void {
+    const { spacesDetail } = this.inner;
+    spacesDetail.spaces.add(node.type === 'vspace' ? node.type : 'hspace');
+    spacesDetail.sizeTypes.add(typeof node.value === 'number' ? 'pixel' : 'dimension');
+  }
+  visitHSpaceNode(node: ast.HSpaceNode): void {
+    this.visitSpaceNode(node);
+  }
+  visitVSpaceNode(node: ast.VSpaceNode): void {
+    this.visitSpaceNode(node);
+  }
 }
 
+/** https://github.com/uwdata/mosaic/compare/ts-stack-fixes...spec/ast-visitor-1 */
 export function astDescribe(spec: ast.SpecNode): ReturnType<ASTDescribe['collect']> {
   return new ASTDescribe().traverse(spec).collect();
 }
