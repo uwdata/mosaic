@@ -6,7 +6,7 @@ import { clientsReady } from './util/clients-ready.js';
 import { NodeConnector } from '@uwdata/mosaic-core/node-connector';
 import type { PlotDirective } from '../src/plot/types.js';
 
-async function xScaleType(columnType: 'TIMESTAMP' | 'TIMESTAMPTZ', ...attributes: PlotDirective[]): Promise<any> {
+async function xScaleType(columnType: 'TIMESTAMP' | 'TIMESTAMPTZ' | 'TIMESTAMPTZ_NS', ...attributes: PlotDirective[]): Promise<any> {
   const mc = new Coordinator(await NodeConnector.make(), { logger: null });
   const vg = createAPIContext({ coordinator: mc });
   await mc.exec(`CREATE TABLE data AS SELECT
