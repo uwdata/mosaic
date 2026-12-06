@@ -3,11 +3,9 @@
     "params": [
       "value"
     ],
-    "selections": {
-      "selects": [
-        "single"
-      ]
-    }
+    "selections": [
+      "single"
+    ]
   },
   "sql": {
     "transforms": {

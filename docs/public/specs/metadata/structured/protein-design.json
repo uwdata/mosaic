@@ -4,12 +4,10 @@
       "array",
       "value"
     ],
-    "selections": {
-      "selects": [
-        "crossfilter",
-        "intersect"
-      ]
-    }
+    "selections": [
+      "crossfilter",
+      "intersect"
+    ]
   },
   "sql": {
     "transforms": {

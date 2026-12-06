@@ -3,11 +3,9 @@
     "params": [
       "value"
     ],
-    "selections": {
-      "selects": [
-        "intersect"
-      ]
-    }
+    "selections": [
+      "intersect"
+    ]
   },
   "sql": {
     "data": {

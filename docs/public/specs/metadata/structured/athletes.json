@@ -1,11 +1,9 @@
 {
   "core": {
-    "selections": {
-      "selects": [
-        "intersect"
-      ],
-      "include": true
-    }
+    "selections": [
+      "intersect",
+      "include"
+    ]
   },
   "sql": {
     "data": {

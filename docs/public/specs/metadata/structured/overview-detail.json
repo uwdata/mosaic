@@ -1,10 +1,8 @@
 {
   "core": {
-    "selections": {
-      "selects": [
-        "intersect"
-      ]
-    }
+    "selections": [
+      "intersect"
+    ]
   },
   "sql": {
     "data": {

@@ -62,10 +62,10 @@ export class ASTDescribe extends ASTVisitor {
     this.inner.marks.add(node.name);
   }
   visitIncludeNode(_node: ast.IncludeNode): void {
-    this.inner.selections.include = true;
+    this.inner.selections.add('include');
   }
   visitSelectionNode(node: ast.SelectionNode): void {
-    this.inner.selections.selects.add(node.select);
+    this.inner.selections.add(node.select);
   }
 
   /**

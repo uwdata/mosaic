@@ -9,16 +9,12 @@ type Mark = ast.PlotMarkNode['name'];
 type Input = ast.InputNode['name'];
 type Interactor = ast.PlotInteractorNode['name'];
 type Param = 'array' | 'column' | 'date' | 'value';
-type Select = ast.SelectionNode['select'];
+type Selection = ast.SelectionNode['select'] | 'include';
 type Parent = 'plot' | 'hconcat' | 'vconcat';
 type Space = 'hspace' | 'vspace';
 type Invoked = 'directive' | 'standalone';
 type Channel = Legend['legend'];
 
-interface Selections {
-  include: boolean;
-  selects: Set<Select>;
-}
 interface Legends {
   invoked: Set<Invoked>;
   channels: Set<Channel>;
@@ -79,10 +75,10 @@ interface Data {
 }
 
 export type Tag =
-  | `param:${Param}`
-  | `selection:${Select | 'include'}`
+  | `param:${Param}` // Core
+  | `selection:${Selection}` // Core
   | `sql:${FileType | 'expression' | 'table' | 'objects'}`
-  | `file:${string}`
+  | `file:${string}` // Maybe internal?
   | `sql:transform:${TransformName}`
   | `sql:window:${'orderby' | 'partitionby' | 'frame'}`
   | 'sql:aggregate:distinct'
@@ -110,7 +106,7 @@ export class Description {
     readonly params = new Set<Param>(),
     readonly parents = new Set<Parent>(),
     readonly plotAttributes = new Set<PlotAttributeName>(),
-    readonly selections: Selections = { include: false, selects: new Set() },
+    readonly selections = new Set<Selection>(),
     readonly spaces: Spaces = { names: new Set(), sizes: new Set() },
     readonly transforms: Transforms = {
       bin: new Set(),
@@ -191,16 +187,13 @@ export class Description {
     } = this;
 
     const result: Record<string, any> = {};
-    if (params.size || selections.selects.size) {
+    if (params.size || selections.size) {
       const core: Record<string, any> = (result.core = {});
       if (params.size) {
         core.params = [...params];
       }
-      if (selections.selects.size) {
-        core.selections = {
-          selects: [...selections.selects],
-          ...(selections.include ? { include: selections.include } : {}),
-        };
+      if (selections.size) {
+        core.selections = [...selections];
       }
     }
     const sql: Record<string, any> = hasExpression ? { hasExpression } : {};
@@ -285,14 +278,8 @@ export class Description {
     for (const name of this.params) {
       result.push(`param:${name}`);
     }
-    const { include, selects } = this.selections;
-    if (selects.size) {
-      if (include) {
-        result.push('selection:include');
-      }
-      for (const name of selects) {
-        result.push(`selection:${name}`);
-      }
+    for (const name of this.selections) {
+      result.push(`selection:${name}`);
     }
     if (this.hasExpression) {
       result.push('sql:expression');

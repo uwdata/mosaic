@@ -3,11 +3,9 @@
     "params": [
       "value"
     ],
-    "selections": {
-      "selects": [
-        "crossfilter"
-      ]
-    }
+    "selections": [
+      "crossfilter"
+    ]
   },
   "sql": {
     "data": {

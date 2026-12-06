@@ -3,12 +3,10 @@
     "params": [
       "array"
     ],
-    "selections": {
-      "selects": [
-        "single",
-        "intersect"
-      ]
-    }
+    "selections": [
+      "single",
+      "intersect"
+    ]
   },
   "sql": {
     "transforms": {
