@@ -1,5 +1,3 @@
-
-
 import type { FileType } from '../../ast/DataNode.js';
 import type * as ast from '../../ast/index.js';
 import type { PlotAttributeName } from '../../config/plots.js';
@@ -47,6 +45,34 @@ interface Meta {
 
 interface Data {
   fileTypes: Set<FileType>;
+
+  /**
+   * Each `file` property defined on a `data` entry.
+   *
+   * This is a proxy for which resources are used and where.
+   *
+   * We can divide them into 2 buckets:
+   *
+   * - Local: `"data/*.{csv,json,parquet,...}"`
+   * - Cloudflare hosted ([related][1]): `"https://pub-*.r2.dev/data/*.parquet"`
+   *
+   * Raw SQL queries that reference resources (e.g [flights-10m][2]) are not included.
+   *
+   * [1]: https://github.com/uwdata/mosaic/blob/a778e9816515112046f0972fbca60f3563c7d948/docs/.vitepress/theme/Example.vue#L38-L46
+   *
+   * [2]: https://github.com/uwdata/mosaic/blob/a778e9816515112046f0972fbca60f3563c7d948/specs/ts/flights-10m.ts#L9
+   *
+   * ## Use cases
+   *
+   * ### Internal
+   *
+   * - Is every dataset referenced at least once?
+   * - For the top-k used, what properties does the data have that make it useful?
+   *
+   * ### User-facing
+   *
+   * - Show me other examples using the same data (perhaps they introduce complimentary features?)
+   */
   fileNames: Set<string>;
   query: boolean;
   objects: boolean;
