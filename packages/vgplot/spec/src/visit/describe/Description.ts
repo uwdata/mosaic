@@ -72,6 +72,22 @@ interface Data {
   origins: Set<DataOrigin>;
 }
 
+export interface ByPackage {
+  core: { params: Set<Param>; selections: Set<Selection> };
+  sql: { hasExpression: boolean; transforms: Transforms; data: Data };
+  inputs: { names: Set<Input> };
+  vgplot: {
+    parents: Set<Parent>;
+    plotAttributes: Set<PlotAttributeName>;
+    hasFixed: boolean;
+    marks: Set<Mark>;
+    interactors: Set<Interactor>;
+    legends: Legends;
+    spaces: Spaces;
+  };
+  spec: { meta: Set<Meta> };
+}
+
 export type Tag =
   | `core::param::${Param}`
   | `core::selection::${Selection}`
@@ -116,8 +132,7 @@ export class Description {
    *
    * [1]: https://idl.uw.edu/mosaic/api/
    */
-  // oxlint-disable-next-line typescript/explicit-function-return-type typescript/explicit-module-boundary-types
-  byPackage() {
+  byPackage(): ByPackage {
     const {
       params,
       selections,
@@ -307,7 +322,7 @@ export class Description {
   }
 
   /** TODO dangotbanned: replace using `byPackage` here when there's a tabular representation. */
-  finish(): ReturnType<Description['byPackage']> {
+  finish(): ByPackage {
     return this.byPackage();
   }
 }
