@@ -5,10 +5,7 @@
         "dateMonth",
         "sum"
       ],
-      "orderby": true,
-      "partitionby": false,
-      "distinct": false,
-      "frame": false
+      "orderby": true
     },
     "data": {
       "fileNames": [

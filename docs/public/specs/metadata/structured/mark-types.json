@@ -3,11 +3,7 @@
     "transforms": {
       "names": [
         "count"
-      ],
-      "orderby": false,
-      "partitionby": false,
-      "distinct": false,
-      "frame": false
+      ]
     },
     "data": {
       "objects": true

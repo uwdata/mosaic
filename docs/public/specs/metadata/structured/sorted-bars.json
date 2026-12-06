@@ -10,11 +10,7 @@
     "transforms": {
       "names": [
         "sum"
-      ],
-      "orderby": false,
-      "partitionby": false,
-      "distinct": false,
-      "frame": false
+      ]
     },
     "data": {
       "fileNames": [

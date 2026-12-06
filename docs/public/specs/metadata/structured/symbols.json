@@ -8,11 +8,7 @@
     "transforms": {
       "names": [
         "column"
-      ],
-      "orderby": false,
-      "partitionby": false,
-      "distinct": false,
-      "frame": false
+      ]
     },
     "data": {
       "fileNames": [

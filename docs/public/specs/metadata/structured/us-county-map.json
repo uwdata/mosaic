@@ -4,11 +4,7 @@
       "names": [
         "centroidX",
         "centroidY"
-      ],
-      "orderby": false,
-      "partitionby": false,
-      "distinct": false,
-      "frame": false
+      ]
     },
     "data": {
       "fileNames": [

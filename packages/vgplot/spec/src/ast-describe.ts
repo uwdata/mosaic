@@ -184,10 +184,19 @@ class Description {
     }
     const sql: Record<string, any> = hasExpression ? { hasExpression } : {};
     if (transforms.names.size) {
-      const { bin, names, orderby, partitionby, distinct, frame } = transforms;
-      sql.transforms = { names: [...names], orderby, partitionby, distinct, frame };
-      if (bin.size) {
-        sql.transforms.bin = [...bin];
+      sql.transforms = { names: [...transforms.names] };
+      for (const [k, v] of [
+        ['distinct', transforms.distinct],
+        ['frame', transforms.frame],
+        ['orderby', transforms.orderby],
+        ['partitionby', transforms.partitionby],
+      ] as const) {
+        if (v) {
+          sql.transforms[k] = v;
+        }
+      }
+      if (transforms.bin.size) {
+        sql.transforms.bin = [...transforms.bin];
       }
     }
     if (data.fileNames.size || data.objects || data.query) {

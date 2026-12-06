@@ -13,10 +13,7 @@
         "count",
         "median"
       ],
-      "orderby": false,
-      "partitionby": false,
       "distinct": true,
-      "frame": false,
       "bin": [
         "infer"
       ]

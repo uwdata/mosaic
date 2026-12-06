@@ -4,10 +4,8 @@
       "names": [
         "avg"
       ],
-      "orderby": true,
-      "partitionby": false,
-      "distinct": false,
-      "frame": true
+      "frame": true,
+      "orderby": true
     },
     "data": {
       "fileNames": [

@@ -15,10 +15,6 @@
         "bin",
         "count"
       ],
-      "orderby": false,
-      "partitionby": false,
-      "distinct": false,
-      "frame": false,
       "bin": [
         "infer"
       ]
