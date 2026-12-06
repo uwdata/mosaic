@@ -15,12 +15,12 @@
       ]
     },
     "data": {
+      "origins": [
+        "parquet"
+      ],
       "fileNames": [
         "data/wnba-shots-2023.parquet",
         "data/wnba-half-court.parquet"
-      ],
-      "fileTypes": [
-        "parquet"
       ]
     }
   },

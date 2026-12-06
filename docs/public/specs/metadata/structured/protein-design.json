@@ -20,11 +20,11 @@
       ]
     },
     "data": {
+      "origins": [
+        "parquet"
+      ],
       "fileNames": [
         "data/protein-design.parquet"
-      ],
-      "fileTypes": [
-        "parquet"
       ]
     }
   },

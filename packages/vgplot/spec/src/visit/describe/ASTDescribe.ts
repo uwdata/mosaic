@@ -111,15 +111,15 @@ export class ASTDescribe extends ASTVisitor {
     this.inner.transforms.options.add('frame');
   }
   visitFileDataNode(node: ast.FileDataNode<FileType, any>): void {
-    const { fileTypes, fileNames } = this.inner.data;
-    fileTypes.add(node.format);
+    const { origins, fileNames } = this.inner.data;
+    origins.add(node.format);
     fileNames.add(node.file);
   }
   visitLiteralJSONDataNode(_node: ast.LiteralJSONDataNode): void {
-    this.inner.data.objects = true;
+    this.inner.data.origins.add('objects');
   }
   visitTableDataNode(_node: ast.TableDataNode): void {
-    this.inner.data.query = true;
+    this.inner.data.origins.add('table');
   }
   visitParentNode(node: ast.ParentNode): void {
     //@ts-expect-error `type` is not generic in the base class, and these cases can only be plot | hconcat | vconcat

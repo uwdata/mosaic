@@ -6,11 +6,11 @@
   },
   "sql": {
     "data": {
+      "origins": [
+        "parquet"
+      ],
       "fileNames": [
         "data/penguins.parquet"
-      ],
-      "fileTypes": [
-        "parquet"
       ]
     }
   },

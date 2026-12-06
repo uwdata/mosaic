@@ -7,11 +7,11 @@
       ]
     },
     "data": {
+      "origins": [
+        "spatial"
+      ],
       "fileNames": [
         "data/us-counties-10m.json"
-      ],
-      "fileTypes": [
-        "spatial"
       ]
     }
   },

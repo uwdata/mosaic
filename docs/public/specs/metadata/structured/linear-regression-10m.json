@@ -9,7 +9,9 @@
   },
   "sql": {
     "data": {
-      "query": true
+      "origins": [
+        "table"
+      ]
     }
   },
   "inputs": {

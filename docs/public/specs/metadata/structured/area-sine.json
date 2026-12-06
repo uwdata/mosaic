@@ -6,11 +6,11 @@
   },
   "sql": {
     "data": {
+      "origins": [
+        "csv"
+      ],
       "fileNames": [
         "data/m4-area-sine.csv"
-      ],
-      "fileTypes": [
-        "csv"
       ]
     }
   },

@@ -1,12 +1,12 @@
 {
   "sql": {
     "data": {
-      "query": true,
+      "origins": [
+        "parquet",
+        "table"
+      ],
       "fileNames": [
         "data/seattle-weather.parquet"
-      ],
-      "fileTypes": [
-        "parquet"
       ]
     }
   },

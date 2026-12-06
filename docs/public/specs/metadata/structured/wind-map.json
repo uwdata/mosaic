@@ -10,11 +10,11 @@
   "sql": {
     "hasExpression": true,
     "data": {
+      "origins": [
+        "parquet"
+      ],
       "fileNames": [
         "data/wind.parquet"
-      ],
-      "fileTypes": [
-        "parquet"
       ]
     }
   },

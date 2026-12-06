@@ -6,11 +6,11 @@
   },
   "sql": {
     "data": {
+      "origins": [
+        "parquet"
+      ],
       "fileNames": [
         "data/bls-metro-unemployment.parquet"
-      ],
-      "fileTypes": [
-        "parquet"
       ]
     }
   },

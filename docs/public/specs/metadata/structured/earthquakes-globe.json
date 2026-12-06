@@ -13,13 +13,13 @@
       ]
     },
     "data": {
+      "origins": [
+        "parquet",
+        "spatial"
+      ],
       "fileNames": [
         "data/earthquakes.parquet",
         "data/countries-110m.json"
-      ],
-      "fileTypes": [
-        "parquet",
-        "spatial"
       ]
     }
   },

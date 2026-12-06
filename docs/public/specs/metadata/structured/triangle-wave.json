@@ -6,11 +6,11 @@
   },
   "sql": {
     "data": {
+      "origins": [
+        "csv"
+      ],
       "fileNames": [
         "data/triangle-wave-day.csv"
-      ],
-      "fileTypes": [
-        "csv"
       ]
     }
   },

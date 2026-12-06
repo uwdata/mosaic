@@ -2,11 +2,11 @@
   "sql": {
     "hasExpression": true,
     "data": {
+      "origins": [
+        "parquet"
+      ],
       "fileNames": [
         "data/driving.parquet"
-      ],
-      "fileTypes": [
-        "parquet"
       ]
     }
   },

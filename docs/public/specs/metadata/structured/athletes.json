@@ -7,11 +7,11 @@
   },
   "sql": {
     "data": {
+      "origins": [
+        "parquet"
+      ],
       "fileNames": [
         "data/athletes.parquet"
-      ],
-      "fileTypes": [
-        "parquet"
       ]
     }
   },

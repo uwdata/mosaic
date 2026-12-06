@@ -9,11 +9,11 @@
   },
   "sql": {
     "data": {
+      "origins": [
+        "parquet"
+      ],
       "fileNames": [
         "data/stocks_after_2006.parquet"
-      ],
-      "fileTypes": [
-        "parquet"
       ]
     }
   },

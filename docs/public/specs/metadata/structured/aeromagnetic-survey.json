@@ -11,11 +11,11 @@
       ]
     },
     "data": {
+      "origins": [
+        "parquet"
+      ],
       "fileNames": [
         "data/ca55-south.parquet"
-      ],
-      "fileTypes": [
-        "parquet"
       ]
     }
   },

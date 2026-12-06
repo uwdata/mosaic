@@ -2,12 +2,12 @@
   "sql": {
     "hasExpression": true,
     "data": {
+      "origins": [
+        "spatial"
+      ],
       "fileNames": [
         "data/usgs-feed.geojson",
         "data/countries-110m.json"
-      ],
-      "fileTypes": [
-        "spatial"
       ]
     }
   },

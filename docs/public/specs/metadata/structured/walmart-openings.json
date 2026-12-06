@@ -2,13 +2,13 @@
   "sql": {
     "hasExpression": true,
     "data": {
+      "origins": [
+        "spatial",
+        "parquet"
+      ],
       "fileNames": [
         "data/us-counties-10m.json",
         "data/walmarts.parquet"
-      ],
-      "fileTypes": [
-        "spatial",
-        "parquet"
       ]
     }
   },

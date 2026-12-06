@@ -7,12 +7,12 @@
   "sql": {
     "hasExpression": true,
     "data": {
-      "query": true,
+      "origins": [
+        "parquet",
+        "table"
+      ],
       "fileNames": [
         "data/stocks.parquet"
-      ],
-      "fileTypes": [
-        "parquet"
       ]
     }
   },

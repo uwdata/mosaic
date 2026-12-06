@@ -6,7 +6,9 @@
       ]
     },
     "data": {
-      "objects": true
+      "origins": [
+        "objects"
+      ]
     }
   },
   "vgplot": {

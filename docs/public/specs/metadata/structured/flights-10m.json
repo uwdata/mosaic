@@ -15,7 +15,9 @@
       ]
     },
     "data": {
-      "query": true
+      "origins": [
+        "table"
+      ]
     }
   },
   "vgplot": {

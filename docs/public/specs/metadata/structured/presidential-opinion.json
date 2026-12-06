@@ -7,11 +7,11 @@
   "sql": {
     "hasExpression": true,
     "data": {
+      "origins": [
+        "parquet"
+      ],
       "fileNames": [
         "data/us-president-favorability.parquet"
-      ],
-      "fileTypes": [
-        "parquet"
       ]
     }
   },

@@ -13,11 +13,11 @@
       ]
     },
     "data": {
+      "origins": [
+        "parquet"
+      ],
       "fileNames": [
         "https://pub-1da360b43ceb401c809f68ca37c7f8a4.r2.dev/data/observable-latency.parquet"
-      ],
-      "fileTypes": [
-        "parquet"
       ]
     }
   },

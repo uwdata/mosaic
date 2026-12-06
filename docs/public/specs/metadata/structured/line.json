@@ -1,11 +1,11 @@
 {
   "sql": {
     "data": {
+      "origins": [
+        "parquet"
+      ],
       "fileNames": [
         "data/stocks.parquet"
-      ],
-      "fileTypes": [
-        "parquet"
       ]
     }
   },

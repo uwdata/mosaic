@@ -15,11 +15,11 @@
       ]
     },
     "data": {
+      "origins": [
+        "parquet"
+      ],
       "fileNames": [
         "data/flights-200k.parquet"
-      ],
-      "fileTypes": [
-        "parquet"
       ]
     }
   },

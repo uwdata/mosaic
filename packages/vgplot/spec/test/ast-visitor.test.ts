@@ -91,12 +91,7 @@ describe('ASTDescribe', () => {
         names: new Set(['avg']),
         options: new Set(['orderby', 'frame']),
       },
-      data: {
-        fileNames: new Set(['data.parquet']),
-        fileTypes: new Set(['parquet']),
-        objects: false,
-        query: false,
-      },
+      data: { fileNames: new Set(['data.parquet']), origins: new Set(['parquet']) },
     });
     expect(vgplot).toEqual({
       parents: new Set(['plot']),

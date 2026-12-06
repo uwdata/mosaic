@@ -10,11 +10,11 @@
       ]
     },
     "data": {
+      "origins": [
+        "parquet"
+      ],
       "fileNames": [
         "data/seattle-weather.parquet"
-      ],
-      "fileTypes": [
-        "parquet"
       ]
     }
   },

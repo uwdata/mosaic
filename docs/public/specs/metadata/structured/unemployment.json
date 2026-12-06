@@ -2,14 +2,14 @@
   "sql": {
     "hasExpression": true,
     "data": {
-      "query": true,
+      "origins": [
+        "spatial",
+        "parquet",
+        "table"
+      ],
       "fileNames": [
         "data/us-counties-10m.json",
         "data/us-county-unemployment.parquet"
-      ],
-      "fileTypes": [
-        "spatial",
-        "parquet"
       ]
     }
   },

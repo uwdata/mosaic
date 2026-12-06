@@ -15,6 +15,7 @@ type Space = 'hspace' | 'vspace';
 type Invoked = 'directive' | 'standalone';
 type Channel = Legend['legend'];
 type TransformOption = 'orderby' | 'partitionby' | 'frame' | 'distinct';
+type DataOrigin = FileType | 'table' | 'objects';
 
 interface Legends {
   invoked: Set<Invoked>;
@@ -38,8 +39,6 @@ interface Meta {
 }
 
 interface Data {
-  fileTypes: Set<FileType>;
-
   /**
    * Each `file` property defined on a `data` entry.
    *
@@ -68,14 +67,13 @@ interface Data {
    * - Show me other examples using the same data (perhaps they introduce complimentary features?)
    */
   fileNames: Set<string>;
-  query: boolean;
-  objects: boolean;
+  origins: Set<DataOrigin>;
 }
 
 export type Tag =
   | `param:${Param}` // Core
   | `selection:${Selection}` // Core
-  | `sql:${FileType | 'expression' | 'table' | 'objects'}`
+  | `sql:${DataOrigin | 'expression'}`
   | `file:${string}` // Maybe internal?
   | `sql:transform:${TransformName}`
   | `sql:window:${TransformOption}`
@@ -87,12 +85,7 @@ export type Tag =
 
 export class Description {
   constructor(
-    readonly data: Data = {
-      fileTypes: new Set(),
-      fileNames: new Set(),
-      query: false,
-      objects: false,
-    },
+    readonly data: Data = { fileNames: new Set(), origins: new Set() },
     public meta: Meta = { title: undefined, description: false, credit: false },
     public hasExpression: boolean = false,
     public hasFixed: boolean = false,
@@ -186,7 +179,7 @@ export class Description {
         core.selections = [...selections];
       }
     }
-    const sql: Record<string, any> = hasExpression ? { hasExpression } : {};
+    const sql: Record<string, any> = (result.sql = hasExpression ? { hasExpression } : {});
     if (transforms.names.size) {
       sql.transforms = { names: [...transforms.names] };
       if (transforms.options.size) {
@@ -196,17 +189,12 @@ export class Description {
         sql.transforms.bin = [...transforms.bin];
       }
     }
-    if (data.fileNames.size || data.objects || data.query) {
-      sql.data = data.objects ? { objects: data.objects } : {};
-      if (data.query) {
-        sql.data.query = data.query;
-      }
+    if (data.origins.size) {
+      sql.data = { origins: [...data.origins] };
       if (data.fileNames.size) {
         sql.data.fileNames = [...data.fileNames];
-        sql.data.fileTypes = [...data.fileTypes];
       }
     }
-    result.sql = sql;
 
     if (inputs.size) {
       result.inputs = { names: [...inputs] };
@@ -267,18 +255,10 @@ export class Description {
     if (this.hasExpression) {
       result.push('sql:expression');
     }
-
-    const { fileTypes, fileNames, query, objects } = this.data;
-    if (query) {
-      result.push('sql:table');
-    }
-    if (objects) {
-      result.push('sql:objects');
-    }
-    for (const name of fileTypes) {
+    for (const name of this.data.origins) {
       result.push(`sql:${name}`);
     }
-    for (const name of fileNames) {
+    for (const name of this.data.fileNames) {
       // TODO @dangotbanned: remove the `data/` prefix on entry
       result.push(`file:${name}`);
     }

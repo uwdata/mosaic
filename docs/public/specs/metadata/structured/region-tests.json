@@ -7,15 +7,15 @@
   "sql": {
     "hasExpression": true,
     "data": {
+      "origins": [
+        "parquet",
+        "spatial"
+      ],
       "fileNames": [
         "data/bls-metro-unemployment.parquet",
         "data/usgs-feed.geojson",
         "data/countries-110m.json",
         "data/us-counties-10m.json"
-      ],
-      "fileTypes": [
-        "parquet",
-        "spatial"
       ]
     }
   },
