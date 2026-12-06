@@ -1,8 +1,8 @@
 [
+  "core:param:value",
+  "core:selection:crossfilter",
   "file:data/flights-200k.parquet",
   "inputs:slider",
-  "param:value",
-  "selection:crossfilter",
   "sql:parquet",
   "vgplot:fixed",
   "vgplot:interactor:intervalX",

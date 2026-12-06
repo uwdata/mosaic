@@ -1,7 +1,7 @@
 [
+  "core:param:value",
   "file:data/penguins.parquet",
   "inputs:slider",
-  "param:value",
   "sql:parquet",
   "vgplot:hconcat",
   "vgplot:mark:density",

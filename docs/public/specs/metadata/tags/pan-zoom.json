@@ -1,6 +1,6 @@
 [
+  "core:selection:intersect",
   "file:data/penguins.parquet",
-  "selection:intersect",
   "sql:parquet",
   "vgplot:hconcat",
   "vgplot:hspace",

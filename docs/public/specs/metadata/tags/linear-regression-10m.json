@@ -1,7 +1,7 @@
 [
+  "core:param:value",
+  "core:selection:intersect",
   "inputs:menu",
-  "param:value",
-  "selection:intersect",
   "sql:table",
   "vgplot:fixed",
   "vgplot:interactor:intervalXY",

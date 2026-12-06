@@ -1,7 +1,7 @@
 [
+  "core:param:array",
   "file:data/berlin-covid.parquet",
   "inputs:menu",
-  "param:array",
   "sql:expression",
   "sql:parquet",
   "sql:transform:avg",

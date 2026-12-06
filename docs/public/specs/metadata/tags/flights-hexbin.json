@@ -1,8 +1,8 @@
 [
+  "core:param:value",
+  "core:selection:intersect",
   "file:data/flights-200k.parquet",
   "inputs:menu",
-  "param:value",
-  "selection:intersect",
   "sql:parquet",
   "sql:transform:bin",
   "sql:transform:count",

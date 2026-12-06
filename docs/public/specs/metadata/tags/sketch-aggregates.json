@@ -1,6 +1,6 @@
 [
+  "core:selection:intersect",
   "file:data/athletes.parquet",
-  "selection:intersect",
   "sql:parquet",
   "sql:transform:bin",
   "sql:transform:count",

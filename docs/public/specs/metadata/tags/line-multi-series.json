@@ -1,6 +1,6 @@
 [
+  "core:selection:intersect",
   "file:data/bls-metro-unemployment.parquet",
-  "selection:intersect",
   "sql:parquet",
   "vgplot:interactor:highlight",
   "vgplot:interactor:nearestX",

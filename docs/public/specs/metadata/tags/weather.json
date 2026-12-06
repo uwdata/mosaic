@@ -1,8 +1,8 @@
 [
+  "core:param:array",
+  "core:selection:intersect",
+  "core:selection:single",
   "file:data/seattle-weather.parquet",
-  "param:array",
-  "selection:intersect",
-  "selection:single",
   "sql:parquet",
   "sql:transform:count",
   "sql:transform:dateMonthDay",

@@ -1,8 +1,8 @@
 [
+  "core:param:value",
+  "core:selection:single",
   "file:data/athletes.parquet",
   "inputs:slider",
-  "param:value",
-  "selection:single",
   "sql:parquet",
   "sql:transform:count",
   "vgplot:fixed",

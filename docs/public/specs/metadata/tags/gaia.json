@@ -1,6 +1,6 @@
 [
-  "param:value",
-  "selection:crossfilter",
+  "core:param:value",
+  "core:selection:crossfilter",
   "sql:table",
   "sql:transform:bin",
   "sql:transform:count",

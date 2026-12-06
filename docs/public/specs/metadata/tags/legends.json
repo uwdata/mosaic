@@ -1,7 +1,7 @@
 [
-  "param:array",
-  "selection:intersect",
-  "selection:single",
+  "core:param:array",
+  "core:selection:intersect",
+  "core:selection:single",
   "vgplot:hconcat",
   "vgplot:hspace",
   "vgplot:legend:color",

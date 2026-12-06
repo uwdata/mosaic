@@ -1,6 +1,6 @@
 [
+  "core:selection:intersect",
   "file:data/m4-area-sine.csv",
-  "selection:intersect",
   "sql:csv",
   "vgplot:fixed",
   "vgplot:interactor:intervalX",

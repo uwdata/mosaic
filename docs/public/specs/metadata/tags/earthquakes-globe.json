@@ -1,9 +1,9 @@
 [
+  "core:param:array",
+  "core:param:value",
   "file:data/countries-110m.json",
   "file:data/earthquakes.parquet",
   "inputs:slider",
-  "param:array",
-  "param:value",
   "sql:expression",
   "sql:parquet",
   "sql:spatial",

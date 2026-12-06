@@ -66,8 +66,8 @@ interface Data {
 }
 
 export type Tag =
-  | `param:${Param}` // Core
-  | `selection:${Selection}` // Core
+  | `core:param:${Param}`
+  | `core:selection:${Selection}`
   | `sql:${DataOrigin | 'expression'}`
   | `file:${string}` // Maybe internal?
   | `sql:transform:${TransformName}`
@@ -237,10 +237,10 @@ export class Description {
   asTags(): Tag[] {
     const result: Tag[] = [];
     for (const name of this.params) {
-      result.push(`param:${name}`);
+      result.push(`core:param:${name}`);
     }
     for (const name of this.selections) {
-      result.push(`selection:${name}`);
+      result.push(`core:selection:${name}`);
     }
     if (this.hasExpression) {
       result.push('sql:expression');

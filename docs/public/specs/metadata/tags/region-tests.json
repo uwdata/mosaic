@@ -1,9 +1,9 @@
 [
+  "core:selection:single",
   "file:data/bls-metro-unemployment.parquet",
   "file:data/countries-110m.json",
   "file:data/us-counties-10m.json",
   "file:data/usgs-feed.geojson",
-  "selection:single",
   "sql:expression",
   "sql:parquet",
   "sql:spatial",

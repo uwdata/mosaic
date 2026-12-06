@@ -1,8 +1,8 @@
 [
+  "core:param:value",
   "file:data/athletes.parquet",
   "inputs:menu",
   "inputs:slider",
-  "param:value",
   "sql:expression",
   "sql:parquet",
   "sql:transform:count",
