@@ -15,7 +15,7 @@ import path from 'node:path';
 import { parse } from 'yaml';
 
 import { parseSpec, astToESM, astToPython } from '../src/index.js';
-import { ASTDescribe } from '../src/ast-describe.js';
+import { ASTDescribe } from '../src/visit/describe/ast-describe.js';
 
 const rootDir = path.resolve(path.join('..', '..', '..'));
 const specDir = path.join(rootDir, 'specs', 'yaml');

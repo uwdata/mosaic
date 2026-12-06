@@ -4,13 +4,13 @@
  * Intended as a metadata collection tool that produces tags we can attach to examples.
  */
 
-import type { FileType } from './ast/DataNode.js';
-import type * as ast from './ast/index.js';
-import type { PlotAttributeName } from './config/plots.js';
-import type { TransformName } from './config/transforms.js';
-import type { BinInterval } from './index.js';
-import type { Legend } from './spec/PlotLegend.js';
-import { ASTVisitor } from './visit/visitor.js';
+import type { FileType } from '../../ast/DataNode.js';
+import type * as ast from '../../ast/index.js';
+import type { PlotAttributeName } from '../../config/plots.js';
+import type { TransformName } from '../../config/transforms.js';
+import type { BinInterval } from '../../index.js';
+import type { Legend } from '../../spec/PlotLegend.js';
+import { ASTVisitor } from '../visitor.js';
 
 type Mark = ast.PlotMarkNode['name'];
 type Input = ast.InputNode['name'];

@@ -1,9 +1,9 @@
 // oxlint-disable no-magic-numbers
 import { describe, it, assert, expect } from 'vitest';
 
-import { ASTDescribe } from '../src/ast-describe.js';
 import * as ast from '../src/ast/index.js';
 import { parseSpec, type LineOptions, type PlotAttributes, type SpecNode } from '../src/index.js';
+import { ASTDescribe } from '../src/visit/describe/ast-describe.js';
 import { getAstKeys } from '../src/visit/traversal.js';
 import { ASTVisitor } from '../src/visit/visitor.js';
 
