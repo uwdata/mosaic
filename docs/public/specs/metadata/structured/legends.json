@@ -40,11 +40,11 @@
       ]
     },
     "spaces": {
-      "spaces": [
+      "names": [
         "hspace",
         "vspace"
       ],
-      "sizeTypes": [
+      "sizes": [
         "pixel",
         "dimension"
       ]

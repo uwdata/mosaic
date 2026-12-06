@@ -53,10 +53,10 @@
       "intervalX"
     ],
     "spaces": {
-      "spaces": [
+      "names": [
         "hspace"
       ],
-      "sizeTypes": [
+      "sizes": [
         "pixel"
       ]
     }

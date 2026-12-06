@@ -83,7 +83,7 @@ describe('ASTDescribe', () => {
   it('collects features into a structured representation', () => {
     const { sql, vgplot, inputs } = new ASTDescribe().traverse(root).collect();
 
-    expect(inputs).toEqual({ inputs: new Set() });
+    expect(inputs).toEqual({ names: new Set() });
     expect(sql).toEqual({
       hasExpression: true,
       transforms: {
@@ -108,7 +108,7 @@ describe('ASTDescribe', () => {
       marks: new Set(['line']),
       interactors: new Set(),
       legends: { channels: new Set(), invoked: new Set() },
-      spaces: { sizeTypes: new Set(), spaces: new Set() },
+      spaces: { sizes: new Set(), names: new Set() },
     });
   });
 

@@ -34,11 +34,11 @@
       "panZoom"
     ],
     "spaces": {
-      "spaces": [
+      "names": [
         "vspace",
         "hspace"
       ],
-      "sizeTypes": [
+      "sizes": [
         "pixel"
       ]
     }

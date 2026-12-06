@@ -121,9 +121,9 @@ export class ASTDescribe extends ASTVisitor {
   }
   // TODO @dangotbanned: should probably be a base class
   visitSpaceNode(node: ast.HSpaceNode | ast.VSpaceNode): void {
-    const { spaces, sizeTypes } = this.inner.spaces;
-    spaces.add(node.type === 'vspace' ? node.type : 'hspace');
-    sizeTypes.add(typeof node.value === 'number' ? 'pixel' : 'dimension');
+    const { names, sizes } = this.inner.spaces;
+    names.add(node.type === 'vspace' ? node.type : 'hspace');
+    sizes.add(typeof node.value === 'number' ? 'pixel' : 'dimension');
   }
   visitHSpaceNode(node: ast.HSpaceNode): void {
     this.visitSpaceNode(node);

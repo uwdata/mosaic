@@ -29,7 +29,7 @@
     }
   },
   "inputs": {
-    "inputs": [
+    "names": [
       "menu"
     ]
   },
@@ -74,10 +74,10 @@
       ]
     },
     "spaces": {
-      "spaces": [
+      "names": [
         "hspace"
       ],
-      "sizeTypes": [
+      "sizes": [
         "pixel"
       ]
     }

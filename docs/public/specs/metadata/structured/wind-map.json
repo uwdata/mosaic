@@ -21,7 +21,7 @@
     }
   },
   "inputs": {
-    "inputs": [
+    "names": [
       "slider"
     ]
   },

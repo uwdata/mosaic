@@ -10,7 +10,7 @@
     }
   },
   "inputs": {
-    "inputs": [
+    "names": [
       "table"
     ]
   },

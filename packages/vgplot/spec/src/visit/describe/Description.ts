@@ -33,8 +33,8 @@ interface Transforms {
   frame: boolean;
 }
 interface Spaces {
-  spaces: Set<Space>;
-  sizeTypes: Set<'pixel' | 'dimension'>;
+  names: Set<Space>;
+  sizes: Set<'pixel' | 'dimension'>;
 }
 
 interface Meta {
@@ -111,7 +111,7 @@ export class Description {
     readonly parents = new Set<Parent>(),
     readonly plotAttributes = new Set<PlotAttributeName>(),
     readonly selections: Selections = { include: false, selects: new Set() },
-    readonly spaces: Spaces = { spaces: new Set(), sizeTypes: new Set() },
+    readonly spaces: Spaces = { names: new Set(), sizes: new Set() },
     readonly transforms: Transforms = {
       bin: new Set(),
       names: new Set(),
@@ -160,7 +160,7 @@ export class Description {
     return {
       core: { params, selections },
       sql: { hasExpression, transforms, data },
-      inputs: { inputs },
+      inputs: { names: inputs },
       vgplot: { parents, plotAttributes, hasFixed, marks, interactors, legends, spaces },
       spec: { meta },
     };
@@ -233,8 +233,7 @@ export class Description {
     result.sql = sql;
 
     if (inputs.size) {
-      // TODO @dangotbanned: the inner one should be called `names` or something
-      result.inputs = { inputs: [...inputs] };
+      result.inputs = { names: [...inputs] };
     }
     /* - `parents` should cover everything except "Sortable Table" (`table.yaml`)
      * - `spaces` requires other components to have meaning
@@ -263,8 +262,8 @@ export class Description {
         const { invoked, channels } = legends;
         vgplot.legends = { invoked: [...invoked], channels: [...channels] };
       }
-      if (spaces.spaces.size) {
-        vgplot.spaces = { spaces: [...spaces.spaces], sizeTypes: [...spaces.sizeTypes] };
+      if (spaces.names.size) {
+        vgplot.spaces = { names: [...spaces.names], sizes: [...spaces.sizes] };
       }
     }
 
@@ -341,14 +340,7 @@ export class Description {
       result.push(`inputs:${name}`);
     }
 
-    const {
-      marks,
-      interactors,
-      parents,
-      legends,
-      hasFixed,
-      spaces: { spaces },
-    } = this;
+    const { marks, interactors, parents, legends, hasFixed, spaces } = this;
 
     if (hasFixed) {
       result.push('vgplot:fixed');
@@ -362,7 +354,7 @@ export class Description {
     for (const name of parents) {
       result.push(`vgplot:${name}`);
     }
-    for (const name of spaces) {
+    for (const name of spaces.names) {
       result.push(`vgplot:${name}`);
     }
     if (legends.invoked.size) {

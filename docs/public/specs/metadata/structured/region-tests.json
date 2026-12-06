@@ -49,10 +49,10 @@
       "highlight"
     ],
     "spaces": {
-      "spaces": [
+      "names": [
         "vspace"
       ],
-      "sizeTypes": [
+      "sizes": [
         "pixel"
       ]
     }

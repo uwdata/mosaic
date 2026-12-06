@@ -27,7 +27,7 @@
     }
   },
   "inputs": {
-    "inputs": [
+    "names": [
       "menu"
     ]
   },
@@ -70,10 +70,10 @@
       ]
     },
     "spaces": {
-      "spaces": [
+      "names": [
         "vspace"
       ],
-      "sizeTypes": [
+      "sizes": [
         "pixel"
       ]
     }

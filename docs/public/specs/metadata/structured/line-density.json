@@ -20,7 +20,7 @@
     }
   },
   "inputs": {
-    "inputs": [
+    "names": [
       "slider",
       "menu"
     ]
@@ -47,10 +47,10 @@
       "intervalXY"
     ],
     "spaces": {
-      "spaces": [
+      "names": [
         "vspace"
       ],
-      "sizeTypes": [
+      "sizes": [
         "pixel"
       ]
     }

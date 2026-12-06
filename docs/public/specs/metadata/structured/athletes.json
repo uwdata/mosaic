@@ -18,7 +18,7 @@
     }
   },
   "inputs": {
-    "inputs": [
+    "names": [
       "menu",
       "search",
       "table"
@@ -46,10 +46,10 @@
       "intervalXY"
     ],
     "spaces": {
-      "spaces": [
+      "names": [
         "vspace"
       ],
-      "sizeTypes": [
+      "sizes": [
         "pixel"
       ]
     }

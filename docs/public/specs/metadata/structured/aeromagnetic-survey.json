@@ -20,7 +20,7 @@
     }
   },
   "inputs": {
-    "inputs": [
+    "names": [
       "menu",
       "slider"
     ]
@@ -40,11 +40,11 @@
       "raster"
     ],
     "spaces": {
-      "spaces": [
+      "names": [
         "hspace",
         "vspace"
       ],
-      "sizeTypes": [
+      "sizes": [
         "dimension"
       ]
     }

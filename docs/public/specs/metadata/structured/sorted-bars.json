@@ -22,7 +22,7 @@
     }
   },
   "inputs": {
-    "inputs": [
+    "names": [
       "menu"
     ]
   },
@@ -41,10 +41,10 @@
       "barX"
     ],
     "spaces": {
-      "spaces": [
+      "names": [
         "vspace"
       ],
-      "sizeTypes": [
+      "sizes": [
         "pixel"
       ]
     }

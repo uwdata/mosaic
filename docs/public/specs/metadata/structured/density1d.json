@@ -20,7 +20,7 @@
     }
   },
   "inputs": {
-    "inputs": [
+    "names": [
       "slider"
     ]
   },

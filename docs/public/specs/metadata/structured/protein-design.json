@@ -31,7 +31,7 @@
     }
   },
   "inputs": {
-    "inputs": [
+    "names": [
       "menu",
       "table"
     ]
@@ -81,11 +81,11 @@
       ]
     },
     "spaces": {
-      "spaces": [
+      "names": [
         "vspace",
         "hspace"
       ],
-      "sizeTypes": [
+      "sizes": [
         "dimension",
         "pixel"
       ]
