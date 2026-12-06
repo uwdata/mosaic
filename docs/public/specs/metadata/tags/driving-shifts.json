@@ -1,8 +1,8 @@
 [
-  "file:data/driving.parquet",
-  "sql:data:parquet",
-  "sql:expression",
-  "vgplot:mark:line",
-  "vgplot:mark:text",
-  "vgplot:plot"
+  "file::data/driving.parquet",
+  "sql::data::parquet",
+  "sql::expression",
+  "vgplot::mark::line",
+  "vgplot::mark::text",
+  "vgplot::plot"
 ]

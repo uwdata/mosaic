@@ -1,13 +1,13 @@
 [
-  "core:param:value",
-  "file:data/metros.parquet",
-  "inputs:menu",
-  "sql:data:parquet",
-  "sql:expression",
-  "vgplot:legend:color",
-  "vgplot:legend:standalone",
-  "vgplot:mark:arrow",
-  "vgplot:mark:text",
-  "vgplot:plot",
-  "vgplot:vconcat"
+  "core::param::value",
+  "file::data/metros.parquet",
+  "inputs::menu",
+  "sql::data::parquet",
+  "sql::expression",
+  "vgplot::legend::color",
+  "vgplot::legend::standalone",
+  "vgplot::mark::arrow",
+  "vgplot::mark::text",
+  "vgplot::plot",
+  "vgplot::vconcat"
 ]

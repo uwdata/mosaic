@@ -1,13 +1,13 @@
 [
-  "core:param:value",
-  "core:selection:intersect",
-  "inputs:menu",
-  "sql:data:table",
-  "vgplot:fixed",
-  "vgplot:interactor:intervalXY",
-  "vgplot:mark:raster",
-  "vgplot:mark:regressionY",
-  "vgplot:plot",
-  "vgplot:vconcat",
-  "vgplot:vspace"
+  "core::param::value",
+  "core::selection::intersect",
+  "inputs::menu",
+  "sql::data::table",
+  "vgplot::fixed",
+  "vgplot::interactor::intervalXY",
+  "vgplot::mark::raster",
+  "vgplot::mark::regressionY",
+  "vgplot::plot",
+  "vgplot::vconcat",
+  "vgplot::vspace"
 ]

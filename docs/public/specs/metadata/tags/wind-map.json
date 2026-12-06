@@ -1,15 +1,15 @@
 [
-  "core:param:value",
-  "core:selection:union",
-  "file:data/wind.parquet",
-  "inputs:slider",
-  "sql:data:parquet",
-  "sql:expression",
-  "vgplot:interactor:highlight",
-  "vgplot:interactor:region",
-  "vgplot:legend:color",
-  "vgplot:legend:standalone",
-  "vgplot:mark:vector",
-  "vgplot:plot",
-  "vgplot:vconcat"
+  "core::param::value",
+  "core::selection::union",
+  "file::data/wind.parquet",
+  "inputs::slider",
+  "sql::data::parquet",
+  "sql::expression",
+  "vgplot::interactor::highlight",
+  "vgplot::interactor::region",
+  "vgplot::legend::color",
+  "vgplot::legend::standalone",
+  "vgplot::mark::vector",
+  "vgplot::plot",
+  "vgplot::vconcat"
 ]

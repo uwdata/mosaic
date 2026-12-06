@@ -1,15 +1,15 @@
 [
-  "core:selection:intersect",
-  "file:data/athletes.parquet",
-  "sql:data:parquet",
-  "sql:transform:bin",
-  "sql:transform:count",
-  "sql:transform:median",
-  "sql:window:distinct",
-  "vgplot:hconcat",
-  "vgplot:interactor:intervalX",
-  "vgplot:mark:barX",
-  "vgplot:mark:rectY",
-  "vgplot:plot",
-  "vgplot:vconcat"
+  "core::selection::intersect",
+  "file::data/athletes.parquet",
+  "sql::data::parquet",
+  "sql::transform::bin",
+  "sql::transform::count",
+  "sql::transform::median",
+  "sql::window::distinct",
+  "vgplot::hconcat",
+  "vgplot::interactor::intervalX",
+  "vgplot::mark::barX",
+  "vgplot::mark::rectY",
+  "vgplot::plot",
+  "vgplot::vconcat"
 ]

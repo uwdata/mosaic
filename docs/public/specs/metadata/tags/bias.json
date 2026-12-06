@@ -1,10 +1,10 @@
 [
-  "core:param:value",
-  "file:data/random-walk.parquet",
-  "inputs:slider",
-  "sql:data:parquet",
-  "sql:expression",
-  "vgplot:mark:areaY",
-  "vgplot:plot",
-  "vgplot:vconcat"
+  "core::param::value",
+  "file::data/random-walk.parquet",
+  "inputs::slider",
+  "sql::data::parquet",
+  "sql::expression",
+  "vgplot::mark::areaY",
+  "vgplot::plot",
+  "vgplot::vconcat"
 ]

@@ -1,9 +1,9 @@
 [
-  "file:data/us-counties-10m.json",
-  "sql:data:spatial",
-  "sql:transform:centroidX",
-  "sql:transform:centroidY",
-  "vgplot:mark:dot",
-  "vgplot:mark:geo",
-  "vgplot:plot"
+  "file::data/us-counties-10m.json",
+  "sql::data::spatial",
+  "sql::transform::centroidX",
+  "sql::transform::centroidY",
+  "vgplot::mark::dot",
+  "vgplot::mark::geo",
+  "vgplot::plot"
 ]

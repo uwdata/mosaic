@@ -1,13 +1,13 @@
 [
-  "core:param:date",
-  "file:data/stocks.parquet",
-  "sql:data:parquet",
-  "sql:data:table",
-  "sql:expression",
-  "vgplot:interactor:nearestX",
-  "vgplot:mark:lineY",
-  "vgplot:mark:ruleX",
-  "vgplot:mark:text",
-  "vgplot:mark:textX",
-  "vgplot:plot"
+  "core::param::date",
+  "file::data/stocks.parquet",
+  "sql::data::parquet",
+  "sql::data::table",
+  "sql::expression",
+  "vgplot::interactor::nearestX",
+  "vgplot::mark::lineY",
+  "vgplot::mark::ruleX",
+  "vgplot::mark::text",
+  "vgplot::mark::textX",
+  "vgplot::plot"
 ]

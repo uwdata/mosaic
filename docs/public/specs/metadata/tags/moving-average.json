@@ -1,14 +1,14 @@
 [
-  "core:param:array",
-  "file:data/berlin-covid.parquet",
-  "inputs:menu",
-  "sql:data:parquet",
-  "sql:expression",
-  "sql:transform:avg",
-  "sql:window:frame",
-  "sql:window:orderby",
-  "vgplot:mark:lineY",
-  "vgplot:mark:rectY",
-  "vgplot:plot",
-  "vgplot:vconcat"
+  "core::param::array",
+  "file::data/berlin-covid.parquet",
+  "inputs::menu",
+  "sql::data::parquet",
+  "sql::expression",
+  "sql::transform::avg",
+  "sql::window::frame",
+  "sql::window::orderby",
+  "vgplot::mark::lineY",
+  "vgplot::mark::rectY",
+  "vgplot::plot",
+  "vgplot::vconcat"
 ]

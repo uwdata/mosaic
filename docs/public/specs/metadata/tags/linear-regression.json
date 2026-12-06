@@ -1,10 +1,10 @@
 [
-  "core:selection:intersect",
-  "file:data/athletes.parquet",
-  "sql:data:parquet",
-  "vgplot:fixed",
-  "vgplot:interactor:intervalXY",
-  "vgplot:mark:dot",
-  "vgplot:mark:regressionY",
-  "vgplot:plot"
+  "core::selection::intersect",
+  "file::data/athletes.parquet",
+  "sql::data::parquet",
+  "vgplot::fixed",
+  "vgplot::interactor::intervalXY",
+  "vgplot::mark::dot",
+  "vgplot::mark::regressionY",
+  "vgplot::plot"
 ]

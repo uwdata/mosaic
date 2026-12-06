@@ -1,11 +1,11 @@
 [
-  "core:selection:intersect",
-  "file:data/athletes.parquet",
-  "inputs:menu",
-  "sql:data:parquet",
-  "sql:transform:sum",
-  "vgplot:mark:barX",
-  "vgplot:plot",
-  "vgplot:vconcat",
-  "vgplot:vspace"
+  "core::selection::intersect",
+  "file::data/athletes.parquet",
+  "inputs::menu",
+  "sql::data::parquet",
+  "sql::transform::sum",
+  "vgplot::mark::barX",
+  "vgplot::plot",
+  "vgplot::vconcat",
+  "vgplot::vspace"
 ]

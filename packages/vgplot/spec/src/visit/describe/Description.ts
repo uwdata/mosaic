@@ -18,6 +18,13 @@ type TransformOption = 'orderby' | 'partitionby' | 'frame' | 'distinct';
 type DataOrigin = FileType | 'table' | 'objects';
 type Meta = 'title' | 'description' | 'credit';
 
+/**
+ * A `::` represents a namespace path separator.
+ *
+ * Both `:` (singular) and `/` already appear within values.
+ */
+const SEP = '::';
+
 interface Legends {
   invoked: Set<Invoked>;
   channels: Set<Channel>;
@@ -66,18 +73,18 @@ interface Data {
 }
 
 export type Tag =
-  | `core:param:${Param}`
-  | `core:selection:${Selection}`
-  | `sql:data:${DataOrigin}`
-  | `sql:expression`
-  | `file:${string}` // Maybe internal?
-  | `sql:transform:${TransformName}`
-  | `sql:window:${TransformOption}`
-  | `inputs:${Input}`
-  | `vgplot:mark:${Mark}`
-  | `vgplot:interactor:${Interactor}`
-  | `vgplot:${Parent | Space | 'fixed'}`
-  | `vgplot:legend:${Invoked | Channel}`;
+  | `core::param::${Param}`
+  | `core::selection::${Selection}`
+  | `sql::data::${DataOrigin}`
+  | `sql::expression`
+  | `file::${string}` // Maybe internal?
+  | `sql::transform::${TransformName}`
+  | `sql::window::${TransformOption}`
+  | `inputs::${Input}`
+  | `vgplot::mark::${Mark}`
+  | `vgplot::interactor::${Interactor}`
+  | `vgplot::${Parent | Space | 'fixed'}`
+  | `vgplot::legend::${Invoked | Channel}`;
 
 export class Description {
   constructor(
@@ -238,20 +245,20 @@ export class Description {
   asTags(): Tag[] {
     const result: Tag[] = [];
     for (const name of this.params) {
-      result.push(`core:param:${name}`);
+      result.push(`core${SEP}param${SEP}${name}`);
     }
     for (const name of this.selections) {
-      result.push(`core:selection:${name}`);
+      result.push(`core${SEP}selection${SEP}${name}`);
     }
     if (this.hasExpression) {
-      result.push('sql:expression');
+      result.push(`sql${SEP}expression`);
     }
     for (const name of this.data.origins) {
-      result.push(`sql:data:${name}`);
+      result.push(`sql${SEP}data${SEP}${name}`);
     }
     for (const name of this.data.fileNames) {
       // TODO @dangotbanned: remove the `data/` prefix on entry
-      result.push(`file:${name}`);
+      result.push(`file${SEP}${name}`);
     }
     if (this.transforms.names.size) {
       const { names, options } = this.transforms;
@@ -260,40 +267,40 @@ export class Description {
          * - `IntervalTransform` isn't mentioned on the API ref
          * - `ColumnTransform` is spread across many different pages
          */
-        result.push(`sql:transform:${name}`);
+        result.push(`sql${SEP}transform${SEP}${name}`);
       }
       for (const name of options) {
-        result.push(`sql:window:${name}`);
+        result.push(`sql${SEP}window${SEP}${name}`);
       }
     }
 
     for (const name of this.inputs) {
-      result.push(`inputs:${name}`);
+      result.push(`inputs${SEP}${name}`);
     }
 
     const { marks, interactors, parents, legends, hasFixed, spaces } = this;
 
     if (hasFixed) {
-      result.push('vgplot:fixed');
+      result.push(`vgplot${SEP}fixed`);
     }
     for (const name of marks) {
-      result.push(`vgplot:mark:${name}`);
+      result.push(`vgplot${SEP}mark${SEP}${name}`);
     }
     for (const name of interactors) {
-      result.push(`vgplot:interactor:${name}`);
+      result.push(`vgplot${SEP}interactor${SEP}${name}`);
     }
     for (const name of parents) {
-      result.push(`vgplot:${name}`);
+      result.push(`vgplot${SEP}${name}`);
     }
     for (const name of spaces.names) {
-      result.push(`vgplot:${name}`);
+      result.push(`vgplot${SEP}${name}`);
     }
     if (legends.invoked.size) {
       for (const name of legends.invoked) {
-        result.push(`vgplot:legend:${name}`);
+        result.push(`vgplot${SEP}legend${SEP}${name}`);
       }
       for (const name of legends.channels) {
-        result.push(`vgplot:legend:${name}`);
+        result.push(`vgplot${SEP}legend${SEP}${name}`);
       }
     }
     return result;

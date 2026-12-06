@@ -1,9 +1,9 @@
 [
-  "file:data/stocks.parquet",
-  "sql:data:parquet",
-  "sql:transform:avg",
-  "sql:window:frame",
-  "sql:window:orderby",
-  "vgplot:mark:lineY",
-  "vgplot:plot"
+  "file::data/stocks.parquet",
+  "sql::data::parquet",
+  "sql::transform::avg",
+  "sql::window::frame",
+  "sql::window::orderby",
+  "vgplot::mark::lineY",
+  "vgplot::plot"
 ]

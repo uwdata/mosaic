@@ -1,15 +1,15 @@
 [
-  "core:param:value",
-  "file:data/penguins.parquet",
-  "inputs:menu",
-  "sql:data:parquet",
-  "vgplot:hconcat",
-  "vgplot:hspace",
-  "vgplot:mark:delaunayMesh",
-  "vgplot:mark:dot",
-  "vgplot:mark:frame",
-  "vgplot:mark:hull",
-  "vgplot:mark:voronoi",
-  "vgplot:plot",
-  "vgplot:vconcat"
+  "core::param::value",
+  "file::data/penguins.parquet",
+  "inputs::menu",
+  "sql::data::parquet",
+  "vgplot::hconcat",
+  "vgplot::hspace",
+  "vgplot::mark::delaunayMesh",
+  "vgplot::mark::dot",
+  "vgplot::mark::frame",
+  "vgplot::mark::hull",
+  "vgplot::mark::voronoi",
+  "vgplot::plot",
+  "vgplot::vconcat"
 ]

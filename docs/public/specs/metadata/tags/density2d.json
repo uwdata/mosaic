@@ -1,11 +1,11 @@
 [
-  "core:param:value",
-  "file:data/penguins.parquet",
-  "inputs:slider",
-  "sql:data:parquet",
-  "vgplot:hconcat",
-  "vgplot:mark:density",
-  "vgplot:mark:dot",
-  "vgplot:plot",
-  "vgplot:vconcat"
+  "core::param::value",
+  "file::data/penguins.parquet",
+  "inputs::slider",
+  "sql::data::parquet",
+  "vgplot::hconcat",
+  "vgplot::mark::density",
+  "vgplot::mark::dot",
+  "vgplot::plot",
+  "vgplot::vconcat"
 ]

@@ -1,11 +1,11 @@
 [
-  "core:selection:intersect",
-  "file:data/m4-area-sine.csv",
-  "sql:data:csv",
-  "vgplot:fixed",
-  "vgplot:interactor:intervalX",
-  "vgplot:mark:areaY",
-  "vgplot:plot",
-  "vgplot:vconcat",
-  "vgplot:vspace"
+  "core::selection::intersect",
+  "file::data/m4-area-sine.csv",
+  "sql::data::csv",
+  "vgplot::fixed",
+  "vgplot::interactor::intervalX",
+  "vgplot::mark::areaY",
+  "vgplot::plot",
+  "vgplot::vconcat",
+  "vgplot::vspace"
 ]

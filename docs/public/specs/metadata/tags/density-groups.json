@@ -1,10 +1,10 @@
 [
-  "core:param:value",
-  "file:data/penguins.parquet",
-  "inputs:menu",
-  "sql:data:parquet",
-  "vgplot:hconcat",
-  "vgplot:mark:densityY",
-  "vgplot:plot",
-  "vgplot:vconcat"
+  "core::param::value",
+  "file::data/penguins.parquet",
+  "inputs::menu",
+  "sql::data::parquet",
+  "vgplot::hconcat",
+  "vgplot::mark::densityY",
+  "vgplot::plot",
+  "vgplot::vconcat"
 ]

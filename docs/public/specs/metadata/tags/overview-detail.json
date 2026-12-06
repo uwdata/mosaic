@@ -1,10 +1,10 @@
 [
-  "core:selection:intersect",
-  "file:data/random-walk.parquet",
-  "sql:data:parquet",
-  "vgplot:fixed",
-  "vgplot:interactor:intervalX",
-  "vgplot:mark:areaY",
-  "vgplot:plot",
-  "vgplot:vconcat"
+  "core::selection::intersect",
+  "file::data/random-walk.parquet",
+  "sql::data::parquet",
+  "vgplot::fixed",
+  "vgplot::interactor::intervalX",
+  "vgplot::mark::areaY",
+  "vgplot::plot",
+  "vgplot::vconcat"
 ]

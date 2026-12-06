@@ -1,8 +1,8 @@
 [
-  "vgplot:mark:axisX",
-  "vgplot:mark:axisY",
-  "vgplot:mark:gridX",
-  "vgplot:mark:gridY",
-  "vgplot:mark:ruleY",
-  "vgplot:plot"
+  "vgplot::mark::axisX",
+  "vgplot::mark::axisY",
+  "vgplot::mark::gridX",
+  "vgplot::mark::gridY",
+  "vgplot::mark::ruleY",
+  "vgplot::plot"
 ]

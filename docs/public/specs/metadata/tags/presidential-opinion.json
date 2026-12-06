@@ -1,11 +1,11 @@
 [
-  "core:param:value",
-  "file:data/us-president-favorability.parquet",
-  "inputs:menu",
-  "sql:data:parquet",
-  "sql:expression",
-  "vgplot:mark:image",
-  "vgplot:mark:ruleY",
-  "vgplot:plot",
-  "vgplot:vconcat"
+  "core::param::value",
+  "file::data/us-president-favorability.parquet",
+  "inputs::menu",
+  "sql::data::parquet",
+  "sql::expression",
+  "vgplot::mark::image",
+  "vgplot::mark::ruleY",
+  "vgplot::plot",
+  "vgplot::vconcat"
 ]

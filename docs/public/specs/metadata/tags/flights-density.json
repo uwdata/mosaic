@@ -1,11 +1,11 @@
 [
-  "core:param:value",
-  "file:data/flights-200k.parquet",
-  "inputs:slider",
-  "sql:data:parquet",
-  "vgplot:hconcat",
-  "vgplot:mark:contour",
-  "vgplot:mark:heatmap",
-  "vgplot:plot",
-  "vgplot:vconcat"
+  "core::param::value",
+  "file::data/flights-200k.parquet",
+  "inputs::slider",
+  "sql::data::parquet",
+  "vgplot::hconcat",
+  "vgplot::mark::contour",
+  "vgplot::mark::heatmap",
+  "vgplot::plot",
+  "vgplot::vconcat"
 ]

@@ -1,12 +1,12 @@
 [
-  "core:selection:intersect",
-  "file:data/bls-metro-unemployment.parquet",
-  "sql:data:parquet",
-  "vgplot:interactor:highlight",
-  "vgplot:interactor:nearestX",
-  "vgplot:mark:dot",
-  "vgplot:mark:lineY",
-  "vgplot:mark:ruleY",
-  "vgplot:mark:text",
-  "vgplot:plot"
+  "core::selection::intersect",
+  "file::data/bls-metro-unemployment.parquet",
+  "sql::data::parquet",
+  "vgplot::interactor::highlight",
+  "vgplot::interactor::nearestX",
+  "vgplot::mark::dot",
+  "vgplot::mark::lineY",
+  "vgplot::mark::ruleY",
+  "vgplot::mark::text",
+  "vgplot::plot"
 ]

@@ -1,9 +1,9 @@
 [
-  "file:data/countries-110m.json",
-  "file:data/usgs-feed.geojson",
-  "sql:data:spatial",
-  "sql:expression",
-  "vgplot:mark:geo",
-  "vgplot:mark:sphere",
-  "vgplot:plot"
+  "file::data/countries-110m.json",
+  "file::data/usgs-feed.geojson",
+  "sql::data::spatial",
+  "sql::expression",
+  "vgplot::mark::geo",
+  "vgplot::mark::sphere",
+  "vgplot::plot"
 ]

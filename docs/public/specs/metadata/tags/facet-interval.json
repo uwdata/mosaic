@@ -1,12 +1,12 @@
 [
-  "core:selection:intersect",
-  "file:data/penguins.parquet",
-  "sql:data:parquet",
-  "vgplot:fixed",
-  "vgplot:hconcat",
-  "vgplot:interactor:highlight",
-  "vgplot:interactor:intervalXY",
-  "vgplot:mark:dot",
-  "vgplot:mark:frame",
-  "vgplot:plot"
+  "core::selection::intersect",
+  "file::data/penguins.parquet",
+  "sql::data::parquet",
+  "vgplot::fixed",
+  "vgplot::hconcat",
+  "vgplot::interactor::highlight",
+  "vgplot::interactor::intervalXY",
+  "vgplot::mark::dot",
+  "vgplot::mark::frame",
+  "vgplot::plot"
 ]

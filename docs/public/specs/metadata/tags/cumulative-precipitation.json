@@ -1,11 +1,11 @@
 [
-  "file:data/seattle-weather.parquet",
-  "sql:data:parquet",
-  "sql:transform:dateMonth",
-  "sql:transform:sum",
-  "sql:window:orderby",
-  "vgplot:mark:barY",
-  "vgplot:mark:lineY",
-  "vgplot:plot",
-  "vgplot:vconcat"
+  "file::data/seattle-weather.parquet",
+  "sql::data::parquet",
+  "sql::transform::dateMonth",
+  "sql::transform::sum",
+  "sql::window::orderby",
+  "vgplot::mark::barY",
+  "vgplot::mark::lineY",
+  "vgplot::plot",
+  "vgplot::vconcat"
 ]

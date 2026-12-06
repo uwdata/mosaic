@@ -1,11 +1,11 @@
 [
-  "core:selection:intersect",
-  "file:data/triangle-wave-day.csv",
-  "sql:data:csv",
-  "vgplot:fixed",
-  "vgplot:interactor:intervalX",
-  "vgplot:mark:lineY",
-  "vgplot:plot",
-  "vgplot:vconcat",
-  "vgplot:vspace"
+  "core::selection::intersect",
+  "file::data/triangle-wave-day.csv",
+  "sql::data::csv",
+  "vgplot::fixed",
+  "vgplot::interactor::intervalX",
+  "vgplot::mark::lineY",
+  "vgplot::plot",
+  "vgplot::vconcat",
+  "vgplot::vspace"
 ]

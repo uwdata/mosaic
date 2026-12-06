@@ -1,12 +1,12 @@
 [
-  "core:param:value",
-  "core:selection:crossfilter",
-  "file:data/flights-200k.parquet",
-  "inputs:slider",
-  "sql:data:parquet",
-  "vgplot:fixed",
-  "vgplot:interactor:intervalX",
-  "vgplot:mark:densityY",
-  "vgplot:plot",
-  "vgplot:vconcat"
+  "core::param::value",
+  "core::selection::crossfilter",
+  "file::data/flights-200k.parquet",
+  "inputs::slider",
+  "sql::data::parquet",
+  "vgplot::fixed",
+  "vgplot::interactor::intervalX",
+  "vgplot::mark::densityY",
+  "vgplot::plot",
+  "vgplot::vconcat"
 ]
