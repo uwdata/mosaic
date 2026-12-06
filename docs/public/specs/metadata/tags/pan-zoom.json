@@ -1,7 +1,7 @@
 [
   "core:selection:intersect",
   "file:data/penguins.parquet",
-  "sql:parquet",
+  "sql:data:parquet",
   "vgplot:hconcat",
   "vgplot:hspace",
   "vgplot:interactor:panZoom",

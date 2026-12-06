@@ -109,7 +109,7 @@ describe('ASTDescribe', () => {
     const expectedTags: typeof tags = [
       'file:data.parquet',
       'sql:expression',
-      'sql:parquet',
+      'sql:data:parquet',
       'sql:transform:avg',
       'sql:window:frame',
       'sql:window:orderby',

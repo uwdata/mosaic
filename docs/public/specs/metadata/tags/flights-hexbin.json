@@ -3,7 +3,7 @@
   "core:selection:intersect",
   "file:data/flights-200k.parquet",
   "inputs:menu",
-  "sql:parquet",
+  "sql:data:parquet",
   "sql:transform:bin",
   "sql:transform:count",
   "vgplot:fixed",

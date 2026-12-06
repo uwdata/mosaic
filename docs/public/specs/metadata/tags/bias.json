@@ -2,8 +2,8 @@
   "core:param:value",
   "file:data/random-walk.parquet",
   "inputs:slider",
+  "sql:data:parquet",
   "sql:expression",
-  "sql:parquet",
   "vgplot:mark:areaY",
   "vgplot:plot",
   "vgplot:vconcat"

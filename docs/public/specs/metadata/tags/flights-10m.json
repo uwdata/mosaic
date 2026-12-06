@@ -1,6 +1,6 @@
 [
   "core:selection:crossfilter",
-  "sql:table",
+  "sql:data:table",
   "sql:transform:bin",
   "sql:transform:count",
   "vgplot:fixed",

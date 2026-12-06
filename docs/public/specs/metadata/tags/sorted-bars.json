@@ -2,7 +2,7 @@
   "core:selection:intersect",
   "file:data/athletes.parquet",
   "inputs:menu",
-  "sql:parquet",
+  "sql:data:parquet",
   "sql:transform:sum",
   "vgplot:mark:barX",
   "vgplot:plot",

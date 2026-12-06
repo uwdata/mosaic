@@ -2,7 +2,7 @@
   "core:param:value",
   "core:selection:intersect",
   "inputs:menu",
-  "sql:table",
+  "sql:data:table",
   "vgplot:fixed",
   "vgplot:interactor:intervalXY",
   "vgplot:mark:raster",

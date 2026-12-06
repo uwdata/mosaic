@@ -1,7 +1,7 @@
 [
   "core:selection:intersect",
   "file:data/athletes.parquet",
-  "sql:parquet",
+  "sql:data:parquet",
   "sql:transform:bin",
   "sql:transform:count",
   "sql:transform:median",

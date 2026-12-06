@@ -3,7 +3,7 @@
   "core:selection:intersect",
   "core:selection:single",
   "file:data/seattle-weather.parquet",
-  "sql:parquet",
+  "sql:data:parquet",
   "sql:transform:count",
   "sql:transform:dateMonthDay",
   "vgplot:fixed",

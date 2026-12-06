@@ -6,7 +6,7 @@
   "file:data/protein-design.parquet",
   "inputs:menu",
   "inputs:table",
-  "sql:parquet",
+  "sql:data:parquet",
   "sql:transform:bin",
   "sql:transform:count",
   "vgplot:fixed",

@@ -1,9 +1,9 @@
 [
   "core:param:date",
   "file:data/stocks.parquet",
+  "sql:data:parquet",
+  "sql:data:table",
   "sql:expression",
-  "sql:parquet",
-  "sql:table",
   "vgplot:interactor:nearestX",
   "vgplot:mark:lineY",
   "vgplot:mark:ruleX",

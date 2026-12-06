@@ -1,7 +1,7 @@
 [
   "core:selection:crossfilter",
   "file:data/flights-200k.parquet",
-  "sql:parquet",
+  "sql:data:parquet",
   "sql:transform:bin",
   "sql:transform:count",
   "vgplot:fixed",

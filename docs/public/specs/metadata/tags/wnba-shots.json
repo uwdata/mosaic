@@ -4,7 +4,7 @@
   "file:data/wnba-half-court.parquet",
   "file:data/wnba-shots-2023.parquet",
   "inputs:menu",
-  "sql:parquet",
+  "sql:data:parquet",
   "sql:transform:avg",
   "sql:transform:count",
   "vgplot:fixed",

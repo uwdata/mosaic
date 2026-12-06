@@ -1,6 +1,6 @@
 [
   "file:data/seattle-weather.parquet",
-  "sql:parquet",
+  "sql:data:parquet",
   "sql:transform:dateMonth",
   "sql:transform:sum",
   "sql:window:orderby",

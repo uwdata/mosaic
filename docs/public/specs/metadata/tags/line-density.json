@@ -4,7 +4,7 @@
   "file:data/stocks_after_2006.parquet",
   "inputs:menu",
   "inputs:slider",
-  "sql:parquet",
+  "sql:data:parquet",
   "vgplot:hconcat",
   "vgplot:interactor:intervalXY",
   "vgplot:mark:denseLine",

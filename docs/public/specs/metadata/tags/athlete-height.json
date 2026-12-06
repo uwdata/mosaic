@@ -3,7 +3,7 @@
   "core:selection:single",
   "file:data/athletes.parquet",
   "inputs:slider",
-  "sql:parquet",
+  "sql:data:parquet",
   "sql:transform:count",
   "vgplot:fixed",
   "vgplot:hconcat",

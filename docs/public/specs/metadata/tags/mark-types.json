@@ -1,5 +1,5 @@
 [
-  "sql:objects",
+  "sql:data:objects",
   "sql:transform:count",
   "vgplot:hconcat",
   "vgplot:mark:areaY",

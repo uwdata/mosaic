@@ -3,7 +3,7 @@
   "file:data/ca55-south.parquet",
   "inputs:menu",
   "inputs:slider",
-  "sql:parquet",
+  "sql:data:parquet",
   "sql:transform:max",
   "vgplot:fixed",
   "vgplot:hconcat",

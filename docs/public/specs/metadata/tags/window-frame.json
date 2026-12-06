@@ -1,6 +1,6 @@
 [
   "file:data/stocks.parquet",
-  "sql:parquet",
+  "sql:data:parquet",
   "sql:transform:avg",
   "sql:window:frame",
   "sql:window:orderby",

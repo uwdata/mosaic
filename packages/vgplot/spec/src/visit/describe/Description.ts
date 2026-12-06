@@ -68,7 +68,8 @@ interface Data {
 export type Tag =
   | `core:param:${Param}`
   | `core:selection:${Selection}`
-  | `sql:${DataOrigin | 'expression'}`
+  | `sql:data:${DataOrigin}`
+  | `sql:expression`
   | `file:${string}` // Maybe internal?
   | `sql:transform:${TransformName}`
   | `sql:window:${TransformOption}`
@@ -246,7 +247,7 @@ export class Description {
       result.push('sql:expression');
     }
     for (const name of this.data.origins) {
-      result.push(`sql:${name}`);
+      result.push(`sql:data:${name}`);
     }
     for (const name of this.data.fileNames) {
       // TODO @dangotbanned: remove the `data/` prefix on entry
