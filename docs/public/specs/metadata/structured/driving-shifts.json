@@ -26,10 +26,10 @@
     ]
   },
   "spec": {
-    "meta": {
-      "title": "Driving Shifts into Reverse",
-      "description": true,
-      "credit": true
-    }
+    "meta": [
+      "title",
+      "description",
+      "credit"
+    ]
   }
 }

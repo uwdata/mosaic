@@ -53,10 +53,9 @@
     }
   },
   "spec": {
-    "meta": {
-      "title": "Olympic Athletes",
-      "description": true,
-      "credit": false
-    }
+    "meta": [
+      "title",
+      "description"
+    ]
   }
 }

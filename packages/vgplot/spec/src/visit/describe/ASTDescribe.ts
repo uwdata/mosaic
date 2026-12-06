@@ -76,8 +76,12 @@ export class ASTDescribe extends ASTVisitor {
    */
   visitSpecNode(node: ast.SpecNode): void {
     if (node['meta']) {
-      const { title, description, credit } = node.meta;
-      this.inner.meta = { title, description: Boolean(description), credit: Boolean(credit) };
+      const { meta: innerMeta } = this.inner;
+      for (const name of ['title', 'description', 'credit'] as const) {
+        if (typeof node.meta[name] === 'string') {
+          innerMeta.add(name);
+        }
+      }
     }
   }
   visitBinTransformNode(node: ast.BinTransformNode): void {

@@ -29,10 +29,10 @@
     ]
   },
   "spec": {
-    "meta": {
-      "title": "Walmart Openings",
-      "description": true,
-      "credit": true
-    }
+    "meta": [
+      "title",
+      "description",
+      "credit"
+    ]
   }
 }

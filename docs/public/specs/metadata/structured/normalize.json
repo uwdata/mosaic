@@ -42,10 +42,9 @@
     ]
   },
   "spec": {
-    "meta": {
-      "title": "Normalized Stock Prices",
-      "description": true,
-      "credit": false
-    }
+    "meta": [
+      "title",
+      "description"
+    ]
   }
 }

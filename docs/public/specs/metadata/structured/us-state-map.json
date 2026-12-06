@@ -29,10 +29,10 @@
     ]
   },
   "spec": {
-    "meta": {
-      "title": "U.S. States",
-      "description": true,
-      "credit": true
-    }
+    "meta": [
+      "title",
+      "description",
+      "credit"
+    ]
   }
 }

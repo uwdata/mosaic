@@ -59,10 +59,10 @@
     ]
   },
   "spec": {
-    "meta": {
-      "title": "Observable Latency",
-      "description": true,
-      "credit": true
-    }
+    "meta": [
+      "title",
+      "description",
+      "credit"
+    ]
   }
 }

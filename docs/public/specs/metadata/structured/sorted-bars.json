@@ -48,10 +48,9 @@
     }
   },
   "spec": {
-    "meta": {
-      "title": "Sorted Bars",
-      "description": true,
-      "credit": false
-    }
+    "meta": [
+      "title",
+      "description"
+    ]
   }
 }

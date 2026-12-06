@@ -39,10 +39,9 @@
     ]
   },
   "spec": {
-    "meta": {
-      "title": "Cumulative Precipitation",
-      "description": true,
-      "credit": false
-    }
+    "meta": [
+      "title",
+      "description"
+    ]
   }
 }

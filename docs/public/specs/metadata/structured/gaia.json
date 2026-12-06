@@ -62,10 +62,9 @@
     }
   },
   "spec": {
-    "meta": {
-      "title": "Gaia Star Catalog",
-      "description": true,
-      "credit": false
-    }
+    "meta": [
+      "title",
+      "description"
+    ]
   }
 }

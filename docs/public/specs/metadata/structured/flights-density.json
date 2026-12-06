@@ -45,10 +45,9 @@
     ]
   },
   "spec": {
-    "meta": {
-      "title": "Flights Density",
-      "description": true,
-      "credit": false
-    }
+    "meta": [
+      "title",
+      "description"
+    ]
   }
 }

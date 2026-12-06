@@ -16,6 +16,7 @@ type Invoked = 'directive' | 'standalone';
 type Channel = Legend['legend'];
 type TransformOption = 'orderby' | 'partitionby' | 'frame' | 'distinct';
 type DataOrigin = FileType | 'table' | 'objects';
+type Meta = 'title' | 'description' | 'credit';
 
 interface Legends {
   invoked: Set<Invoked>;
@@ -30,12 +31,6 @@ interface Transforms {
 interface Spaces {
   names: Set<Space>;
   sizes: Set<'pixel' | 'dimension'>;
-}
-
-interface Meta {
-  title: string | undefined;
-  description: boolean;
-  credit: boolean;
 }
 
 interface Data {
@@ -86,7 +81,12 @@ export type Tag =
 export class Description {
   constructor(
     readonly data: Data = { fileNames: new Set(), origins: new Set() },
-    public meta: Meta = { title: undefined, description: false, credit: false },
+    /**
+     * Expected to be used for self-linting the examples.
+     *
+     * https://github.com/uwdata/mosaic/issues/1153#issuecomment-5302826226
+     */
+    readonly meta = new Set<Meta>(),
     public hasExpression: boolean = false,
     public hasFixed: boolean = false,
     readonly inputs = new Set<Input>(),
@@ -100,16 +100,6 @@ export class Description {
     readonly spaces: Spaces = { names: new Set(), sizes: new Set() },
     readonly transforms: Transforms = { bin: new Set(), names: new Set(), options: new Set() },
   ) {}
-
-  /**
-   * Expected to be used for self-linting the examples.
-   *
-   * https://github.com/uwdata/mosaic/issues/1153#issuecomment-5302826226
-   */
-  get hasMeta(): boolean {
-    const { title, description, credit } = this.meta;
-    return Boolean(title) || description || credit;
-  }
 
   /**
    * Group details by where the features are documented on the [API Reference][1].
@@ -231,8 +221,8 @@ export class Description {
       }
     }
 
-    if (meta.title) {
-      result.spec = { meta };
+    if (meta.size) {
+      result.spec = { meta: [...meta] };
     }
     return result;
   }

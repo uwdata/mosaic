@@ -45,10 +45,10 @@
     ]
   },
   "spec": {
-    "meta": {
-      "title": "Moving Average",
-      "description": true,
-      "credit": true
-    }
+    "meta": [
+      "title",
+      "description",
+      "credit"
+    ]
   }
 }

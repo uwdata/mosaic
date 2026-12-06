@@ -39,10 +39,10 @@
     ]
   },
   "spec": {
-    "meta": {
-      "title": "Presidential Opinion",
-      "description": true,
-      "credit": true
-    }
+    "meta": [
+      "title",
+      "description",
+      "credit"
+    ]
   }
 }

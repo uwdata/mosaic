@@ -39,10 +39,10 @@
     ]
   },
   "spec": {
-    "meta": {
-      "title": "Line Multi-Series",
-      "description": true,
-      "credit": true
-    }
+    "meta": [
+      "title",
+      "description",
+      "credit"
+    ]
   }
 }

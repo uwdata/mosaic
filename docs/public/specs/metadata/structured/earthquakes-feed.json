@@ -25,10 +25,10 @@
     ]
   },
   "spec": {
-    "meta": {
-      "title": "Earthquakes Feed",
-      "description": true,
-      "credit": true
-    }
+    "meta": [
+      "title",
+      "description",
+      "credit"
+    ]
   }
 }

@@ -32,10 +32,9 @@
     ]
   },
   "spec": {
-    "meta": {
-      "title": "Time-Based Moving Average",
-      "description": true,
-      "credit": false
-    }
+    "meta": [
+      "title",
+      "description"
+    ]
   }
 }

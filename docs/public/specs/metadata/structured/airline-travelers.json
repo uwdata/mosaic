@@ -26,10 +26,10 @@
     ]
   },
   "spec": {
-    "meta": {
-      "title": "Airline Travelers",
-      "description": true,
-      "credit": true
-    }
+    "meta": [
+      "title",
+      "description",
+      "credit"
+    ]
   }
 }

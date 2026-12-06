@@ -63,10 +63,9 @@
     }
   },
   "spec": {
-    "meta": {
-      "title": "NYC Taxi Rides",
-      "description": true,
-      "credit": false
-    }
+    "meta": [
+      "title",
+      "description"
+    ]
   }
 }

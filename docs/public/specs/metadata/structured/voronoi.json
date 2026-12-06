@@ -46,10 +46,10 @@
     }
   },
   "spec": {
-    "meta": {
-      "title": "Voronoi Diagram",
-      "description": true,
-      "credit": true
-    }
+    "meta": [
+      "title",
+      "description",
+      "credit"
+    ]
   }
 }

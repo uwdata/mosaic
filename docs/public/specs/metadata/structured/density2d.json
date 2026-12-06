@@ -41,10 +41,9 @@
     ]
   },
   "spec": {
-    "meta": {
-      "title": "Density 2D",
-      "description": true,
-      "credit": false
-    }
+    "meta": [
+      "title",
+      "description"
+    ]
   }
 }

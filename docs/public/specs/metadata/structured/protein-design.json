@@ -90,10 +90,10 @@
     }
   },
   "spec": {
-    "meta": {
-      "title": "Protein Design Explorer",
-      "description": true,
-      "credit": true
-    }
+    "meta": [
+      "title",
+      "description",
+      "credit"
+    ]
   }
 }

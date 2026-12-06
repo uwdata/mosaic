@@ -53,10 +53,10 @@
     }
   },
   "spec": {
-    "meta": {
-      "title": "Wind Map",
-      "description": true,
-      "credit": true
-    }
+    "meta": [
+      "title",
+      "description",
+      "credit"
+    ]
   }
 }

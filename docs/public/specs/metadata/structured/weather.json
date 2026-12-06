@@ -63,10 +63,10 @@
     }
   },
   "spec": {
-    "meta": {
-      "title": "Seattle Weather",
-      "description": true,
-      "credit": true
-    }
+    "meta": [
+      "title",
+      "description",
+      "credit"
+    ]
   }
 }

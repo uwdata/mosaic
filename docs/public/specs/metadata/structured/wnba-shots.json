@@ -77,10 +77,10 @@
     }
   },
   "spec": {
-    "meta": {
-      "title": "WNBA Shot Chart",
-      "description": true,
-      "credit": true
-    }
+    "meta": [
+      "title",
+      "description",
+      "credit"
+    ]
   }
 }

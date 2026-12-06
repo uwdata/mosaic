@@ -15,10 +15,9 @@
     ]
   },
   "spec": {
-    "meta": {
-      "title": "Sortable Table",
-      "description": true,
-      "credit": false
-    }
+    "meta": [
+      "title",
+      "description"
+    ]
   }
 }

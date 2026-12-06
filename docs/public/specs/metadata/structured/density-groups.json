@@ -34,10 +34,9 @@
     ]
   },
   "spec": {
-    "meta": {
-      "title": "Density Groups",
-      "description": true,
-      "credit": false
-    }
+    "meta": [
+      "title",
+      "description"
+    ]
   }
 }

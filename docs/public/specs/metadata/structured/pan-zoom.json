@@ -42,10 +42,9 @@
     }
   },
   "spec": {
-    "meta": {
-      "title": "Pan & Zoom",
-      "description": true,
-      "credit": false
-    }
+    "meta": [
+      "title",
+      "description"
+    ]
   }
 }

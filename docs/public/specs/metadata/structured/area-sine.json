@@ -43,10 +43,9 @@
     }
   },
   "spec": {
-    "meta": {
-      "title": "Area Sine Wave",
-      "description": true,
-      "credit": false
-    }
+    "meta": [
+      "title",
+      "description"
+    ]
   }
 }

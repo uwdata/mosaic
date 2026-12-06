@@ -44,10 +44,9 @@
     ]
   },
   "spec": {
-    "meta": {
-      "title": "Cross-Filter Flights (200k)",
-      "description": true,
-      "credit": false
-    }
+    "meta": [
+      "title",
+      "description"
+    ]
   }
 }

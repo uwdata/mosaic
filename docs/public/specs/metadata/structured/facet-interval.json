@@ -41,10 +41,10 @@
     ]
   },
   "spec": {
-    "meta": {
-      "title": "Faceted Interval Selections",
-      "description": true,
-      "credit": true
-    }
+    "meta": [
+      "title",
+      "description",
+      "credit"
+    ]
   }
 }

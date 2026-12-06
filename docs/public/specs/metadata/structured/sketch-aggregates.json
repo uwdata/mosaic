@@ -49,10 +49,9 @@
     ]
   },
   "spec": {
-    "meta": {
-      "title": "Sketch Aggregates",
-      "description": true,
-      "credit": false
-    }
+    "meta": [
+      "title",
+      "description"
+    ]
   }
 }

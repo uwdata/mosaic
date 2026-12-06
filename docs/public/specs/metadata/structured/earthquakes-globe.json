@@ -47,10 +47,10 @@
     ]
   },
   "spec": {
-    "meta": {
-      "title": "Earthquakes Globe",
-      "description": true,
-      "credit": true
-    }
+    "meta": [
+      "title",
+      "description",
+      "credit"
+    ]
   }
 }

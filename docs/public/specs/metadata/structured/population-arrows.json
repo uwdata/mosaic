@@ -50,10 +50,10 @@
     }
   },
   "spec": {
-    "meta": {
-      "title": "Population Change Arrows",
-      "description": true,
-      "credit": true
-    }
+    "meta": [
+      "title",
+      "description",
+      "credit"
+    ]
   }
 }

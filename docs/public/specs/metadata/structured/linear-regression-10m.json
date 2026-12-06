@@ -49,10 +49,9 @@
     }
   },
   "spec": {
-    "meta": {
-      "title": "Linear Regression 10M",
-      "description": true,
-      "credit": false
-    }
+    "meta": [
+      "title",
+      "description"
+    ]
   }
 }

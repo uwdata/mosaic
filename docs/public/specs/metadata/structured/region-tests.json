@@ -56,10 +56,8 @@
     }
   },
   "spec": {
-    "meta": {
-      "title": "Region Interactor Tests",
-      "description": false,
-      "credit": false
-    }
+    "meta": [
+      "title"
+    ]
   }
 }

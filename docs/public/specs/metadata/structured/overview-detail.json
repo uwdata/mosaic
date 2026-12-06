@@ -33,10 +33,9 @@
     ]
   },
   "spec": {
-    "meta": {
-      "title": "Overview + Detail",
-      "description": true,
-      "credit": false
-    }
+    "meta": [
+      "title",
+      "description"
+    ]
   }
 }

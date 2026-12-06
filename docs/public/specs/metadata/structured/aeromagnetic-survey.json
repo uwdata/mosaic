@@ -50,10 +50,10 @@
     }
   },
   "spec": {
-    "meta": {
-      "title": "Aeromagnetic Survey",
-      "description": true,
-      "credit": true
-    }
+    "meta": [
+      "title",
+      "description",
+      "credit"
+    ]
   }
 }
