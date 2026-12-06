@@ -150,7 +150,7 @@ class Description {
    *
    * This representation is awful to work with
    */
-  // oxlint-disable-next-line max-statements
+  // oxlint-disable-next-line max-statements complexity
   byPackageJSON(): Record<string, any> {
     const {
       params,
@@ -159,21 +159,13 @@ class Description {
       transforms,
       data,
       inputs,
-      // TODO @dangotbanned: start/finish vgplot section
-      // oxlint-disable-next-line no-unused-vars
       marks,
-      // oxlint-disable-next-line no-unused-vars
       interactors,
-      // oxlint-disable-next-line no-unused-vars
       plotAttributes,
-      // oxlint-disable-next-line no-unused-vars
       parents,
-      // oxlint-disable-next-line no-unused-vars
       legends,
-      // oxlint-disable-next-line no-unused-vars
       hasFixed,
       meta,
-      // oxlint-disable-next-line no-unused-vars
       spaces,
     } = this;
 
@@ -214,6 +206,38 @@ class Description {
       // TODO @dangotbanned: the inner one should be called `names` or something
       result.inputs = { inputs: [...inputs] };
     }
+    /* - `parents` should cover everything except "Sortable Table" (`table.yaml`)
+     * - `spaces` requires other components to have meaning
+     * - `legends` needs to be inside a plot or name one
+     * - `marks` needs to be inside a parent
+     * - `interactors` needs to be inside a plot
+     */
+    if (parents.size || plotAttributes.size || hasFixed) {
+      const vgplot: Record<string, any> = (result.vgplot = {});
+      if (parents.size) {
+        vgplot.parents = [...parents];
+      }
+      if (plotAttributes.size) {
+        vgplot.plotAttributes = [...plotAttributes];
+      }
+      if (hasFixed) {
+        vgplot.hasFixed = hasFixed;
+      }
+      if (marks.size) {
+        vgplot.marks = [...marks];
+      }
+      if (interactors.size) {
+        vgplot.interactors = [...interactors];
+      }
+      if (legends.invoked.size) {
+        const { invoked, channels } = legends;
+        vgplot.legends = { invoked: [...invoked], channels: [...channels] };
+      }
+      if (spaces.spaces.size) {
+        vgplot.spaces = { spaces: [...spaces.spaces], sizeTypes: [...spaces.sizeTypes] };
+      }
+    }
+
     if (meta.title) {
       result.spec = { meta };
     }
@@ -387,6 +411,13 @@ export class ASTDescribe extends ASTVisitor {
   visitSelectionNode(node: ast.SelectionNode): void {
     this.inner.selections.selects.add(node.select);
   }
+
+  /**
+   * TODO dangotbanned: add something for {@link ast.SpecNode.plotDefaults}.
+   *
+   * The values are captured by {@link ASTDescribe.visitPlotAttributeNode}, but the spec-level usage
+   * is more like defining a theme than plot-level.
+   */
   visitSpecNode(node: ast.SpecNode): void {
     if (node['meta']) {
       const { title, description, credit } = node.meta;
