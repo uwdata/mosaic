@@ -1,9 +1,9 @@
 [
   "core::param::value",
   "core::selection::intersect",
-  "file::data/stocks_after_2006.parquet",
   "inputs::menu",
   "inputs::slider",
+  "internal::file::data/stocks_after_2006.parquet",
   "sql::data::parquet",
   "vgplot::hconcat",
   "vgplot::interactor::intervalXY",

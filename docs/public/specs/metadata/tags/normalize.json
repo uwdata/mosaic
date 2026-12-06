@@ -1,6 +1,6 @@
 [
   "core::param::date",
-  "file::data/stocks.parquet",
+  "internal::file::data/stocks.parquet",
   "sql::data::parquet",
   "sql::data::table",
   "sql::expression",

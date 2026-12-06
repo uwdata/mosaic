@@ -1,7 +1,7 @@
 [
   "core::param::value",
-  "file::data/penguins.parquet",
   "inputs::menu",
+  "internal::file::data/penguins.parquet",
   "sql::data::parquet",
   "vgplot::hconcat",
   "vgplot::mark::densityY",

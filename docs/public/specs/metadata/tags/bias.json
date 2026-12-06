@@ -1,7 +1,7 @@
 [
   "core::param::value",
-  "file::data/random-walk.parquet",
   "inputs::slider",
+  "internal::file::data/random-walk.parquet",
   "sql::data::parquet",
   "sql::expression",
   "vgplot::mark::areaY",

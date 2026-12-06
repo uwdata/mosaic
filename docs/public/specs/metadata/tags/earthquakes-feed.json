@@ -1,6 +1,6 @@
 [
-  "file::data/countries-110m.json",
-  "file::data/usgs-feed.geojson",
+  "internal::file::data/countries-110m.json",
+  "internal::file::data/usgs-feed.geojson",
   "sql::data::spatial",
   "sql::expression",
   "vgplot::mark::geo",

@@ -1,5 +1,5 @@
 [
-  "file::data/stocks.parquet",
+  "internal::file::data/stocks.parquet",
   "sql::data::parquet",
   "sql::transform::avg",
   "sql::window::frame",

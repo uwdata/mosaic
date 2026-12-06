@@ -77,7 +77,7 @@ export type Tag =
   | `core::selection::${Selection}`
   | `sql::data::${DataOrigin}`
   | `sql::expression`
-  | `file::${string}` // Maybe internal?
+  | `internal::file::${string}`
   | `sql::transform::${TransformName}`
   | `sql::window::${TransformOption}`
   | `inputs::${Input}`
@@ -258,7 +258,7 @@ export class Description {
     }
     for (const name of this.data.fileNames) {
       // TODO @dangotbanned: remove the `data/` prefix on entry
-      result.push(`file${SEP}${name}`);
+      result.push(`internal${SEP}file${SEP}${name}`);
     }
     if (this.transforms.names.size) {
       const { names, options } = this.transforms;

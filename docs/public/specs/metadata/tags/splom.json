@@ -1,6 +1,6 @@
 [
   "core::selection::single",
-  "file::data/penguins.parquet",
+  "internal::file::data/penguins.parquet",
   "sql::data::parquet",
   "vgplot::fixed",
   "vgplot::hconcat",

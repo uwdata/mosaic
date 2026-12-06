@@ -1,6 +1,6 @@
 [
-  "file::data/us-counties-10m.json",
-  "file::data/walmarts.parquet",
+  "internal::file::data/us-counties-10m.json",
+  "internal::file::data/walmarts.parquet",
   "sql::data::parquet",
   "sql::data::spatial",
   "sql::expression",

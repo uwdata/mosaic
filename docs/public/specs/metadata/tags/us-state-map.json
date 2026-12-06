@@ -1,5 +1,5 @@
 [
-  "file::data/us-counties-10m.json",
+  "internal::file::data/us-counties-10m.json",
   "sql::data::spatial",
   "sql::transform::centroidX",
   "sql::transform::centroidY",

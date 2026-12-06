@@ -1,5 +1,5 @@
 [
-  "file::data/driving.parquet",
+  "internal::file::data/driving.parquet",
   "sql::data::parquet",
   "sql::expression",
   "vgplot::mark::line",

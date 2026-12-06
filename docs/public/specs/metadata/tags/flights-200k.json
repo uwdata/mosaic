@@ -1,6 +1,6 @@
 [
   "core::selection::crossfilter",
-  "file::data/flights-200k.parquet",
+  "internal::file::data/flights-200k.parquet",
   "sql::data::parquet",
   "sql::transform::bin",
   "sql::transform::count",

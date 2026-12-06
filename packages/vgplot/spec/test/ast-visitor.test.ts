@@ -107,7 +107,7 @@ describe('ASTDescribe', () => {
   it('collects features into a flat string representation', () => {
     const tags = new ASTDescribe().traverse(root).asTags();
     const expectedTags: typeof tags = [
-      'file::data.parquet',
+      'internal::file::data.parquet',
       'sql::expression',
       'sql::data::parquet',
       'sql::transform::avg',

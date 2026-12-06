@@ -1,6 +1,6 @@
 [
-  "file::data/seattle-weather.parquet",
   "inputs::table",
+  "internal::file::data/seattle-weather.parquet",
   "sql::data::parquet",
   "sql::data::table"
 ]

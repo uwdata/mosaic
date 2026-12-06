@@ -1,7 +1,7 @@
 [
   "core::param::value",
-  "file::data/us-president-favorability.parquet",
   "inputs::menu",
+  "internal::file::data/us-president-favorability.parquet",
   "sql::data::parquet",
   "sql::expression",
   "vgplot::mark::image",

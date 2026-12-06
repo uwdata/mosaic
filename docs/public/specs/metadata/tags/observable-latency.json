@@ -1,7 +1,7 @@
 [
   "core::selection::crossfilter",
   "core::selection::intersect",
-  "file::https://pub-1da360b43ceb401c809f68ca37c7f8a4.r2.dev/data/observable-latency.parquet",
+  "internal::file::https://pub-1da360b43ceb401c809f68ca37c7f8a4.r2.dev/data/observable-latency.parquet",
   "sql::data::parquet",
   "sql::transform::argmax",
   "sql::transform::sum",

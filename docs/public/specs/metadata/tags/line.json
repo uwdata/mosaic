@@ -1,5 +1,5 @@
 [
-  "file::data/stocks.parquet",
+  "internal::file::data/stocks.parquet",
   "sql::data::parquet",
   "vgplot::mark::lineY",
   "vgplot::plot"

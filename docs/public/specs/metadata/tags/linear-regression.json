@@ -1,6 +1,6 @@
 [
   "core::selection::intersect",
-  "file::data/athletes.parquet",
+  "internal::file::data/athletes.parquet",
   "sql::data::parquet",
   "vgplot::fixed",
   "vgplot::interactor::intervalXY",

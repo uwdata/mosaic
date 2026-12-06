@@ -1,8 +1,8 @@
 [
   "core::param::value",
   "core::selection::union",
-  "file::data/wind.parquet",
   "inputs::slider",
+  "internal::file::data/wind.parquet",
   "sql::data::parquet",
   "sql::expression",
   "vgplot::interactor::highlight",

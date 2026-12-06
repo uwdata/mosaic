@@ -1,9 +1,9 @@
 [
   "core::param::value",
   "core::selection::crossfilter",
-  "file::data/wnba-half-court.parquet",
-  "file::data/wnba-shots-2023.parquet",
   "inputs::menu",
+  "internal::file::data/wnba-half-court.parquet",
+  "internal::file::data/wnba-shots-2023.parquet",
   "sql::data::parquet",
   "sql::transform::avg",
   "sql::transform::count",

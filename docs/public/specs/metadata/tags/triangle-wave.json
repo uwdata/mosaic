@@ -1,6 +1,6 @@
 [
   "core::selection::intersect",
-  "file::data/triangle-wave-day.csv",
+  "internal::file::data/triangle-wave-day.csv",
   "sql::data::csv",
   "vgplot::fixed",
   "vgplot::interactor::intervalX",

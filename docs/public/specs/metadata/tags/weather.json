@@ -2,7 +2,7 @@
   "core::param::array",
   "core::selection::intersect",
   "core::selection::single",
-  "file::data/seattle-weather.parquet",
+  "internal::file::data/seattle-weather.parquet",
   "sql::data::parquet",
   "sql::transform::count",
   "sql::transform::dateMonthDay",

@@ -1,5 +1,5 @@
 [
-  "file::data/seattle-weather.parquet",
+  "internal::file::data/seattle-weather.parquet",
   "sql::data::parquet",
   "sql::transform::dateMonth",
   "sql::transform::sum",

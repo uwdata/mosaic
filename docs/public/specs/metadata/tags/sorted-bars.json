@@ -1,7 +1,7 @@
 [
   "core::selection::intersect",
-  "file::data/athletes.parquet",
   "inputs::menu",
+  "internal::file::data/athletes.parquet",
   "sql::data::parquet",
   "sql::transform::sum",
   "vgplot::mark::barX",

@@ -1,8 +1,8 @@
 [
   "core::param::value",
-  "file::data/ca55-south.parquet",
   "inputs::menu",
   "inputs::slider",
+  "internal::file::data/ca55-south.parquet",
   "sql::data::parquet",
   "sql::transform::max",
   "vgplot::fixed",

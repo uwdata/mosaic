@@ -1,7 +1,7 @@
 [
   "core::param::value",
-  "file::data/metros.parquet",
   "inputs::menu",
+  "internal::file::data/metros.parquet",
   "sql::data::parquet",
   "sql::expression",
   "vgplot::legend::color",

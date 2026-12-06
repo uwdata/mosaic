@@ -1,7 +1,7 @@
 [
   "core::param::array",
-  "file::data/berlin-covid.parquet",
   "inputs::menu",
+  "internal::file::data/berlin-covid.parquet",
   "sql::data::parquet",
   "sql::expression",
   "sql::transform::avg",
