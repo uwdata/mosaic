@@ -1,11 +1,11 @@
 [
   "file:data/athletes.parquet",
   "selection:intersect",
-  "sql:aggregate:distinct",
   "sql:parquet",
   "sql:transform:bin",
   "sql:transform:count",
   "sql:transform:median",
+  "sql:window:distinct",
   "vgplot:hconcat",
   "vgplot:interactor:intervalX",
   "vgplot:mark:barX",

@@ -89,10 +89,7 @@ describe('ASTDescribe', () => {
       transforms: {
         bin: new Set(),
         names: new Set(['avg']),
-        orderby: true,
-        partitionby: false,
-        distinct: false,
-        frame: true,
+        options: new Set(['orderby', 'frame']),
       },
       data: {
         fileNames: new Set(['data.parquet']),

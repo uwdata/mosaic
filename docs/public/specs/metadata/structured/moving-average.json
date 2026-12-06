@@ -10,8 +10,10 @@
       "names": [
         "avg"
       ],
-      "frame": true,
-      "orderby": true
+      "options": [
+        "orderby",
+        "frame"
+      ]
     },
     "data": {
       "fileNames": [

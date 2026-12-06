@@ -11,7 +11,9 @@
         "count",
         "median"
       ],
-      "distinct": true,
+      "options": [
+        "distinct"
+      ],
       "bin": [
         "infer"
       ]

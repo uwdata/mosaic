@@ -93,16 +93,22 @@ export class ASTDescribe extends ASTVisitor {
     names.add('bin');
   }
   visitTransformNode(node: ast.TransformNode): void {
-    const { transforms } = this.inner;
-    transforms.names.add(node.name);
+    const { names, options } = this.inner.transforms;
+    names.add(node.name);
     const { distinct, orderby, partitionby } = node.options;
-    transforms.distinct ||= Boolean(distinct);
-    transforms.orderby ||= Boolean(orderby.length);
-    transforms.partitionby ||= Boolean(partitionby.length);
+    if (distinct) {
+      options.add('distinct');
+    }
+    if (orderby.length) {
+      options.add('orderby');
+    }
+    if (partitionby.length) {
+      options.add('partitionby');
+    }
   }
   /** Could have detail, but there's only 2 examples that use it. */
   visitWindowFrameNode(_node: ast.WindowFrameNode): void {
-    this.inner.transforms.frame = true;
+    this.inner.transforms.options.add('frame');
   }
   visitFileDataNode(node: ast.FileDataNode<FileType, any>): void {
     const { fileTypes, fileNames } = this.inner.data;

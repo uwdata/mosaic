@@ -14,6 +14,7 @@ type Parent = 'plot' | 'hconcat' | 'vconcat';
 type Space = 'hspace' | 'vspace';
 type Invoked = 'directive' | 'standalone';
 type Channel = Legend['legend'];
+type TransformOption = 'orderby' | 'partitionby' | 'frame' | 'distinct';
 
 interface Legends {
   invoked: Set<Invoked>;
@@ -23,10 +24,7 @@ interface Legends {
 interface Transforms {
   bin: Set<BinInterval | 'infer'>;
   names: Set<TransformName>;
-  orderby: boolean;
-  partitionby: boolean;
-  distinct: boolean;
-  frame: boolean;
+  options: Set<TransformOption>;
 }
 interface Spaces {
   names: Set<Space>;
@@ -80,8 +78,7 @@ export type Tag =
   | `sql:${FileType | 'expression' | 'table' | 'objects'}`
   | `file:${string}` // Maybe internal?
   | `sql:transform:${TransformName}`
-  | `sql:window:${'orderby' | 'partitionby' | 'frame'}`
-  | 'sql:aggregate:distinct'
+  | `sql:window:${TransformOption}`
   | `inputs:${Input}`
   | `vgplot:mark:${Mark}`
   | `vgplot:interactor:${Interactor}`
@@ -108,14 +105,7 @@ export class Description {
     readonly plotAttributes = new Set<PlotAttributeName>(),
     readonly selections = new Set<Selection>(),
     readonly spaces: Spaces = { names: new Set(), sizes: new Set() },
-    readonly transforms: Transforms = {
-      bin: new Set(),
-      names: new Set(),
-      orderby: false,
-      partitionby: false,
-      distinct: false,
-      frame: false,
-    },
+    readonly transforms: Transforms = { bin: new Set(), names: new Set(), options: new Set() },
   ) {}
 
   /**
@@ -199,15 +189,8 @@ export class Description {
     const sql: Record<string, any> = hasExpression ? { hasExpression } : {};
     if (transforms.names.size) {
       sql.transforms = { names: [...transforms.names] };
-      for (const [k, v] of [
-        ['distinct', transforms.distinct],
-        ['frame', transforms.frame],
-        ['orderby', transforms.orderby],
-        ['partitionby', transforms.partitionby],
-      ] as const) {
-        if (v) {
-          sql.transforms[k] = v;
-        }
+      if (transforms.options.size) {
+        sql.transforms.options = [...transforms.options];
       }
       if (transforms.bin.size) {
         sql.transforms.bin = [...transforms.bin];
@@ -272,7 +255,7 @@ export class Description {
    * TODO dangotbanned: Use classes for the sections and call a method on each instead of this
    * insane branching
    */
-  // oxlint-disable-next-line max-statements complexity
+  // oxlint-disable-next-line max-statements
   asTags(): Tag[] {
     const result: Tag[] = [];
     for (const name of this.params) {
@@ -300,7 +283,7 @@ export class Description {
       result.push(`file:${name}`);
     }
     if (this.transforms.names.size) {
-      const { names, orderby, partitionby, distinct, frame } = this.transforms;
+      const { names, options } = this.transforms;
       for (const name of names) {
         /* TODO @dangotbanned: might wanna restrict which kinds are added to `names` in the first place
          * - `IntervalTransform` isn't mentioned on the API ref
@@ -308,18 +291,8 @@ export class Description {
          */
         result.push(`sql:transform:${name}`);
       }
-      // TODO @dangotbanned: `window` should be a set
-      if (orderby) {
-        result.push('sql:window:orderby');
-      }
-      if (partitionby) {
-        result.push('sql:window:partitionby');
-      }
-      if (frame) {
-        result.push('sql:window:frame');
-      }
-      if (distinct) {
-        result.push('sql:aggregate:distinct');
+      for (const name of options) {
+        result.push(`sql:window:${name}`);
       }
     }
 

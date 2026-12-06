@@ -5,7 +5,9 @@
         "dateMonth",
         "sum"
       ],
-      "orderby": true
+      "options": [
+        "orderby"
+      ]
     },
     "data": {
       "fileNames": [
