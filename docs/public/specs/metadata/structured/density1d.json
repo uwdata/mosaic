@@ -24,6 +24,27 @@
       "slider"
     ]
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "yAxis",
+      "xDomain",
+      "width",
+      "marginLeft",
+      "height",
+      "xScale"
+    ],
+    "hasFixed": true,
+    "marks": [
+      "densityY"
+    ],
+    "interactors": [
+      "intervalX"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Density 1D",

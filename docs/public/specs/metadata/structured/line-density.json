@@ -25,6 +25,36 @@
       "menu"
     ]
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "hconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "colorScheme",
+      "colorScale",
+      "yLabel",
+      "yNice",
+      "margins",
+      "width",
+      "height"
+    ],
+    "marks": [
+      "denseLine"
+    ],
+    "interactors": [
+      "intervalXY"
+    ],
+    "spaces": {
+      "spaces": [
+        "vspace"
+      ],
+      "sizeTypes": [
+        "pixel"
+      ]
+    }
+  },
   "spec": {
     "meta": {
       "title": "Line Density",

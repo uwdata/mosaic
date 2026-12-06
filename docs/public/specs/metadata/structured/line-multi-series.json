@@ -16,6 +16,30 @@
       ]
     }
   },
+  "vgplot": {
+    "parents": [
+      "plot"
+    ],
+    "plotAttributes": [
+      "marginLeft",
+      "xLabel",
+      "xTicks",
+      "yLabel",
+      "yGrid",
+      "style",
+      "width"
+    ],
+    "marks": [
+      "ruleY",
+      "lineY",
+      "dot",
+      "text"
+    ],
+    "interactors": [
+      "nearestX",
+      "highlight"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Line Multi-Series",

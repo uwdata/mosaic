@@ -16,6 +16,34 @@
       ]
     }
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "xLabel",
+      "width",
+      "height",
+      "yDomain",
+      "colorDomain"
+    ],
+    "hasFixed": true,
+    "marks": [
+      "lineY"
+    ],
+    "interactors": [
+      "intervalX"
+    ],
+    "spaces": {
+      "spaces": [
+        "vspace"
+      ],
+      "sizeTypes": [
+        "pixel"
+      ]
+    }
+  },
   "spec": {
     "meta": {
       "title": "Triangle Wave",

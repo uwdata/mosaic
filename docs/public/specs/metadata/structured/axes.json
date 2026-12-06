@@ -1,5 +1,25 @@
 {
   "sql": {},
+  "vgplot": {
+    "parents": [
+      "plot"
+    ],
+    "plotAttributes": [
+      "xDomain",
+      "yDomain",
+      "xInsetLeft",
+      "marginLeft",
+      "marginRight",
+      "width"
+    ],
+    "marks": [
+      "gridY",
+      "axisY",
+      "axisX",
+      "gridX",
+      "ruleY"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Axes & Gridlines",

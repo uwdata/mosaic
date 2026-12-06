@@ -30,6 +30,29 @@
       "menu"
     ]
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "xLabel",
+      "yLabel",
+      "yLabelAnchor",
+      "marginTop"
+    ],
+    "marks": [
+      "barX"
+    ],
+    "spaces": {
+      "spaces": [
+        "vspace"
+      ],
+      "sizeTypes": [
+        "pixel"
+      ]
+    }
+  },
   "spec": {
     "meta": {
       "title": "Sorted Bars",

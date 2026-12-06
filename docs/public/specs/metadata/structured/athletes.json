@@ -24,6 +24,36 @@
       "table"
     ]
   },
+  "vgplot": {
+    "parents": [
+      "hconcat",
+      "vconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "xyDomain",
+      "colorDomain",
+      "margins",
+      "width",
+      "height"
+    ],
+    "hasFixed": true,
+    "marks": [
+      "dot",
+      "regressionY"
+    ],
+    "interactors": [
+      "intervalXY"
+    ],
+    "spaces": {
+      "spaces": [
+        "vspace"
+      ],
+      "sizeTypes": [
+        "pixel"
+      ]
+    }
+  },
   "spec": {
     "meta": {
       "title": "Olympic Athletes",

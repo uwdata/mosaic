@@ -19,6 +19,26 @@
       ]
     }
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "xScale",
+      "xTickFormat",
+      "xLabel",
+      "yLabel",
+      "yGrid",
+      "width",
+      "height",
+      "yZero"
+    ],
+    "marks": [
+      "barY",
+      "lineY"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Cumulative Precipitation",

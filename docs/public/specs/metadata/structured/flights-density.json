@@ -19,6 +19,31 @@
       "slider"
     ]
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "hconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "colorScale",
+      "colorScheme",
+      "xAxis",
+      "xLabelAnchor",
+      "xZero",
+      "yAxis",
+      "yLabelAnchor",
+      "marginTop",
+      "marginLeft",
+      "marginRight",
+      "width",
+      "height"
+    ],
+    "marks": [
+      "heatmap",
+      "contour"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Flights Density",

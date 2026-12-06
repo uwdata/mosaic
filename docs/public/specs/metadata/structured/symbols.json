@@ -28,6 +28,38 @@
       "menu"
     ]
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "hconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "name",
+      "grid",
+      "xLabel",
+      "yLabel"
+    ],
+    "marks": [
+      "dot"
+    ],
+    "legends": {
+      "invoked": [
+        "standalone"
+      ],
+      "channels": [
+        "symbol"
+      ]
+    },
+    "spaces": {
+      "spaces": [
+        "vspace"
+      ],
+      "sizeTypes": [
+        "pixel"
+      ]
+    }
+  },
   "spec": {
     "meta": {
       "title": "Symbol Plots",

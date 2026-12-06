@@ -28,5 +28,25 @@
         "parquet"
       ]
     }
+  },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "xDomain",
+      "xLabel",
+      "xLabelAnchor",
+      "yTickFormat",
+      "height"
+    ],
+    "hasFixed": true,
+    "marks": [
+      "rectY"
+    ],
+    "interactors": [
+      "intervalX"
+    ]
   }
 }

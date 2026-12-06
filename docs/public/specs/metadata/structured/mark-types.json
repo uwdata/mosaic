@@ -13,6 +13,37 @@
       "objects": true
     }
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "hconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "xDomain",
+      "colorScheme",
+      "xAxis",
+      "yAxis",
+      "margins",
+      "width",
+      "height",
+      "yDomain"
+    ],
+    "marks": [
+      "barY",
+      "lineY",
+      "text",
+      "tickY",
+      "areaY",
+      "dot",
+      "regressionY",
+      "hexgrid",
+      "hexbin",
+      "contour",
+      "heatmap",
+      "denseLine"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Mark Types",

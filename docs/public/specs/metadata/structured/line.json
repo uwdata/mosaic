@@ -8,5 +8,17 @@
         "parquet"
       ]
     }
+  },
+  "vgplot": {
+    "parents": [
+      "plot"
+    ],
+    "plotAttributes": [
+      "width",
+      "height"
+    ],
+    "marks": [
+      "lineY"
+    ]
   }
 }

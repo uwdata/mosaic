@@ -19,6 +19,35 @@
       "menu"
     ]
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "xDomain",
+      "yDomain",
+      "colorScale",
+      "colorScheme",
+      "colorDomain"
+    ],
+    "hasFixed": true,
+    "marks": [
+      "raster",
+      "regressionY"
+    ],
+    "interactors": [
+      "intervalXY"
+    ],
+    "spaces": {
+      "spaces": [
+        "vspace"
+      ],
+      "sizeTypes": [
+        "pixel"
+      ]
+    }
+  },
   "spec": {
     "meta": {
       "title": "Linear Regression 10M",

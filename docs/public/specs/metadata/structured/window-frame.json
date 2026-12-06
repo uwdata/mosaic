@@ -18,6 +18,19 @@
       ]
     }
   },
+  "vgplot": {
+    "parents": [
+      "plot"
+    ],
+    "plotAttributes": [
+      "yLabel",
+      "width",
+      "height"
+    ],
+    "marks": [
+      "lineY"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Time-Based Moving Average",

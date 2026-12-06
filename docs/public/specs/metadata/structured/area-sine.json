@@ -16,6 +16,34 @@
       ]
     }
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "yDomain",
+      "colorDomain",
+      "xLabel",
+      "width",
+      "height"
+    ],
+    "hasFixed": true,
+    "marks": [
+      "areaY"
+    ],
+    "interactors": [
+      "intervalX"
+    ],
+    "spaces": {
+      "spaces": [
+        "vspace"
+      ],
+      "sizeTypes": [
+        "pixel"
+      ]
+    }
+  },
   "spec": {
     "meta": {
       "title": "Area Sine Wave",

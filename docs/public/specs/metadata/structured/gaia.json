@@ -27,6 +27,44 @@
       "query": true
     }
   },
+  "vgplot": {
+    "parents": [
+      "hconcat",
+      "vconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "xyDomain",
+      "colorScale",
+      "colorScheme",
+      "width",
+      "height",
+      "marginLeft",
+      "marginTop",
+      "marginRight",
+      "xDomain",
+      "yScale",
+      "yGrid",
+      "yReverse"
+    ],
+    "hasFixed": true,
+    "marks": [
+      "raster",
+      "rectY"
+    ],
+    "interactors": [
+      "intervalXY",
+      "intervalX"
+    ],
+    "spaces": {
+      "spaces": [
+        "hspace"
+      ],
+      "sizeTypes": [
+        "pixel"
+      ]
+    }
+  },
   "spec": {
     "meta": {
       "title": "Gaia Star Catalog",

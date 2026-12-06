@@ -33,6 +33,37 @@
       "slider"
     ]
   },
+  "vgplot": {
+    "parents": [
+      "hconcat",
+      "vconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "name",
+      "xDomain",
+      "yDomain",
+      "yGrid",
+      "yLabel",
+      "marginTop",
+      "marginLeft",
+      "marginRight",
+      "height"
+    ],
+    "hasFixed": true,
+    "marks": [
+      "errorbarX",
+      "text"
+    ],
+    "legends": {
+      "invoked": [
+        "standalone"
+      ],
+      "channels": [
+        "color"
+      ]
+    }
+  },
   "spec": {
     "meta": {
       "title": "Athlete Height Intervals",

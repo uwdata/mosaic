@@ -32,6 +32,24 @@
       "slider"
     ]
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "hconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "margin",
+      "style",
+      "projectionType",
+      "projectionRotate"
+    ],
+    "marks": [
+      "geo",
+      "sphere",
+      "dot"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Earthquakes Globe",

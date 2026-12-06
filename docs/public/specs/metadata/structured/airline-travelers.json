@@ -10,6 +10,21 @@
       ]
     }
   },
+  "vgplot": {
+    "parents": [
+      "plot"
+    ],
+    "plotAttributes": [
+      "yGrid",
+      "yLabel",
+      "yTickFormat"
+    ],
+    "marks": [
+      "ruleY",
+      "lineY",
+      "text"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Airline Travelers",

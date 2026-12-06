@@ -11,6 +11,45 @@
     }
   },
   "sql": {},
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "hconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "name",
+      "colorScale",
+      "colorDomain",
+      "symbolDomain",
+      "opacityDomain",
+      "colorConstant",
+      "margin",
+      "width",
+      "height"
+    ],
+    "legends": {
+      "invoked": [
+        "directive",
+        "standalone"
+      ],
+      "channels": [
+        "color",
+        "symbol",
+        "opacity"
+      ]
+    },
+    "spaces": {
+      "spaces": [
+        "hspace",
+        "vspace"
+      ],
+      "sizeTypes": [
+        "pixel",
+        "dimension"
+      ]
+    }
+  },
   "spec": {
     "meta": {
       "title": "Legends",

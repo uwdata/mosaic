@@ -20,6 +20,19 @@
       "slider"
     ]
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "width",
+      "height"
+    ],
+    "marks": [
+      "areaY"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Bias Parameter",

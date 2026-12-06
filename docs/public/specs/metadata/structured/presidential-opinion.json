@@ -20,6 +20,24 @@
       "menu"
     ]
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "xInset",
+      "xLabel",
+      "yInsetTop",
+      "yGrid",
+      "yLabel",
+      "yTickFormat"
+    ],
+    "marks": [
+      "ruleY",
+      "image"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Presidential Opinion",

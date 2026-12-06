@@ -21,6 +21,21 @@
       ]
     }
   },
+  "vgplot": {
+    "parents": [
+      "plot"
+    ],
+    "plotAttributes": [
+      "xTickFormat",
+      "yLabel",
+      "width",
+      "height"
+    ],
+    "marks": [
+      "areaY",
+      "ruleY"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Seattle Temperatures",

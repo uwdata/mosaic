@@ -40,6 +40,61 @@
       "table"
     ]
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "hconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "width",
+      "height",
+      "xAxis",
+      "yAxis",
+      "xDomain",
+      "colorDomain",
+      "colorScheme",
+      "marginLeft",
+      "marginRight",
+      "marginTop",
+      "marginBottom",
+      "name",
+      "opacityDomain",
+      "opacityClamp",
+      "yDomain",
+      "xLabelAnchor",
+      "yLabelAnchor"
+    ],
+    "hasFixed": true,
+    "marks": [
+      "rectY",
+      "frame",
+      "raster",
+      "dot",
+      "rectX"
+    ],
+    "interactors": [
+      "intervalXY"
+    ],
+    "legends": {
+      "invoked": [
+        "standalone"
+      ],
+      "channels": [
+        "color"
+      ]
+    },
+    "spaces": {
+      "spaces": [
+        "vspace",
+        "hspace"
+      ],
+      "sizeTypes": [
+        "dimension",
+        "pixel"
+      ]
+    }
+  },
   "spec": {
     "meta": {
       "title": "Protein Design Explorer",

@@ -29,6 +29,30 @@
       "slider"
     ]
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "hconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "colorScale",
+      "colorDomain"
+    ],
+    "hasFixed": true,
+    "marks": [
+      "raster"
+    ],
+    "spaces": {
+      "spaces": [
+        "hspace",
+        "vspace"
+      ],
+      "sizeTypes": [
+        "dimension"
+      ]
+    }
+  },
   "spec": {
     "meta": {
       "title": "Aeromagnetic Survey",

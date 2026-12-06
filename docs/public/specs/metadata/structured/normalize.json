@@ -16,6 +16,31 @@
       ]
     }
   },
+  "vgplot": {
+    "parents": [
+      "plot"
+    ],
+    "plotAttributes": [
+      "yScale",
+      "yDomain",
+      "yGrid",
+      "xLabel",
+      "yLabel",
+      "yTickFormat",
+      "width",
+      "height",
+      "marginRight"
+    ],
+    "marks": [
+      "ruleX",
+      "textX",
+      "text",
+      "lineY"
+    ],
+    "interactors": [
+      "nearestX"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Normalized Stock Prices",

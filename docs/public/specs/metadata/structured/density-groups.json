@@ -19,6 +19,20 @@
       "menu"
     ]
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "hconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "marginLeft",
+      "height"
+    ],
+    "marks": [
+      "densityY"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Density Groups",

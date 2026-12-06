@@ -19,6 +19,27 @@
       "slider"
     ]
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "hconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "xAxis",
+      "xLabelAnchor",
+      "yAxis",
+      "yLabelAnchor",
+      "margins",
+      "width",
+      "height"
+    ],
+    "marks": [
+      "heatmap",
+      "contour",
+      "dot"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Contour Plot",

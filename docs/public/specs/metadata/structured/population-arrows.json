@@ -20,6 +20,35 @@
       "menu"
     ]
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "name",
+      "grid",
+      "inset",
+      "xScale",
+      "xLabel",
+      "yLabel",
+      "yTicks",
+      "colorScheme",
+      "colorTickFormat"
+    ],
+    "marks": [
+      "arrow",
+      "text"
+    ],
+    "legends": {
+      "invoked": [
+        "standalone"
+      ],
+      "channels": [
+        "color"
+      ]
+    }
+  },
   "spec": {
     "meta": {
       "title": "Population Change Arrows",

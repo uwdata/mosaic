@@ -12,6 +12,22 @@
       ]
     }
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "margin",
+      "fyLabel",
+      "projectionType"
+    ],
+    "marks": [
+      "geo",
+      "dot",
+      "axisFy"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Walmart Openings",

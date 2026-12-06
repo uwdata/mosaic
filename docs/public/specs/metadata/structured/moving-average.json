@@ -29,6 +29,21 @@
       "menu"
     ]
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "xLabel",
+      "width",
+      "height"
+    ],
+    "marks": [
+      "rectY",
+      "lineY"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Moving Average",

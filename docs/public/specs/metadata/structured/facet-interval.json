@@ -16,6 +16,32 @@
       ]
     }
   },
+  "vgplot": {
+    "parents": [
+      "hconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "name",
+      "grid",
+      "marginRight",
+      "xDomain",
+      "yDomain",
+      "fxDomain",
+      "fyDomain",
+      "fxLabel",
+      "fyLabel"
+    ],
+    "hasFixed": true,
+    "marks": [
+      "frame",
+      "dot"
+    ],
+    "interactors": [
+      "intervalXY",
+      "highlight"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Faceted Interval Selections",

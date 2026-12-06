@@ -21,6 +21,42 @@
       ]
     }
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "marginLeft",
+      "xLabel",
+      "xTicks",
+      "xLine",
+      "yLine",
+      "yLabel",
+      "yGrid",
+      "marginRight",
+      "margin",
+      "projectionType"
+    ],
+    "marks": [
+      "ruleY",
+      "lineY",
+      "geo",
+      "sphere"
+    ],
+    "interactors": [
+      "region",
+      "highlight"
+    ],
+    "spaces": {
+      "spaces": [
+        "vspace"
+      ],
+      "sizeTypes": [
+        "pixel"
+      ]
+    }
+  },
   "spec": {
     "meta": {
       "title": "Region Interactor Tests",

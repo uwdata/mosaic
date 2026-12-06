@@ -16,6 +16,33 @@
       ]
     }
   },
+  "vgplot": {
+    "parents": [
+      "hconcat",
+      "vconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "width",
+      "height"
+    ],
+    "marks": [
+      "frame",
+      "dot"
+    ],
+    "interactors": [
+      "panZoom"
+    ],
+    "spaces": {
+      "spaces": [
+        "vspace",
+        "hspace"
+      ],
+      "sizeTypes": [
+        "pixel"
+      ]
+    }
+  },
   "spec": {
     "meta": {
       "title": "Pan & Zoom",

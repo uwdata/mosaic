@@ -35,6 +35,53 @@
       "menu"
     ]
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "hconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "name",
+      "xAxis",
+      "yAxis",
+      "margin",
+      "xDomain",
+      "yDomain",
+      "colorDomain",
+      "colorScheme",
+      "colorScale",
+      "colorLabel",
+      "rScale",
+      "rRange",
+      "rLabel",
+      "aspectRatio",
+      "width"
+    ],
+    "hasFixed": true,
+    "marks": [
+      "frame",
+      "hexgrid",
+      "hexbin",
+      "line"
+    ],
+    "legends": {
+      "invoked": [
+        "standalone"
+      ],
+      "channels": [
+        "color"
+      ]
+    },
+    "spaces": {
+      "spaces": [
+        "vspace"
+      ],
+      "sizeTypes": [
+        "pixel"
+      ]
+    }
+  },
   "spec": {
     "meta": {
       "title": "WNBA Shot Chart",

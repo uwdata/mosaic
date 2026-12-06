@@ -13,6 +13,31 @@
       ]
     }
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "name",
+      "margin",
+      "colorScale",
+      "colorN",
+      "colorScheme",
+      "projectionType"
+    ],
+    "marks": [
+      "geo"
+    ],
+    "legends": {
+      "invoked": [
+        "standalone"
+      ],
+      "channels": [
+        "color"
+      ]
+    }
+  },
   "spec": {
     "meta": {
       "title": "U.S. Unemployment",

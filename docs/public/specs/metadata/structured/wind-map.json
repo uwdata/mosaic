@@ -25,6 +25,35 @@
       "slider"
     ]
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "name",
+      "lengthScale",
+      "colorZero",
+      "inset",
+      "aspectRatio",
+      "width"
+    ],
+    "marks": [
+      "vector"
+    ],
+    "interactors": [
+      "region",
+      "highlight"
+    ],
+    "legends": {
+      "invoked": [
+        "standalone"
+      ],
+      "channels": [
+        "color"
+      ]
+    }
+  },
   "spec": {
     "meta": {
       "title": "Wind Map",

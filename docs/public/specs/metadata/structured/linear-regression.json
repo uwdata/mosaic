@@ -16,6 +16,23 @@
       ]
     }
   },
+  "vgplot": {
+    "parents": [
+      "plot"
+    ],
+    "plotAttributes": [
+      "xyDomain",
+      "colorDomain"
+    ],
+    "hasFixed": true,
+    "marks": [
+      "dot",
+      "regressionY"
+    ],
+    "interactors": [
+      "intervalXY"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Linear Regression",

@@ -27,6 +27,43 @@
       ]
     }
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "colorDomain",
+      "colorScheme",
+      "opacityDomain",
+      "opacityClamp",
+      "yScale",
+      "yLabel",
+      "yDomain",
+      "yTickFormat",
+      "xScale",
+      "xLabel",
+      "xDomain",
+      "width",
+      "height",
+      "margins",
+      "xTickFormat",
+      "marginTop",
+      "marginLeft",
+      "marginBottom"
+    ],
+    "hasFixed": true,
+    "marks": [
+      "frame",
+      "raster",
+      "barX"
+    ],
+    "interactors": [
+      "intervalXY",
+      "toggleY",
+      "highlight"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Observable Latency",

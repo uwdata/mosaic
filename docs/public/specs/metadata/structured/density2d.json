@@ -19,6 +19,27 @@
       "slider"
     ]
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "hconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "rRange",
+      "xAxis",
+      "xLabelAnchor",
+      "yAxis",
+      "yLabelAnchor",
+      "margins",
+      "width",
+      "height"
+    ],
+    "marks": [
+      "density",
+      "dot"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Density 2D",

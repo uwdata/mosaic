@@ -19,6 +19,32 @@
       "menu"
     ]
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "plot",
+      "hconcat"
+    ],
+    "plotAttributes": [
+      "inset",
+      "width"
+    ],
+    "marks": [
+      "voronoi",
+      "hull",
+      "delaunayMesh",
+      "dot",
+      "frame"
+    ],
+    "spaces": {
+      "spaces": [
+        "hspace"
+      ],
+      "sizeTypes": [
+        "pixel"
+      ]
+    }
+  },
   "spec": {
     "meta": {
       "title": "Voronoi Diagram",

@@ -11,6 +11,19 @@
       ]
     }
   },
+  "vgplot": {
+    "parents": [
+      "plot"
+    ],
+    "plotAttributes": [
+      "margin",
+      "projectionType"
+    ],
+    "marks": [
+      "geo",
+      "sphere"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Earthquakes Feed",

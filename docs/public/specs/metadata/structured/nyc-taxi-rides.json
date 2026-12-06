@@ -30,6 +30,44 @@
       ]
     }
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "hconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "width",
+      "height",
+      "margin",
+      "xAxis",
+      "yAxis",
+      "xDomain",
+      "yDomain",
+      "colorScale",
+      "colorScheme",
+      "yTickFormat",
+      "xLabel"
+    ],
+    "marks": [
+      "raster",
+      "text",
+      "rectY"
+    ],
+    "interactors": [
+      "intervalXY",
+      "intervalX"
+    ],
+    "spaces": {
+      "spaces": [
+        "hspace",
+        "vspace"
+      ],
+      "sizeTypes": [
+        "pixel"
+      ]
+    }
+  },
   "spec": {
     "meta": {
       "title": "NYC Taxi Rides",

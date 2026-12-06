@@ -30,6 +30,44 @@
       ]
     }
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "hconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "xyDomain",
+      "xTickFormat",
+      "colorDomain",
+      "colorRange",
+      "rDomain",
+      "rRange",
+      "width",
+      "height",
+      "xDomain",
+      "yDomain",
+      "yLabel"
+    ],
+    "hasFixed": true,
+    "marks": [
+      "dot",
+      "barX"
+    ],
+    "interactors": [
+      "intervalX",
+      "highlight",
+      "toggleY"
+    ],
+    "legends": {
+      "invoked": [
+        "directive"
+      ],
+      "channels": [
+        "color"
+      ]
+    }
+  },
   "spec": {
     "meta": {
       "title": "Seattle Weather",

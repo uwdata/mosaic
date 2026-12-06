@@ -37,6 +37,55 @@
       "menu"
     ]
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "hconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "margins",
+      "xDomain",
+      "xAxis",
+      "yAxis",
+      "xLabelAnchor",
+      "width",
+      "height",
+      "name",
+      "colorScheme",
+      "colorScale",
+      "xyDomain",
+      "yDomain",
+      "yLabelAnchor"
+    ],
+    "hasFixed": true,
+    "marks": [
+      "rectY",
+      "hexbin",
+      "hexgrid",
+      "rectX"
+    ],
+    "interactors": [
+      "intervalX",
+      "intervalY"
+    ],
+    "legends": {
+      "invoked": [
+        "standalone"
+      ],
+      "channels": [
+        "color"
+      ]
+    },
+    "spaces": {
+      "spaces": [
+        "hspace"
+      ],
+      "sizeTypes": [
+        "pixel"
+      ]
+    }
+  },
   "spec": {
     "meta": {
       "title": "Flights Hexbin",

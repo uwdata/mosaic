@@ -10,6 +10,21 @@
       ]
     }
   },
+  "vgplot": {
+    "parents": [
+      "plot"
+    ],
+    "plotAttributes": [
+      "inset",
+      "grid",
+      "xLabel",
+      "yLabel"
+    ],
+    "marks": [
+      "line",
+      "text"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Driving Shifts into Reverse",

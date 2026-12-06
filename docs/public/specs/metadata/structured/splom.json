@@ -16,6 +16,41 @@
       ]
     }
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "hconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "yAxis",
+      "marginLeft",
+      "width",
+      "xAxis",
+      "marginBottom",
+      "height",
+      "xTicks",
+      "yTicks",
+      "xDomain",
+      "yDomain",
+      "colorDomain",
+      "marginTop",
+      "marginRight",
+      "xLabelAnchor",
+      "yLabelAnchor",
+      "xTickFormat",
+      "yTickFormat"
+    ],
+    "hasFixed": true,
+    "marks": [
+      "frame",
+      "dot"
+    ],
+    "interactors": [
+      "intervalXY",
+      "highlight"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Scatter Plot Matrix (SPLOM)",

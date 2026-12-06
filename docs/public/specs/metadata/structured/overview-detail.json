@@ -16,6 +16,24 @@
       ]
     }
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "width",
+      "height",
+      "yDomain"
+    ],
+    "hasFixed": true,
+    "marks": [
+      "areaY"
+    ],
+    "interactors": [
+      "intervalX"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Overview + Detail",

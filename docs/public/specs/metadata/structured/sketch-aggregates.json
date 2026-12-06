@@ -30,6 +30,27 @@
       ]
     }
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "plot",
+      "hconcat"
+    ],
+    "plotAttributes": [
+      "xLabel",
+      "yLabel",
+      "width",
+      "height",
+      "marginLeft"
+    ],
+    "marks": [
+      "rectY",
+      "barX"
+    ],
+    "interactors": [
+      "intervalX"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Sketch Aggregates",

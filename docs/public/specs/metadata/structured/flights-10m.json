@@ -24,6 +24,26 @@
       "query": true
     }
   },
+  "vgplot": {
+    "parents": [
+      "vconcat",
+      "plot"
+    ],
+    "plotAttributes": [
+      "xDomain",
+      "xLabel",
+      "yTickFormat",
+      "width",
+      "height"
+    ],
+    "hasFixed": true,
+    "marks": [
+      "rectY"
+    ],
+    "interactors": [
+      "intervalX"
+    ]
+  },
   "spec": {
     "meta": {
       "title": "Cross-Filter Flights (10M)",
