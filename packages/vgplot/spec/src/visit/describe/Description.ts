@@ -17,6 +17,7 @@ type Channel = Legend['legend'];
 type TransformOption = 'orderby' | 'partitionby' | 'frame' | 'distinct';
 type DataOrigin = FileType | 'table' | 'objects';
 type Meta = 'title' | 'description' | 'credit';
+type SpecOption = 'extensions' | 'plotDefaults';
 
 /**
  * A `::` represents a namespace path separator.
@@ -72,6 +73,16 @@ interface Data {
   origins: Set<DataOrigin>;
 }
 
+interface Spec {
+  /**
+   * Expected to be used for self-linting the examples.
+   *
+   * https://github.com/uwdata/mosaic/issues/1153#issuecomment-5302826226
+   */
+  meta: Set<Meta>;
+  options: Set<SpecOption>;
+}
+
 export interface ByPackage {
   core: { params: Set<Param>; selections: Set<Selection> };
   sql: { hasExpression: boolean; transforms: Transforms; data: Data };
@@ -85,7 +96,7 @@ export interface ByPackage {
     legends: Legends;
     spaces: Spaces;
   };
-  spec: { meta: Set<Meta> };
+  spec: Spec;
 }
 
 export type Tag =
@@ -100,17 +111,13 @@ export type Tag =
   | `vgplot::mark::${Mark}`
   | `vgplot::interactor::${Interactor}`
   | `vgplot::${Parent | Space | 'fixed'}`
-  | `vgplot::legend::${Invoked | Channel}`;
+  | `vgplot::legend::${Invoked | Channel}`
+  | `spec::${SpecOption}`;
 
 export class Description {
   constructor(
     readonly data: Data = { fileNames: new Set(), origins: new Set() },
-    /**
-     * Expected to be used for self-linting the examples.
-     *
-     * https://github.com/uwdata/mosaic/issues/1153#issuecomment-5302826226
-     */
-    readonly meta = new Set<Meta>(),
+    readonly spec: Spec = { meta: new Set<Meta>(), options: new Set<SpecOption>() },
     public hasExpression: boolean = false,
     public hasFixed: boolean = false,
     readonly inputs = new Set<Input>(),
@@ -146,7 +153,7 @@ export class Description {
       parents,
       legends,
       hasFixed,
-      meta,
+      spec,
       spaces,
     } = this;
     return {
@@ -154,7 +161,7 @@ export class Description {
       sql: { hasExpression, transforms, data },
       inputs: { names: inputs },
       vgplot: { parents, plotAttributes, hasFixed, marks, interactors, legends, spaces },
-      spec: { meta },
+      spec,
     };
   }
 
@@ -178,7 +185,7 @@ export class Description {
       parents,
       legends,
       hasFixed,
-      meta,
+      spec,
       spaces,
     } = this;
 
@@ -244,8 +251,12 @@ export class Description {
       }
     }
 
-    if (meta.size) {
-      result.spec = { meta: [...meta] };
+    const { meta, options: specOptions } = spec;
+    if (meta.size || specOptions.size) {
+      result.spec = meta.size ? { meta: [...meta] } : {};
+      if (specOptions.size) {
+        result.spec.options = [...specOptions];
+      }
     }
     return result;
   }
@@ -316,6 +327,12 @@ export class Description {
       }
       for (const name of legends.channels) {
         result.push(`vgplot${SEP}legend${SEP}${name}`);
+      }
+    }
+
+    if (this.spec.options.size) {
+      for (const name of this.spec.options) {
+        result.push(`spec${SEP}${name}`);
       }
     }
     return result;

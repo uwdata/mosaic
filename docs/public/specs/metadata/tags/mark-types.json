@@ -1,4 +1,5 @@
 [
+  "spec::plotDefaults",
   "sql::data::objects",
   "sql::transform::count",
   "vgplot::hconcat",

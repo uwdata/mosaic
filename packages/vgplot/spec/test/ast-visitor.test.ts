@@ -2,7 +2,13 @@
 import { describe, it, assert, expect } from 'vitest';
 
 import * as ast from '../src/ast/index.js';
-import { parseSpec, type LineOptions, type PlotAttributes, type SpecNode } from '../src/index.js';
+import {
+  parseSpec,
+  type LineOptions,
+  type PlotAttributes,
+  type SpecHead,
+  type SpecNode,
+} from '../src/index.js';
 import { ASTDescribe } from '../src/visit/describe/index.js';
 import { getAstKeys } from '../src/visit/traversal.js';
 import { ASTVisitor } from '../src/visit/visitor.js';
@@ -11,12 +17,12 @@ function specNode(
   fileType: 'csv' | 'json' | 'parquet',
   tableName: string = 'tbl',
   markOptions: LineOptions = { x: 'column' },
-  plotOptions: PlotAttributes = {},
+  specOrPlotOptions: Omit<SpecHead, '$schema' | 'data'> | PlotAttributes = {},
 ): SpecNode {
   return parseSpec({
     data: { [tableName]: { file: `data.${fileType}`, type: fileType } },
     plot: [{ mark: 'line', data: { from: tableName }, ...markOptions }],
-    ...plotOptions,
+    ...specOrPlotOptions,
   });
 }
 
@@ -77,7 +83,12 @@ describe('ASTDescribe', () => {
     'parquet',
     'something',
     { x: { sql: 'day + 1' }, y: { avg: 'cases, ', orderby: 'day', rows: [-6, 0] } },
-    { colorDomain: 'Fixed', width: 800 },
+    {
+      colorDomain: 'Fixed',
+      width: 800,
+      config: { extensions: 'spatial' },
+      plotDefaults: { height: 600 },
+    },
   );
 
   it('collects features into a structured representation', () => {
@@ -95,7 +106,7 @@ describe('ASTDescribe', () => {
     });
     expect(vgplot).toEqual({
       parents: new Set(['plot']),
-      plotAttributes: new Set(['colorDomain', 'width']),
+      plotAttributes: new Set(['colorDomain', 'width', 'height']),
       hasFixed: true,
       marks: new Set(['line']),
       interactors: new Set(),
@@ -116,6 +127,8 @@ describe('ASTDescribe', () => {
       'vgplot::fixed',
       'vgplot::plot',
       'vgplot::mark::line',
+      'spec::extensions',
+      'spec::plotDefaults',
     ];
     expect(tags).to.have.length(expectedTags.length, 'tags contain duplicate elements');
     expect(tags).to.have.same.members(expectedTags);

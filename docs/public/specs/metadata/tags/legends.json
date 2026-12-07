@@ -2,6 +2,7 @@
   "core::param::array",
   "core::selection::intersect",
   "core::selection::single",
+  "spec::plotDefaults",
   "vgplot::hconcat",
   "vgplot::hspace",
   "vgplot::legend::color",

@@ -68,20 +68,21 @@ export class ASTDescribe extends ASTVisitor {
     this.inner.selections.add(node.select);
   }
 
-  /**
-   * TODO dangotbanned: add something for {@link ast.SpecNode.plotDefaults}.
-   *
-   * The values are captured by {@link ASTDescribe.visitPlotAttributeNode}, but the spec-level usage
-   * is more like defining a theme than plot-level.
-   */
   visitSpecNode(node: ast.SpecNode): void {
+    const { spec } = this.inner;
     if (node['meta']) {
-      const { meta: innerMeta } = this.inner;
+      const { meta } = spec;
       for (const name of ['title', 'description', 'credit'] as const) {
         if (typeof node.meta[name] === 'string') {
-          innerMeta.add(name);
+          meta.add(name);
         }
       }
+    }
+    if (node['config'] && node.config.extensions && node.config.extensions.length) {
+      spec.options.add('extensions');
+    }
+    if (node['plotDefaults'].length) {
+      spec.options.add('plotDefaults');
     }
   }
   visitBinTransformNode(node: ast.BinTransformNode): void {

@@ -66,6 +66,9 @@
     "meta": [
       "title",
       "description"
+    ],
+    "options": [
+      "extensions"
     ]
   }
 }

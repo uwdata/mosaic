@@ -53,6 +53,9 @@
     "meta": [
       "title",
       "description"
+    ],
+    "options": [
+      "plotDefaults"
     ]
   }
 }
