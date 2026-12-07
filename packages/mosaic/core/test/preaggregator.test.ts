@@ -594,8 +594,71 @@ describe.each(modes)('PreAggregator selection clauses (%s mode)', mode => {
   });
 });
 
+describe.each(modes)('PreAggregator clause bindings (%s mode)', mode => {
+  const { setup } = harness(mode);
+
+  const linear = (domain: [number, number]): ScaleOptions => (
+    { type: 'linear', domain, range: [0, 100] }
+  );
+
+  async function connect() {
+    const mc = await setup(loadQuery);
+    const sel = Selection.single({ cross: true });
+    let value: number | undefined;
+    const client = new TestClient(
+      Query.from('testData').select({ measure: sum('x') }), sel, {
+        queryResult(data: Iterable<Datum>) {
+          value = Array.from(data)[0].measure;
+          return this;
+        }
+      }
+    );
+    mc.connect(client);
+    await client.pending;
+    const update = async (clause: SelectionClause) => {
+      sel.update(clause);
+      await client.pending;
+      return value;
+    };
+    const entry = () => mc.preaggregator.entries.get(client) as PreAggregateInfo | undefined;
+    return { update, entry };
+  }
+
+  it('rebinds a source whose scale changes', async () => {
+    const source = {};
+    const { update, entry } = await connect();
+    expect(await update(clauseInterval('x', [1, 3], { source, scale: linear([0, 1000]) }))).toBe(10);
+    const coarse = entry();
+    expect(await update(clauseInterval('x', [1, 3], { source, scale: linear([0, 10]) }))).toBe(6);
+    expect(String(entry()?.table)).not.toBe(String(coarse?.table));
+  });
+
+  it('rebinds a source whose field changes', async () => {
+    const source = {};
+    const { update, entry } = await connect();
+    expect(await update(clauseInterval('x', [1, 3], { source, scale: linear([0, 10]) }))).toBe(6);
+    expect(await update(clauseInterval('y', [7, 8], { source, scale: linear([0, 10]) }))).toBe(5);
+    expect(entry()).toBeDefined();
+  });
+
+  it('keeps bindings for a source with unchanged or null clauses', async () => {
+    const source = {};
+    const { update, entry } = await connect();
+    expect(await update(clauseInterval('x', [1, 3], { source, scale: linear([0, 10]) }))).toBe(6);
+    const first = entry();
+    expect(first?.result).toBeTruthy();
+    expect(await update(clauseInterval('x', [1, 2], { source, scale: linear([0, 10]) }))).toBe(3);
+    expect(entry()).toBe(first);
+    await update(clauseInterval('x', null, { source, scale: linear([0, 1000]) }));
+    expect(entry()).toBe(first);
+    expect(await update(clauseInterval('x', [2, 4], { source, scale: linear([0, 10]) }))).toBe(9);
+    expect(entry()).toBe(first);
+  });
+});
+
 describe.each(modes)('PreAggregator sketches (%s mode)', mode => {
   const { setup, runQuery } = harness(mode);
+
   const sketchLoadQuery = `
     SET allow_extension_repositories = 'allowed';
     CREATE EXTENSION REPOSITORY IF NOT EXISTS query_farm WITH PREFIX 'https://duckdb-extensions.query.farm';

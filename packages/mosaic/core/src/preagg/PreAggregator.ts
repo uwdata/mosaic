@@ -46,6 +46,7 @@ type ActivePredicate = (clause?: SelectionClause) => MaybeArray<ExprNode>;
 
 interface ActiveColumnsResult {
   source: ClauseSource | null;
+  key: string;
   columns?: Record<string, ExprNode>;
   predicate?: ActivePredicate;
 }
@@ -257,10 +258,13 @@ export class PreAggregator {
 
     // if we have cached active columns, check for updates or exit
     if (this.active) {
-      // if the active clause source has changed, clear the state
+      // if the active clause source or its active columns changed, clear the state
       // this cancels outstanding requests and clears the local cache
       // a clear also sets this.active to null
-      if (this.active.source !== source) this.clear();
+      if (
+        this.active.source !== source ||
+        (activeClause.predicate != null && this.active.key !== activeColumnsKey(activeClause))
+      ) this.clear();
       // if we've seen this source and it has unstable filters, do nothing
       if (this.active?.source === null) return null;
     }
@@ -395,9 +399,10 @@ function sketchOptions(state: boolean | SketchOptions): Required<SketchOptions> 
  */
 function activeColumns(clause: SelectionClause): ActiveColumnsResult {
   const { fields, meta, source } = clause;
+  const key = activeColumnsKey(clause);
   if (!meta || !fields?.length) {
     // bail if no metadata or fields to work with
-    return { source: null, columns: undefined, predicate: undefined };
+    return { source: null, key, columns: undefined, predicate: undefined };
   }
 
   const columns: Record<string, ExprNode> = {};
@@ -433,10 +438,35 @@ function activeColumns(clause: SelectionClause): ActiveColumnsResult {
   }
 
   if (predicate) {
-    return { source, columns, predicate };
+    return { source, key, columns, predicate };
   } else {
-    return { source: null, columns: undefined, predicate };
+    return { source: null, key, columns: undefined, predicate };
   }
+}
+
+/**
+ * Return a key for the clause properties that determine active columns,
+ * such that a change of fields or scales for a clause source is detected.
+ * @param clause The active selection clause.
+ */
+function activeColumnsKey({ fields, meta }: SelectionClause): string {
+  const dims = meta?.type === 'interval'
+    ? intervalDimensions(meta as IntervalMetadata)
+    : meta?.type === 'composite'
+      ? (meta as CompositeMetadata).dims
+      : undefined;
+  return JSON.stringify([
+    meta?.type,
+    fields?.map(String),
+    dims?.map(d => d.type === 'interval' ? [d.pixelSize, d.bin, scaleKey(d.scale)] : d.type)
+  ]);
+}
+
+function scaleKey(scale?: ScaleOptions) {
+  return scale && [
+    scale.type, scale.domain, scale.range,
+    scale.base, scale.constant, scale.exponent
+  ];
 }
 
 interface DimensionBinding {
