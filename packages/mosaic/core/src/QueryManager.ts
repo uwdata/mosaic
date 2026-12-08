@@ -115,10 +115,7 @@ export class QueryManager {
     let sent: Promise<unknown> | undefined;
     try {
       const { query, type, cache = false, options } = request;
-      const items = (Array.isArray(query) ? query : [query]).filter(x => x);
-      const sql = items.length
-        ? items.map(q => isNode(q) ? q.toString(this._codegen) : String(q)).join(';\n')
-        : String(query);
+      const sql = this.sql(query);
       const generation = this._generation;
 
       if (cache) {
@@ -168,6 +165,19 @@ export class QueryManager {
       // later queries must not overtake an exec that the connector is still running
       if (request.type === 'exec') await sent?.catch(() => {});
     }
+  }
+
+  /**
+   * Generate the SQL sent to the connector for a query, in the current
+   * dialect. This string is also the query cache key.
+   * @param query The query or queries.
+   * @returns The SQL string.
+   */
+  sql(query: QueryRequest['query']): string {
+    const items = (Array.isArray(query) ? query : [query]).filter(x => x);
+    return items.length
+      ? items.map(q => isNode(q) ? q.toString(this._codegen) : String(q)).join(';\n')
+      : String(query);
   }
 
   /**
@@ -263,7 +273,8 @@ export class QueryManager {
       this._consolidate ??= consolidator(
         this.enqueue.bind(this),
         () => this.clientCache,
-        () => this._generation
+        () => this._generation,
+        this.sql.bind(this)
       );
     }
     this._consolidating = flag;

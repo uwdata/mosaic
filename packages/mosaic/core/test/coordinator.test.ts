@@ -1,7 +1,7 @@
 import { type Table, tableFromArrays, tableToIPC } from '@uwdata/flechette';
-import { clickHouseCodeGenerator, count, duckDBCodeGenerator, Query } from '@uwdata/mosaic-sql';
+import { clickHouseCodeGenerator, count, duckDBCodeGenerator, median, Query } from '@uwdata/mosaic-sql';
 import { describe, it, expect } from 'vitest';
-import { type ArrowQueryRequest, clausePoint, type Connector, Coordinator, coordinator, makeClient, Selection } from '../src/index.js';
+import { type ArrowQueryRequest, clausePoint, type Connector, Coordinator, coordinator, makeClient, type QueryError, Selection } from '../src/index.js';
 import { QueryManager } from '../src/QueryManager.js';
 import { heldConnector } from './util/held-connector.js';
 import { TestClient } from './util/test-client.js';
@@ -39,6 +39,28 @@ describe('coordinator', () => {
 
     new Coordinator(connector, { manager, codegen: duckDBCodeGenerator });
     expect(manager.codegen()).toBe(duckDBCodeGenerator);
+  });
+
+  it('reports query errors with the SQL of the configured dialect', async () => {
+    const connector = {
+      async query() { throw new Error('failed'); }
+    } as unknown as Connector;
+    const coord = new Coordinator(connector, {
+      logger: null,
+      codegen: clickHouseCodeGenerator
+    });
+    const query = Query.from('table').select({ c: median('foo') });
+    let error: QueryError | undefined;
+    const client = new TestClient(null, undefined, {
+      queryError(e: QueryError) {
+        error = e;
+        return this;
+      }
+    });
+
+    await coord.requestQuery(client, query);
+    expect(error?.sql).toBe(query.toString(clickHouseCodeGenerator));
+    expect(error?.sql).not.toBe(query.toString());
   });
 
   it('applies results per client in request order', async () => {

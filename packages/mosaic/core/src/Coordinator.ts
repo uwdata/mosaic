@@ -262,7 +262,13 @@ export class Coordinator {
         async err => {
           await prior;
           if (!current()) return;
-          const e = new QueryError(err, query);
+          let sql = query;
+          try {
+            sql = this.manager.sql(query);
+          } catch {
+            // the dialect can not express the query, so no SQL was sent
+          }
+          const e = new QueryError(err, sql);
           this._logger?.error(e);
           client.queryError(e);
           return e;
