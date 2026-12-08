@@ -25,7 +25,7 @@ export async function startClickHouse({ port, signal }) {
         'X-ClickHouse-Key': password
       },
       body: sql,
-      signal: AbortSignal.any([signal, AbortSignal.timeout(timeout)].filter(Boolean))
+      signal: AbortSignal.any([signal, AbortSignal.timeout(timeout)].filter(s => !!s))
     });
     const text = await response.text();
     if (!response.ok) throw new Error(text);
@@ -92,7 +92,7 @@ export async function startClickHouse({ port, signal }) {
         await query('SELECT 1');
         break;
       } catch (error) {
-        if (Date.now() >= deadline) throw new Error(`ClickHouse did not become ready: ${error.message}`, { cause: error });
+        if (Date.now() >= deadline) throw new Error(`ClickHouse did not become ready: ${/** @type {Error} */ (error).message}`, { cause: error });
         await delay(200, undefined, { signal });
       }
     }

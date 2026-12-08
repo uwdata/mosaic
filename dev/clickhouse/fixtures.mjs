@@ -70,7 +70,7 @@ export async function loadClickHouseFixtures(query, { remote = false } = {}) {
     } catch (error) {
       if (!remote) throw error;
       await query(`DROP DATABASE IF EXISTS ${identifier(clickhouseDatabase(name))}`).catch(() => {});
-      console.warn(`Skipping ${name}: ${error.message.split('\n')[0]}`);
+      console.warn(`Skipping ${name}: ${/** @type {Error} */ (error).message.split('\n')[0]}`);
     }
   }
 }
