@@ -26,7 +26,7 @@ See the `scripts` in [`package.json`](package.json) for other available commands
 * Run `pnpm dev` to launch a local web server and view examples. By default, the examples use DuckDB-WASM in the browser. We recommend using Firefox since it remembers the selected dropdown across browser reloads.
 * For greater performance, run `pnpm server` to launch the [`duckdb-server`](packages/server/duckdb-server) and connect to it from the examples. This runs the server in development mode, so the server restarts if you change its code.
 
-### ClickHouse demo
+### ClickHouse
 
 Install ClickHouse using the [official installation instructions](https://clickhouse.com/docs/install), or use [Homebrew on macOS](https://formulae.brew.sh/formula/clickhouse):
 
@@ -39,6 +39,15 @@ The browser demo requires `server` support; check that `clickhouse server --help
 In one terminal, run `pnpm server:clickhouse`. In another, run `pnpm dev` and open `/dev/index.html` at the URL Vite prints. Choose **ClickHouse**, then an enabled example.
 
 The demo supports a subset of examples with pre-aggregation disabled.
+
+The ClickHouse tests are not part of `pnpm test`. Run them with:
+
+``` sh
+pnpm --filter @uwdata/mosaic-sql test:clickhouse   # generated SQL, with `clickhouse local`
+pnpm --filter @uwdata/mosaic-spec test:clickhouse  # gallery examples, with a temporary server
+```
+
+Set `CLICKHOUSE_BIN` to use a ClickHouse executable that is not on your path. CI runs both suites against the ClickHouse 26.11 release line.
 
 ## Documentation
 
