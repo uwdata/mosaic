@@ -19,9 +19,12 @@ const PYTHON_GEN_DIR = path.resolve(path.join(SPEC_DIR, '..', 'vgplot-python/vgp
 // Attributes handled by special hand-written helpers (not simple value directives).
 const EXCLUDE_ATTRS = new Set(['margins']);
 
+const SCRIPT_FILE_NAME = 'scripts/generate-python-api.ts';
+const SCRIPT_PNPM_NAME = 'pnpm run generate:python-api';
+
 const HEADER =
-  '# DO NOT EDIT. Generated from the Mosaic JSON schema by bin/generate-python-api.js.\n' +
-  '# Regenerate with: pnpm run generate:python-api\n';
+  `# DO NOT EDIT. Generated from the Mosaic JSON schema by ${SCRIPT_FILE_NAME}.\n` +
+  `# Regenerate with: ${SCRIPT_PNPM_NAME}\n`;
 
 /** Python identifier for a schema (camelCase) name, keyword-safe. */
 function ident(name) {
@@ -254,8 +257,8 @@ function generateEncodings(defs) {
   // Generated Python function, so the spec emitter needs no hand-kept list.
   writeFileSync(
     path.join(SPEC_GEN_DIR, 'transform-keys.js'),
-    '// DO NOT EDIT. Generated from the Mosaic JSON schema by bin/generate-python-api.js.\n' +
-      '// Regenerate with: pnpm run generate:python-api\n\n' +
+    `// DO NOT EDIT. Generated from the Mosaic JSON schema by ${SCRIPT_FILE_NAME}.\n` +
+      `// Regenerate with: ${SCRIPT_PNPM_NAME}\n\n` +
       '/** Transform keys with a generated vgplot Python API function. */\n' +
       'export const TRANSFORM_KEYS = new Set([\n' +
       transforms.map(({ key }) => `  '${key}',`).join('\n') +
