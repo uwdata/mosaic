@@ -104,7 +104,7 @@ describe('RestConnector', () => {
   });
 
   it('returns preagg JSON', async () => {
-    const body = { reference: ['memory', 's', 't'], createdAt: '2026-09-08T20:00:00Z' };
+    const body = { reference: ['memory', 's', 't'], extra: 1 };
     const fetchMock = mockFetch(() => jsonResponse(body));
     expect(await new RestConnector({ fetch: fetchMock }).query(preagg)).toEqual(body);
     expect(fetchMock.mock.calls[0][1]!.body).toBe(JSON.stringify(preagg));

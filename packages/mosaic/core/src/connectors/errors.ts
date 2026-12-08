@@ -78,12 +78,12 @@ function isReference(value: unknown): value is string[] {
 }
 
 export function parsePreaggResponse(value: unknown): PreaggResponse {
-  const { reference, createdAt, rows, bytes } = (value ?? {}) as Record<string, unknown>;
-  if (!isReference(reference) || typeof createdAt !== 'string' || Number.isNaN(Date.parse(createdAt))) {
+  if (value == null || typeof value !== 'object' || Array.isArray(value)) {
     throw new ConnectorError('Malformed preagg response');
   }
-  const response: PreaggResponse = { reference, createdAt };
-  if (typeof rows === 'number') response.rows = rows;
-  if (typeof bytes === 'number') response.bytes = bytes;
-  return response;
+  const { reference } = value as Record<string, unknown>;
+  if (!isReference(reference)) {
+    throw new ConnectorError('Malformed preagg response');
+  }
+  return { ...(value as Record<string, unknown>), reference };
 }

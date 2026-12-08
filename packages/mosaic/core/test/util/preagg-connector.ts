@@ -13,8 +13,7 @@ export interface PendingRequest {
 
 export function preaggResponse(sql: string, suffix = ''): PreaggResponse {
   return {
-    reference: ['memory', 'mosaic_scope_test', `preagg_${fnv_hash(sql).toString(16)}${suffix}`],
-    createdAt: new Date().toISOString()
+    reference: ['memory', 'mosaic_scope_test', `preagg_${fnv_hash(sql).toString(16)}${suffix}`]
   };
 }
 

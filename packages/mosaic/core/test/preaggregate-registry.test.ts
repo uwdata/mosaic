@@ -43,19 +43,17 @@ describe('PreAggregateRegistry', () => {
     expect(connector.preaggRequests).toHaveLength(2);
   });
 
-  const good = { reference: ['memory', 's', 't'], createdAt: '2026-09-08T20:00:00Z' };
+  const good = { reference: ['memory', 's', 't'] };
 
   it.each([
     ['empty object', {}],
     ['null', null],
-    ['empty part', { ...good, reference: ['memory', '', 't'] }],
-    ['non-string part', { ...good, reference: ['memory', 's', 7] }],
-    ['string reference', { ...good, reference: 'memory.s.t' }],
-    ['empty reference', { ...good, reference: [] }],
+    ['empty part', { reference: ['memory', '', 't'] }],
+    ['non-string part', { reference: ['memory', 's', 7] }],
+    ['string reference', { reference: 'memory.s.t' }],
+    ['empty reference', { reference: [] }],
     // oxlint-disable-next-line unicorn/no-new-array
-    ['sparse reference', { ...good, reference: new Array(1) }],
-    ['invalid createdAt', { ...good, createdAt: 'yesterday' }],
-    ['missing createdAt', { reference: good.reference }]
+    ['sparse reference', { reference: new Array(1) }]
   ])('rejects a malformed success response without registering a table: %s', async (_, value) => {
     const { registry, connector } = setup();
     const promise = registry.request(SQL_A);
@@ -122,7 +120,7 @@ describe('PreAggregateRegistry', () => {
     await expect(registry.request(SQL_A)).rejects.toThrow('Preaggregation deadline exceeded');
     expect(connector.preaggRequests).toHaveLength(1);
 
-    connector.open[0].resolve({ reference: ['x', 'y', 'z'], createdAt: '2026-01-01T00:00:00Z' });
+    connector.open[0].resolve({ reference: ['x', 'y', 'z'] });
     await vi.advanceTimersByTimeAsync(0);
     expect(registry.lookup(SQL_A)!.table).toEqual(['x', 'y', 'z']);
     expect(await registry.request(SQL_A)).toBe(registry.lookup(SQL_A));
@@ -166,7 +164,7 @@ describe('PreAggregateRegistry', () => {
     expect(invalidate).toHaveBeenCalledTimes(1);
     expect(registry.request(SQL_C)).toBeInstanceOf(Promise);
 
-    request.resolve({ reference: ['x', 'y', 'z'], createdAt: '2026-01-01T00:00:00Z' });
+    request.resolve({ reference: ['x', 'y', 'z'] });
     await flush();
     expect(registry.lookup(SQL_B)).toBeNull();
   });
