@@ -45,7 +45,8 @@ export interface PreAggregateOptions {
 type ActivePredicate = (clause?: SelectionClause) => MaybeArray<ExprNode>;
 
 interface ActiveColumnsResult {
-  source: ClauseSource | null;
+  source: ClauseSource;
+  key: string;
   columns?: Record<string, ExprNode>;
   predicate?: ActivePredicate;
 }
@@ -255,14 +256,19 @@ export class PreAggregator {
     // if there is no clause source to track, do nothing
     if (!source) return null;
 
+    const key = activeClause.predicate == null ? null : activeColumnsKey(activeClause);
+
     // if we have cached active columns, check for updates or exit
     if (this.active) {
-      // if the active clause source has changed, clear the state
+      // if the active clause source or its active columns changed, clear the state
       // this cancels outstanding requests and clears the local cache
       // a clear also sets this.active to null
-      if (this.active.source !== source) this.clear();
+      if (
+        this.active.source !== source ||
+        (key != null && this.active.key !== key)
+      ) this.clear();
       // if we've seen this source and it has unstable filters, do nothing
-      if (this.active?.source === null) return null;
+      if (this.active && !this.active.predicate) return null;
     }
 
     // the current active columns cache value
@@ -273,12 +279,12 @@ export class PreAggregator {
       // if active clause predicate is null, we can't analyze it
       // return null to backoff to standard client query
       // non-null clauses may come later, so don't set active state
-      if (activeClause.predicate == null) return null;
+      if (key == null) return null;
       // generate active dimension columns to select over
-      // will return an object with null source if it has unstable filters
-      this.active = active = activeColumns(activeClause);
+      // will return an object without a predicate if it has unstable filters
+      this.active = active = activeColumns(activeClause, key);
       // if the active clause has unstable filters, exit now
-      if (active.source === null) return null;
+      if (!active.predicate) return null;
     }
 
     // if we have cached pre-aggregate info, return that
@@ -390,14 +396,16 @@ function sketchOptions(state: boolean | SketchOptions): Required<SketchOptions> 
  * with the clause source, column definitions, and a predicate generator
  * function for the active dimensions of a pre-aggregated materialized view.
  * If the active clause is not indexable or is missing metadata, this method
- * returns an object with a null source property.
+ * returns an object without columns or a predicate.
  * @param clause The active selection clause to analyze.
+ * @param key The active columns key for the clause.
  */
-function activeColumns(clause: SelectionClause): ActiveColumnsResult {
-  const { fields, meta, source } = clause;
+function activeColumns(clause: SelectionClause, key: string): ActiveColumnsResult {
+  const { fields, meta } = clause;
+  const source = clause.source!;
   if (!meta || !fields?.length) {
     // bail if no metadata or fields to work with
-    return { source: null, columns: undefined, predicate: undefined };
+    return { source, key };
   }
 
   const columns: Record<string, ExprNode> = {};
@@ -432,11 +440,41 @@ function activeColumns(clause: SelectionClause): ActiveColumnsResult {
     }
   }
 
-  if (predicate) {
-    return { source, columns, predicate };
-  } else {
-    return { source: null, columns: undefined, predicate };
+  return predicate ? { source, key, columns, predicate } : { source, key };
+}
+
+/**
+ * Return a key for the clause properties that determine active columns,
+ * such that a change of fields or scales for a clause source is detected.
+ * @param clause The active selection clause.
+ */
+function activeColumnsKey({ fields, meta }: SelectionClause): string {
+  const dims = meta?.type === 'interval'
+    ? intervalDimensions(meta as IntervalMetadata)
+    : meta?.type === 'composite'
+      ? (meta as CompositeMetadata).dims
+      : undefined;
+  return JSON.stringify([
+    meta?.type,
+    fields?.map(String),
+    dims?.map(d => d.type === 'interval' ? [d.pixelSize, d.bin, d.scale ? scaleKey(d.scale) : null] : d.type)
+  ]);
+}
+
+function scaleKey(scale: ScaleOptions) {
+  try {
+    scaleTransform(scale);
+  } catch {
+    // unsupported (e.g., discrete) scales are never indexable, so skip
+    // keying their domains, which may hold many category values
+    return scale.type;
   }
+  const { type, domain, range, base, constant, exponent } = scale;
+  const dom = domain?.map(Number);
+  return [
+    type, dom && Math.min(...dom), dom && Math.max(...dom),
+    range?.[0], range?.[1], base, constant, exponent
+  ];
 }
 
 interface DimensionBinding {

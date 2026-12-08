@@ -594,8 +594,171 @@ describe.each(modes)('PreAggregator selection clauses (%s mode)', mode => {
   });
 });
 
+describe.each(modes)('PreAggregator clause bindings (%s mode)', mode => {
+  const { setup } = harness(mode);
+  const linear = (domain: [number, number]): ScaleOptions => (
+    { type: 'linear', domain, range: [0, 100] }
+  );
+
+  async function connect() {
+    const mc = await setup(loadQuery);
+    const sel = Selection.single({ cross: true });
+    let value: number | undefined;
+    const client = new TestClient(
+      Query.from('testData').select({ measure: sum('x') }), sel, {
+        queryResult(data: Iterable<Datum>) {
+          value = Array.from(data)[0].measure;
+          return this;
+        }
+      }
+    );
+    mc.connect(client);
+    await client.pending;
+    const update = async (clause: SelectionClause) => {
+      sel.update(clause);
+      await client.pending;
+      return value;
+    };
+    const entry = () => mc.preaggregator.entries.get(client) as PreAggregateInfo | undefined;
+    return { update, entry, preagg: mc.preaggregator };
+  }
+
+  it('rebinds a source whose scale changes', async () => {
+    const source = {};
+    const { update, entry } = await connect();
+    expect(await update(clauseInterval('x', [1, 3], { source, scale: linear([0, 1000]) }))).toBe(10);
+    const coarse = entry();
+    expect(await update(clauseInterval('x', [1, 3], { source, scale: linear([0, 10]) }))).toBe(6);
+    expect(String(entry()?.table)).not.toBe(String(coarse?.table));
+  });
+
+  it('rebinds a source whose field changes', async () => {
+    const source = {};
+    const { update, entry } = await connect();
+    expect(await update(clauseInterval('x', [1, 3], { source, scale: linear([0, 10]) }))).toBe(6);
+    expect(await update(clauseInterval('y', [7, 8], { source, scale: linear([0, 10]) }))).toBe(5);
+    expect(entry()).toBeDefined();
+  });
+
+  it('keeps bindings for a source with unchanged or null clauses', async () => {
+    const source = {};
+    const { update, entry } = await connect();
+    expect(await update(clauseInterval('x', [1, 3], { source, scale: linear([0, 10]) }))).toBe(6);
+    const first = entry();
+    expect(first?.result).toBeTruthy();
+    expect(await update(clauseInterval('x', [1, 2], { source, scale: linear([0, 10]) }))).toBe(3);
+    expect(entry()).toBe(first);
+    await update(clauseInterval('x', null, { source, scale: linear([0, 1000]) }));
+    expect(entry()).toBe(first);
+    expect(await update(clauseInterval('x', [2, 4], { source, scale: linear([0, 10]) }))).toBe(9);
+    expect(entry()).toBe(first);
+  });
+
+  it('caches a non-indexable source without keying its discrete domain', async () => {
+    const source = {};
+    const { update, entry, preagg } = await connect();
+    const band = {
+      type: 'band',
+      domain: Array.from({ length: 10000 }, (_, i) => `c${i}`),
+      range: [0, 100]
+    } as unknown as ScaleOptions;
+    expect(await update(clauseInterval('x', [1, 3], { source, scale: band }))).toBe(6);
+    const active = preagg['active'];
+    expect(active?.predicate).toBeUndefined();
+    expect(active?.key.length).toBeLessThan(100);
+    expect(entry()).toBeUndefined();
+    expect(await update(clauseInterval('x', [2, 4], { source, scale: band }))).toBe(9);
+    expect(preagg['active']).toBe(active);
+    expect(await update(clauseInterval('x', [1, 3], { source, scale: linear([0, 10]) }))).toBe(6);
+    expect(entry()?.result).toBeTruthy();
+  });
+});
+
+describe.each(modes)('PreAggregator invalidation (%s mode)', mode => {
+  const { setup } = harness(mode);
+  const scale: ScaleOptions = { type: 'linear', domain: [0, 10], range: [0, 100] };
+
+  async function setupClients() {
+    const mc = await setup(loadQuery);
+    const sel = Selection.single({ cross: true });
+    const values = new Map<TestClient, number>();
+    const client = (measure: () => ExprNode) => {
+      const c: TestClient = new TestClient(null, sel, {
+        query: (filter: FilterExpr = []) => Query.from('testData').select({ measure: measure() }).where(filter),
+        queryResult(data: Iterable<Datum>) {
+          values.set(c, Array.from(data)[0].measure);
+          return this;
+        }
+      });
+      mc.connect(c);
+      return c;
+    };
+    const update = async (clause: SelectionClause, ...clients: TestClient[]) => {
+      sel.update(clause);
+      await Promise.all(clients.map(c => c.pending));
+      return clients.map(c => values.get(c));
+    };
+    const entry = (c: TestClient) => mc.preaggregator.entries.get(c) as PreAggregateInfo | undefined;
+    return { mc, client, update, entry };
+  }
+
+  it('clears only the entry of a client that requests a query', async () => {
+    const source = {};
+    const { client, update, entry } = await setupClients();
+    const a = client(() => sum('x'));
+    const b = client(() => count());
+    await Promise.all([a.pending, b.pending]);
+    expect(await update(clauseInterval('x', [1, 3], { source, scale }), a, b)).toStrictEqual([6, 3]);
+    const [ea, eb] = [entry(a), entry(b)];
+    expect(ea?.result && eb?.result).toBeTruthy();
+
+    await a.requestQuery();
+    expect(entry(a)).toBeUndefined();
+    expect(entry(b)).toBe(eb);
+
+    expect(await update(clauseInterval('x', [2, 4], { source, scale }), a, b)).toStrictEqual([9, 3]);
+    expect(entry(a)).toBeDefined();
+    expect(entry(a)).not.toBe(ea);
+    expect(entry(b)).toBe(eb);
+  });
+
+  it('uses the updated query of a client that requests a query', async () => {
+    const source = {};
+    const { client, update } = await setupClients();
+    let field = 'x';
+    const a = client(() => sum(field));
+    await a.pending;
+    expect(await update(clauseInterval('x', [1, 3], { source, scale }), a)).toStrictEqual([6]);
+    field = 'y';
+    await a.requestQuery();
+    expect(await update(clauseInterval('x', [1, 3], { source, scale }), a)).toStrictEqual([24]);
+  });
+
+  it('rebinds a source client that requests a query and changes its scale', async () => {
+    const { client, update } = await setupClients();
+    const source = client(() => count());
+    const a = client(() => sum('x'));
+    await Promise.all([source.pending, a.pending]);
+    const coarse: ScaleOptions = { type: 'linear', domain: [0, 1000], range: [0, 100] };
+    expect(await update(clauseInterval('x', [1, 3], { source, scale: coarse }), a)).toStrictEqual([10]);
+    await source.requestQuery();
+    expect(await update(clauseInterval('x', [1, 3], { source, scale }), a)).toStrictEqual([6]);
+  });
+
+  it('removes the entry of a disconnected client', async () => {
+    const { mc, client, update, entry } = await setupClients();
+    const a = client(() => sum('x'));
+    await a.pending;
+    await update(clauseInterval('x', [1, 3], { source: {}, scale }), a);
+    expect(entry(a)).toBeDefined();
+    mc.disconnect(a);
+    expect(mc.preaggregator.entries.has(a)).toBe(false);
+  });
+});
+
 describe.each(modes)('PreAggregator sketches (%s mode)', mode => {
   const { setup, runQuery } = harness(mode);
+
   const sketchLoadQuery = `
     SET allow_extension_repositories = 'allowed';
     CREATE EXTENSION REPOSITORY IF NOT EXISTS query_farm WITH PREFIX 'https://duckdb-extensions.query.farm';
