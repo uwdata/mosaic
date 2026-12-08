@@ -620,7 +620,7 @@ describe.each(modes)('PreAggregator clause bindings (%s mode)', mode => {
       return value;
     };
     const entry = () => mc.preaggregator.entries.get(client) as PreAggregateInfo | undefined;
-    return { update, entry };
+    return { update, entry, preagg: mc.preaggregator };
   }
 
   it('rebinds a source whose scale changes', async () => {
@@ -652,6 +652,25 @@ describe.each(modes)('PreAggregator clause bindings (%s mode)', mode => {
     expect(entry()).toBe(first);
     expect(await update(clauseInterval('x', [2, 4], { source, scale: linear([0, 10]) }))).toBe(9);
     expect(entry()).toBe(first);
+  });
+
+  it('caches a non-indexable source without keying its discrete domain', async () => {
+    const source = {};
+    const { update, entry, preagg } = await connect();
+    const band = {
+      type: 'band',
+      domain: Array.from({ length: 10000 }, (_, i) => `c${i}`),
+      range: [0, 100]
+    } as unknown as ScaleOptions;
+    expect(await update(clauseInterval('x', [1, 3], { source, scale: band }))).toBe(6);
+    const active = preagg['active'];
+    expect(active?.predicate).toBeUndefined();
+    expect(active?.key.length).toBeLessThan(100);
+    expect(entry()).toBeUndefined();
+    expect(await update(clauseInterval('x', [2, 4], { source, scale: band }))).toBe(9);
+    expect(preagg['active']).toBe(active);
+    expect(await update(clauseInterval('x', [1, 3], { source, scale: linear([0, 10]) }))).toBe(6);
+    expect(entry()?.result).toBeTruthy();
   });
 });
 
