@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { count, Query, TableRefNode } from '@uwdata/mosaic-sql';
-import { clausePoint, Coordinator } from '../src/index.js';
+import { clausePoint, Coordinator, Selection } from '../src/index.js';
 import { PreAggregateInfo } from '../src/preagg/PreAggregator.js';
 import { aggregateClient, flush, MockPreaggConnector, preaggCoordinator, settled } from './util/preagg-connector.js';
 
@@ -95,6 +95,27 @@ describe('PreAggregator preagg requests', () => {
     await settled(client);
     expect(results).toHaveLength(2);
     expect(connector.sql().at(-1)).toContain('WHERE ("active0" IN (\'a\'))');
+  });
+
+  it('issues the standard query when the build fails after its client became active', async () => {
+    const connector = new MockPreaggConnector();
+    const mc = preaggCoordinator(connector);
+    const sel = Selection.crossfilter();
+    const a = await aggregateClient(mc, sel);
+    const b = await aggregateClient(mc, sel);
+    const queries = () => connector.sql().filter(sql => sql.includes(`WHERE ("dim" IN ('a'))`));
+
+    sel.update(clausePoint('dim', 'a', { source: a.client }));
+    await flush();
+    sel.update(clausePoint('dim2', 'z', { source: b.client }));
+    await flush();
+    expect(queries()).toHaveLength(0);
+
+    connector.fail(new Error('build failed'));
+    connector.complete();
+    await settled(a.client, b.client);
+    expect(queries()).toEqual([`SELECT count(*) AS "measure" FROM "testData" WHERE ("dim" IN ('a'))`]);
+    expect(b.results).toHaveLength(2);
   });
 
   it('drops a suspended update superseded by requestQuery during the wait', async () => {
