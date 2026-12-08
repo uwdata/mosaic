@@ -1,6 +1,6 @@
 import { Table, tableFromArrays, tableToIPC } from '@uwdata/flechette';
 import { describe, it, expect } from 'vitest';
-import { Query, TableRefNode, count, createTable, sum } from '@uwdata/mosaic-sql';
+import { Query, TableRefNode, clickHouseCodeGenerator, count, createTable, median, sum } from '@uwdata/mosaic-sql';
 import { QueryManager } from '../src/QueryManager.js';
 import { QueryRequest } from '../src/types.js';
 import { heldConnector } from './util/held-connector.js';
@@ -280,5 +280,44 @@ describe('QueryManager', () => {
     ]);
 
     expect(sqls).toEqual([q1.toString(), q2.toString()]);
+  });
+
+  it('serves consolidated results from the cache for a non-default dialect', async () => {
+    const queryManager = new QueryManager();
+    const sqls: string[] = [];
+    queryManager.connector({
+      // @ts-expect-error assumes type value
+      query: async ({ sql }) => {
+        sqls.push(sql);
+        return tableToIPC(tableFromArrays({ col0: [1], col1: [2] }), {})!;
+      }
+    });
+    queryManager.sqlCodegen(clickHouseCodeGenerator);
+    queryManager.cache(true);
+    queryManager.consolidate(true);
+
+    const q1 = Query.from('table').select({ c: median('foo') });
+    const q2 = Query.from('table').select({ c: sum('foo') });
+    expect(q1.toString(clickHouseCodeGenerator)).not.toBe(q1.toString());
+
+    const [first] = await Promise.all([
+      queryManager.request({ type: 'arrow', query: q1, cache: true }),
+      queryManager.request({ type: 'arrow', query: q2, cache: true })
+    ]) as Table[];
+    expect(sqls).toHaveLength(1);
+
+    const again = await queryManager.request({ type: 'arrow', query: q1, cache: true });
+    expect(again).toBe(first);
+    expect(sqls).toHaveLength(1);
+  });
+
+  it('rejects a consolidation candidate that the dialect can not express', async () => {
+    const { manager } = managerWithMockConnector();
+    manager.sqlCodegen(clickHouseCodeGenerator);
+    manager.consolidate(true);
+
+    const query = Query.from('table').select({ c: count() }).sample(10);
+    await expect(manager.request({ type: 'arrow', query }))
+      .rejects.toThrow('not supported');
   });
 });
