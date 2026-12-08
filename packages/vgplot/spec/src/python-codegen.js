@@ -1,6 +1,6 @@
 // Shared Python code-generation helpers, used by both the spec generator
 // (ast-to-python.js, which turns a Mosaic spec into example Python code) and
-// the API generator (bin/generate-python-api.js, which turns the JSON schema
+// the API generator (scripts/generate-python-api.ts, which turns the JSON schema
 // into the vgplot Python API). Keeping them here guarantees the two generators
 // agree on naming, keyword safety, literal emission, and API conventions.
 import { camelCaseToSnake } from './util.js';
@@ -42,6 +42,7 @@ export function inputArgName(key) {
  * Emit a Python literal for a JSON value. When `ctx` is provided, `$name`
  * strings resolve to the corresponding Python identifier; otherwise they are
  * emitted verbatim (the API generator passes no ctx and only emits constants).
+ * @param {import('./ast-to-python.js').PythonCodegenContext | null} [ctx=null] 
  */
 export function literal(v, depth = 0, ctx = null) {
   if (v === null || v === undefined) return 'None';

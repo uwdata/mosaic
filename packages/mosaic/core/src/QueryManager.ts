@@ -8,6 +8,7 @@ import { decodeIPC, tableByteLength } from './util/decode-ipc.js';
 import { PriorityQueue } from './util/priority-queue.js';
 import { intersects, queryTables, union, type QueryTables, type Tables } from './util/query-tables.js';
 import { voidLogger } from './util/void-logger.js';
+import { duckDBCodeGenerator, isNode, type SQLCodeGenerator } from '@uwdata/mosaic-sql';
 
 export const Priority = Object.freeze({ High: 0, Normal: 1, Low: 2 });
 
@@ -30,6 +31,7 @@ export class QueryManager {
   private _logQueries: boolean;
   private _ipc?: ExtractionOptions;
   private _consolidate: ReturnType<typeof consolidator> | null;
+  private _sqlCodegen: SQLCodeGenerator;
   private running: Map<Promise<unknown>, ScheduledEntry>;
   private _consolidating: boolean;
   private inflight: Map<string, Flight>;
@@ -51,6 +53,7 @@ export class QueryManager {
     this.running = new Map();
     this._consolidating = false;
     this.inflight = new Map();
+    this._sqlCodegen = duckDBCodeGenerator;
     this.flights = new Set();
     this._timeout = 0;
     this._generation = 0;
@@ -112,7 +115,7 @@ export class QueryManager {
     let sent: Promise<unknown> | undefined;
     try {
       const { query, type, cache = false, options } = request;
-      const sql = Array.isArray(query) ? query.filter(x => x).join(';\n') : String(query);
+      const sql = this.sql(query);
       const generation = this._generation;
 
       if (cache) {
@@ -162,6 +165,19 @@ export class QueryManager {
       // later queries must not overtake an exec that the connector is still running
       if (request.type === 'exec') await sent?.catch(() => {});
     }
+  }
+
+  /**
+   * Generate the SQL sent to the connector for a query, in the current
+   * dialect. This string is also the query cache key.
+   * @param query The query or queries.
+   * @returns The SQL string.
+   */
+  sql(query: QueryRequest['query']): string {
+    const items = (Array.isArray(query) ? query : [query]).filter(x => x);
+    return items.length
+      ? items.map(q => isNode(q) ? q.toString(this._sqlCodegen) : String(q)).join(';\n')
+      : String(query);
   }
 
   /**
@@ -236,6 +252,17 @@ export class QueryManager {
   }
 
   /**
+   * Get or set the SQL code generator used to turn queries into SQL.
+   * @param value The code generator to set
+   * @returns The current code generator
+   */
+  sqlCodegen(): SQLCodeGenerator;
+  sqlCodegen(value: SQLCodeGenerator): SQLCodeGenerator;
+  sqlCodegen(value?: SQLCodeGenerator): SQLCodeGenerator {
+    return value ? (this._sqlCodegen = value) : this._sqlCodegen;
+  }
+
+  /**
    * Indicate if query consolidation should be performed.
    * @param flag Whether to enable consolidation
    */
@@ -246,7 +273,8 @@ export class QueryManager {
       this._consolidate ??= consolidator(
         this.enqueue.bind(this),
         () => this.clientCache,
-        () => this._generation
+        () => this._generation,
+        this.sql.bind(this)
       );
     }
     this._consolidating = flag;
@@ -272,13 +300,15 @@ export class QueryManager {
   cancel(requests: Promise<unknown>[]): void {
     const set = new Set(requests);
     if (set.size) {
-      this.queue.remove(({ result }) => {
+      const cancel = ({ result }: QueryEntry) => {
         if (set.has(result.promise)) {
           result.reject('Canceled');
           return true;
         }
         return false;
-      });
+      };
+      this._consolidate?.remove(cancel);
+      this.queue.remove(cancel);
 
       for (const [promise, { result }] of this.running) {
         if (set.has(promise)) {
