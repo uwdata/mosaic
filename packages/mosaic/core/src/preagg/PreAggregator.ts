@@ -4,10 +4,12 @@ import type { Coordinator } from '../Coordinator.js';
 import type { Connector } from '../connectors/Connector.js';
 import type { MosaicClient } from '../MosaicClient.js';
 import type { Selection } from '../Selection.js';
+import { ConnectorError, ConnectorErrorCode, PreAggregateModeError } from '../connectors/errors.js';
 import { fnv_hash } from '../util/hash.js';
 import { resolvePositional } from '../util/positional.js';
 import { QueryError } from '../util/query-error.js';
 import { preaggColumns, PreAggColumnsResult } from './preagg-columns.js';
+import { PreAggregateRegistry } from './PreAggregateRegistry.js';
 import { subqueryPushdown } from './subquery-pushdown.js';
 import type { SketchOptions } from './sufficient-statistics.js';
 
@@ -17,8 +19,10 @@ import type { SketchOptions } from './sufficient-statistics.js';
  */
 const Skip = Object.freeze({ skip: true });
 
+export type PreAggregateMode = 'exec' | 'preagg';
+
 export interface PreAggregateOptions {
-  /** Database schema (namespace) in which to write pre-aggregated materialized views (default 'mosaic'). */
+  /** Database schema (namespace) in which to write pre-aggregated materialized views (default 'mosaic'). Ignored in 'preagg' mode. */
   schema?: string;
   /** Flag to enable or disable the pre-aggregation. This flag can be updated later via the `enabled` property. */
   enabled?: boolean;
@@ -31,6 +35,11 @@ export interface PreAggregateOptions {
    * setting can be updated later via the `useSketches` property.
    */
   useSketches?: boolean | SketchOptions;
+  /**
+   * 'exec' (default) issues CREATE statements; 'preagg' sends preagg commands and the connector or its server assigns the table.
+   * @deprecated 'exec' mode will be removed once 'preagg' becomes the default; new code should set 'preagg'.
+   */
+  mode?: PreAggregateMode;
 }
 
 type ActivePredicate = (clause?: SelectionClause) => MaybeArray<ExprNode>;
@@ -42,7 +51,7 @@ interface ActiveColumnsResult {
 }
 
 interface PreAggregateInfoOptions {
-  table: TableRefNode;
+  table: TableRefNode | null;
   create: SelectQuery;
   active: ActiveColumnsResult;
   select: SelectQuery;
@@ -70,6 +79,10 @@ interface PreAggregateInfoOptions {
  */
 export class PreAggregator {
   public entries: Map<MosaicClient, PreAggregateInfo | typeof Skip | null>;
+  public readonly mode: PreAggregateMode;
+  /** Server-managed materializations; null in exec mode. */
+  public readonly registry: PreAggregateRegistry | null;
+  public resetGeneration = 0;
   private active: ActiveColumnsResult | null;
   private mc: Coordinator;
   private _schema: string;
@@ -85,7 +98,8 @@ export class PreAggregator {
   constructor(coordinator: Coordinator, {
     schema = 'mosaic',
     enabled = true,
-    useSketches = false
+    useSketches = false,
+    mode = 'exec'
   }: PreAggregateOptions = {}) {
     this.entries = new Map();
     this.active = null;
@@ -94,6 +108,8 @@ export class PreAggregator {
     this._enabled = enabled;
     this.schemaReady = null;
     this._useSketches = sketchOptions(useSketches);
+    this.mode = mode;
+    this.registry = mode === 'preagg' ? new PreAggregateRegistry(coordinator.manager) : null;
   }
 
   /**
@@ -155,6 +171,10 @@ export class PreAggregator {
    * @param schema The schema name to set.
    */
   set schema(schema: string) {
+    if (this.mode === 'preagg') {
+      this.mc.logger().warn('preagg.schema is ignored in preagg mode; the connector or its server assigns the schema.');
+      return;
+    }
     if (this._schema !== schema) {
       this.clear();
       this._schema = schema;
@@ -180,6 +200,11 @@ export class PreAggregator {
    * @returns A query result promise.
    */
   dropSchema(): Promise<unknown> {
+    if (this.mode === 'preagg') {
+      return Promise.reject(new PreAggregateModeError(
+        'dropSchema() is unavailable in preagg mode; the connector or its server owns materialized tables.'
+      ));
+    }
     this.clear();
     this.schemaReady = null;
     return this.mc.exec(`DROP SCHEMA IF EXISTS "${this.schema}" CASCADE`);
@@ -188,12 +213,24 @@ export class PreAggregator {
   /**
    * Clear the cache of pre-aggregation entries for the current active
    * selection clause. This method does _not_ drop any existing materialized
-   * views. Use `dropSchema` to remove existing materialized view tables from
-   * the database.
+   * views or cancel in-progress builds. `dropSchema` (exec mode) drops the
+   * tables; `reset` (preagg mode) only forgets their references.
    */
   clear(): void {
     this.entries.clear();
     this.active = null;
+  }
+
+  /**
+   * Calls `clear()` and additionally, in preagg mode, abandons in-progress
+   * builds, forgets all server-assigned table references, and clears the
+   * query cache. Call before changing credentials or authorization scope
+   * on the connector.
+   */
+  reset(): void {
+    this.resetGeneration += 1;
+    this.clear();
+    this.registry?.reset();
   }
 
   /**
@@ -246,7 +283,11 @@ export class PreAggregator {
 
     // if we have cached pre-aggregate info, return that
     if (entries.has(client)) {
-      return entries.get(client)!;
+      const cached = entries.get(client)!;
+      if (cached instanceof PreAggregateInfo && this.registry && !this.isCurrent(cached)) {
+        this.materialize(cached);
+      }
+      return cached;
     }
 
     // get non-active materialized view columns
@@ -264,35 +305,74 @@ export class PreAggregator {
       const filter = selection.remove(source).predicate(client);
       const _info = preaggregateInfo(
         client.query(filter) as SelectQuery,
-        active, preaggCols, schema
+        active, preaggCols, this.mode === 'exec' ? schema : null
       );
       if (!_info) {
         entries.set(client, null);
         return null;
       }
-      const schemaQuery = createSchema(schema);
-      const tableQuery = createTable(_info.table, _info.create, { temp: false });
-      const createQuery = [schemaQuery, tableQuery];
-      const db = mc.databaseConnector();
-      if (this.schemaReady?.db !== db) {
-        const done = mc.exec(schemaQuery).catch((e: Error) => {
-          this.schemaReady = null;
-          throw e;
+      if (this.mode === 'exec') {
+        const schemaQuery = createSchema(schema);
+        const tableQuery = createTable(_info.table!, _info.create, { temp: false });
+        const createQuery = [schemaQuery, tableQuery];
+        const db = mc.databaseConnector();
+        if (this.schemaReady?.db !== db) {
+          const done = mc.exec(schemaQuery).catch((e: Error) => {
+            this.schemaReady = null;
+            throw e;
+          });
+          this.schemaReady = { db, done };
+        }
+        _info.result = this.schemaReady.done.then(() => mc.exec(tableQuery));
+        // if create query fails, log and mark as failed
+        _info.result.catch((e: Error) => {
+          mc.logger().error(new QueryError(e, createQuery.join(';\n')));
+          _info.result = null; // indicate lack of preagg view
         });
-        this.schemaReady = { db, done };
+      } else {
+        this.materialize(_info);
       }
-      _info.result = this.schemaReady.done.then(() => mc.exec(tableQuery));
-      // if create query fails, log and mark as failed
-      _info.result.catch((e: Error) => {
-        mc.logger().error(new QueryError(e, createQuery.join(';\n')));
-        _info.result = null; // indicate lack of preagg view
-      });
       info = _info;
     }
 
     entries.set(client, info);
     return info;
   }
+
+  /**
+   * Rebuild a server-managed table that a read reported missing. Resolves
+   * true once the rebuild succeeds, false when the error is anything else,
+   * the client's entry has since been replaced, or the rebuild fails.
+   */
+  async recover(client: MosaicClient, info: PreAggregateInfo, table: TableRefNode | null, error: unknown): Promise<boolean> {
+    if (!this.registry || !table) return false;
+    if (this.entries.get(client) !== info) return false;
+    if (!isMissingTableError(error, table)) return false;
+
+    this.registry.invalidate(info.create.toString(), table);
+    return this.materialize(info).then(() => true, () => false);
+  }
+
+  private isCurrent(info: PreAggregateInfo): boolean {
+    return info.result !== null
+      && (info.table === null || this.registry!.lookup(info.create.toString()) === info.table);
+  }
+
+  private materialize(info: PreAggregateInfo): Promise<void> {
+    const result = this.registry!.request(info.create.toString()).then(table => info.bind(table));
+    result.catch(() => {
+      if (info.result === result) info.result = null;
+    });
+    info.result = result;
+    return result;
+  }
+}
+
+function isMissingTableError(error: unknown, table: TableRefNode): boolean {
+  if (!(error instanceof ConnectorError)) return false;
+  const missing = error.code === ConnectorErrorCode.TableNotFound ? error.reference : undefined;
+  return !!missing && missing.length === table.table.length
+    && missing.every((part, i) => part === table.table[i]);
 }
 
 /**
@@ -446,7 +526,8 @@ function binInterval(
  * @param query The original client query.
  * @param active Active (selected) columns.
  * @param preaggCols Pre-aggregation columns.
- * @param schema Database schema name.
+ * @param schema Database schema name, or null if the server assigns the
+ *  table reference asynchronously.
  * @returns Pre-aggregation information, or null if the active columns
  *  can not be pushed down to the source table.
  */
@@ -454,7 +535,7 @@ function preaggregateInfo(
   query: SelectQuery,
   active: ActiveColumnsResult,
   preaggCols: PreAggColumnsResult,
-  schema: string
+  schema: string | null
 ): PreAggregateInfo | null {
   query = deepClone(query);
   const { groupby, having, orderby, output, preagg, qualify, source } = preaggCols;
@@ -479,14 +560,17 @@ function preaggregateInfo(
     .groupby(groupby, Object.keys(columns));
 
   // generate preagg table name using creation query hash
-  const id = (fnv_hash(create.toString()) >>> 0).toString(16);
-  const table = new TableRefNode([schema, `preagg_${id}`]);
+  let table: TableRefNode | null = null;
+  if (schema !== null) {
+    const id = (fnv_hash(create.toString()) >>> 0).toString(16);
+    table = new TableRefNode([schema, `preagg_${id}`]);
+  }
 
   // generate preaggregate select query from original query
   // replace select, from, groupby; sanitize orderby; remove CTEs, where
   const select = query
     .setSelect(output)
-    .setFrom(table)
+    .setFrom(...(table ? [table] : []))
     .setGroupby(groupby)
     .setHaving(having)
     .setQualify(qualify)
@@ -529,8 +613,8 @@ function replaceIndices(exprs: ExprNode[], select: SelectClauseNode[]) {
  * active clause and selection state.
  */
 export class PreAggregateInfo {
-  /** The name of the materialized view. */
-  table: TableRefNode;
+  /** Null in preagg mode until `result` resolves. */
+  table: TableRefNode | null;
   /** The SQL query used to generate the materialized view. */
   create: SelectQuery;
   /**
@@ -562,6 +646,11 @@ export class PreAggregateInfo {
     this.active = active;
     this.select = select;
     this.skip = false;
+  }
+
+  bind(table: TableRefNode): void {
+    this.table = table;
+    this.select.setFrom(table);
   }
 
   /**
