@@ -60,6 +60,5 @@ descriptions also become generated Python docstrings. Do not run
 `pnpm docs:schema` during normal development: it stages, commits, and pushes
 published schemas.
 
-Run `pnpm docs:build` for documentation changes because normal pull-request
-checks do not build VitePress. Do not commit VitePress build/cache or generated
+Run `pnpm docs:build` for documentation changes. Do not commit VitePress build/cache or generated
 LLM output.
