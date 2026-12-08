@@ -96,6 +96,10 @@ export function queryHandler(db) {
           res.arrow(await db.arrowBuffer(sql));
           break;
         case 'preagg':
+          if (typeof sql !== 'string') {
+            res.error('missing required \'sql\' parameter', 400);
+            break;
+          }
           res.json(await preagg(db, sql));
           break;
         default:

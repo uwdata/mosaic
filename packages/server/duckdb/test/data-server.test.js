@@ -10,6 +10,13 @@ describe('queryHandler', () => {
     expect(errors).toEqual([['missing required \'type\' parameter', 400]]);
   });
 
+  it('rejects a preagg request with no sql', async () => {
+    const errors = [];
+    const res = { error: (err, code) => errors.push([String(err), code]) };
+    await queryHandler(db)(res, JSON.stringify({ type: 'preagg' }));
+    expect(errors).toEqual([['missing required \'sql\' parameter', 400]]);
+  });
+
   it('materializes a preagg request into the mosaic schema', async () => {
     const responses = [];
     const res = { json: data => responses.push(data), error: err => { throw err; } };
