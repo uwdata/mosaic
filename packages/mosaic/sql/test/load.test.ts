@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url';
 import { expect, describe, it } from 'vitest';
 import { loadCSV, loadObjects } from '../src/index.js';
 
@@ -40,7 +39,10 @@ describe('loadCSV', () => {
   });
 
   // read_csv binds only if the file exists, hence the on-disk fixture
-  const file = fileURLToPath(new URL("data/john's data.csv", import.meta.url));
+  // on Windows the URL pathname is /C:/..., which DuckDB rejects
+  const file = decodeURIComponent(
+    new URL("data/john's data.csv", import.meta.url).pathname
+  ).replace(/^\/(?=[A-Za-z]:)/, '');
   const quoted = file.replaceAll("'", "''");
 
   it('escapes single quotes in file paths', async () => {
