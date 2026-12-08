@@ -46,9 +46,7 @@ describe.skipIf(!enabled)('gallery examples on ClickHouse', () => {
       );
 
       const spec = await loadSpec(name);
-      spec.data = Object.fromEntries(
-        Object.keys(spec.data ?? {}).map(table => [table, { type: 'table' }])
-      );
+      delete spec.data;
       const { element } = await astToDOM(parseSpec(spec), {
         api: createAPIContext({ coordinator })
       });

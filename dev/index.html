@@ -272,9 +272,7 @@
           })
         );
         if (backend === 'clickhouse') {
-          spec.data = Object.fromEntries(
-            Object.keys(spec.data ?? {}).map(table => [table, { type: 'table' }])
-          );
+          delete spec.data;
           api.coordinator().databaseConnector(devClickHouseConnector(clickhouseDatabase(name)));
         }
 
