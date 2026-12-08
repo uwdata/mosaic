@@ -3,7 +3,7 @@ use async_trait::async_trait;
 use duckdb::DuckdbConnectionManager;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError, Weak};
-use tokio::sync::{Mutex as AsyncMutex, OnceCell};
+use tokio::sync::Mutex as AsyncMutex;
 
 #[async_trait]
 pub trait Database: Send + Sync {
@@ -15,7 +15,7 @@ pub trait Database: Send + Sync {
 
 pub struct ConnectionPool {
     pool: r2d2::Pool<DuckdbConnectionManager>,
-    schema: OnceCell<()>,
+    schema: Mutex<()>,
     builds: Mutex<HashMap<String, Weak<AsyncMutex<()>>>>,
 }
 
@@ -25,7 +25,7 @@ impl ConnectionPool {
         let pool = r2d2::Pool::builder().max_size(pool_size).build(manager)?;
         Ok(Self {
             pool,
-            schema: OnceCell::new(),
+            schema: Mutex::default(),
             builds: Mutex::default(),
         })
     }
@@ -72,9 +72,6 @@ impl Database for ConnectionPool {
 
         // Concurrent creates of the same catalog entry on pooled connections
         // fail with a DuckDB write-write conflict, so each name builds once.
-        self.schema
-            .get_or_try_init(|| self.execute("CREATE SCHEMA IF NOT EXISTS mosaic"))
-            .await?;
         let build = {
             let mut builds = self.builds.lock().unwrap_or_else(PoisonError::into_inner);
             builds.retain(|_, build| build.strong_count() > 0);
@@ -90,11 +87,21 @@ impl Database for ConnectionPool {
         let _guard = build.lock().await;
 
         let conn = self.get()?;
-        conn.execute_batch(&format!(
-            "CREATE TABLE IF NOT EXISTS mosaic.\"{table}\" AS {sql}"
-        ))?;
         let catalog: String = conn.query_row("SELECT current_database()", [], |row| row.get(0))?;
+        // A bare `mosaic.name` is ambiguous when a database is also named mosaic.
+        let schema = format!("{}.\"mosaic\"", quote(&catalog));
+        {
+            let _schema = self.schema.lock().unwrap_or_else(PoisonError::into_inner);
+            conn.execute_batch(&format!("CREATE SCHEMA IF NOT EXISTS {schema}"))?;
+        }
+        conn.execute_batch(&format!(
+            "CREATE TABLE IF NOT EXISTS {schema}.\"{table}\" AS {sql}"
+        ))?;
 
         Ok(vec![catalog, "mosaic".to_string(), table])
     }
+}
+
+fn quote(name: &str) -> String {
+    format!("\"{}\"", name.replace('"', "\"\""))
 }

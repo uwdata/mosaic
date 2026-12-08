@@ -92,7 +92,7 @@ async function run(measure: RunMeasure): Promise<[number, boolean]> {
 describe('PreAggregator', () => {
   it('materializes into the mosaic schema', async () => {
     const { info } = await runQuery(sum('x'), clausePoint('dim', 'b', { source: {} }));
-    expect(info!.table!.table).toEqual(['mosaic', expect.stringMatching(/^preagg_[0-9a-f]+$/)]);
+    expect(info!.table!.table).toEqual(['memory', 'mosaic', expect.stringMatching(/^preagg_[0-9a-f]{16}$/)]);
   });
 
   it('supports count aggregate', async () => {

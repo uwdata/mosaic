@@ -175,6 +175,24 @@ async fn concurrent_preaggs_share_builds() -> Result<()> {
     Ok(())
 }
 
+#[tokio::test]
+async fn preagg_recreates_a_dropped_schema() -> Result<()> {
+    let db = ConnectionPool::new(":memory:", 2)?;
+    let reference = db.preagg("select 1 as foo").await?;
+    db.execute("DROP SCHEMA mosaic CASCADE").await?;
+    assert_eq!(db.preagg("select 1 as foo").await?, reference);
+    Ok(())
+}
+
+#[tokio::test]
+async fn preagg_builds_in_a_database_named_mosaic() -> Result<()> {
+    let db = ConnectionPool::new(":memory:", 1)?;
+    db.execute("ATTACH ':memory:' AS mosaic").await?;
+    let reference = db.preagg("select 1 as foo").await?;
+    assert_eq!(reference[..2], ["memory", "mosaic"]);
+    Ok(())
+}
+
 fn assert_foo_batch(bytes: &[u8]) -> Result<()> {
     let mut reader = FileReader::try_new(std::io::Cursor::new(bytes), None)?;
     let actual_batch = reader.next().unwrap()?;

@@ -66,10 +66,12 @@ class Database:
         self.con.complete()
 
     def preagg(self, sql: Sql) -> list[str]:
-        table = f"preagg_{hashlib.sha256(sql.encode()).hexdigest()[:16]}"
-        self.execute(Sql("CREATE SCHEMA IF NOT EXISTS mosaic"))
-        self.execute(Sql(f'CREATE TABLE IF NOT EXISTS mosaic."{table}" AS {sql}'))
         [(catalog,)] = self.con.execute("SELECT current_database()").fetchall()
+        table = f"preagg_{hashlib.sha256(sql.encode()).hexdigest()[:16]}"
+        # a bare `mosaic.name` is ambiguous when a database is also named mosaic
+        schema = f'{_quote(catalog)}."mosaic"'
+        self.execute(Sql(f"CREATE SCHEMA IF NOT EXISTS {schema}"))
+        self.execute(Sql(f'CREATE TABLE IF NOT EXISTS {schema}."{table}" AS {sql}'))
         return [catalog, "mosaic", table]
 
     def get_arrow(self, sql: Sql) -> pa.Buffer:
@@ -79,3 +81,7 @@ class Database:
             for batch in reader:
                 writer.write_batch(batch)
         return sink.getvalue()
+
+
+def _quote(name: str) -> str:
+    return '"' + name.replace('"', '""') + '"'

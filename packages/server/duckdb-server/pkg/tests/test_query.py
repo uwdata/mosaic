@@ -89,3 +89,16 @@ def test_query_preagg(client_session: TestClient) -> None:
     response = client_session.get("/", params={"query": query})
     with pa.ipc.open_stream(raise_for_status(response).read()) as reader:
         assert reader.read_all().column("answer").to_pylist() == [42]
+
+
+def test_query_preagg_in_database_named_mosaic(client_session: TestClient) -> None:
+    def get(sql: LiteralString, type: L["exec", "preagg"]) -> httpx2.Response:
+        return raise_for_status(client_session.get("/", params=q(sql, type)))
+
+    get("ATTACH ':memory:' AS mosaic", "exec")
+    try:
+        response = get("SELECT 7 AS answer", "preagg")
+    finally:
+        get("DETACH mosaic", "exec")
+    reference = msgspec.json.decode(response.content)["reference"]
+    assert reference[:2] == ["memory", "mosaic"]

@@ -28,6 +28,8 @@ Create a new Mosaic Coordinator to manage all database communication for clients
 
   To build a pre-aggregated table, the coordinator sends a `preagg` request, and the [connector](./connectors) or its server creates and names the table. The built-in DuckDB connectors accept these requests, as do the Python, Rust, and Node.js data servers and the Jupyter widget. `ClickHouseConnector` rejects them. If a build fails, selection updates use standard queries, and the same query is not rebuilt for 60 seconds. If the server later reports the materialized table as missing, the coordinator rebuilds it and retries once before it falls back to the base query. While a build exceeds the coordinator _timeout_, selection updates use a standard query; the client does not cancel the build and uses the table once it finishes.
 
+  A table is named by a hash of its query and reused while it exists, so it is not refreshed when the underlying base tables change. To rebuild after a data update, drop the tables (for example `DROP SCHEMA mosaic CASCADE` with the built-in connectors and servers) and call `coordinator.clear({ clients: false })`.
+
 ### Sketch aggregates
 
 Exact distinct counts and quantiles can not be computed by merging partial results, so by default queries containing `count(DISTINCT ...)`, `median`, or `quantile` aggregates are not pre-aggregated. When enabled via _useSketches_, Mosaic instead approximates these aggregates using mergeable sketches from the DuckDB [`datasketches` extension](https://query.farm/products/extensions/datasketches/). Pre-aggregated tables store one sketch per bin, and selection updates merge the sketches of the selected bins.

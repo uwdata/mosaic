@@ -173,13 +173,15 @@ class MosaicWidget(anywidget.AnyWidget):
             logger.info(f"DONE. Query {uuid} took {total} ms.\n{sql}")
 
     def _preagg(self, sql: str) -> list[str]:
+        [(catalog,)] = self.con.execute("SELECT current_database()").fetchall()
         table = f"preagg_{hashlib.sha256(sql.encode()).hexdigest()[:16]}"
+        # a bare `mosaic.name` is ambiguous when a database is also named mosaic
+        schema = '"' + catalog.replace('"', '""') + '"."mosaic"'
         self.con.execute(
-            "CREATE SCHEMA IF NOT EXISTS mosaic;"
-            f'CREATE TABLE IF NOT EXISTS mosaic."{table}" AS {sql}'
+            f"CREATE SCHEMA IF NOT EXISTS {schema};"
+            f'CREATE TABLE IF NOT EXISTS {schema}."{table}" AS {sql}'
         )
         self.con.complete()
-        [(catalog,)] = self.con.execute("SELECT current_database()").fetchall()
         return [catalog, "mosaic", table]
 
     @property

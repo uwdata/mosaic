@@ -1,6 +1,6 @@
-import { TableRefNode } from '@uwdata/mosaic-sql';
+import { literal, TableRefNode } from '@uwdata/mosaic-sql';
 import type { ArrowIPCBytes } from '../types.js';
-import { fnv_hash } from '../util/hash.js';
+import { decodeIPC } from '../util/decode-ipc.js';
 
 export interface ConnectorQueryRequest {
   /** The query type. */
@@ -49,18 +49,24 @@ export interface Connector {
 /**
  * Serve a `preagg` request with the connector's own `exec`, for connectors
  * that run DuckDB in-process and have no server to delegate to. The table
- * is written to the `mosaic` schema, so a persistent database keeps it
- * across sessions.
+ * is written to the `mosaic` schema of the current database, so a persistent
+ * database keeps it across sessions.
  */
 export async function materializeWithExec(
   connector: Connector,
   sql: string,
   options?: ConnectorQueryOptions
 ): Promise<PreaggResponse> {
-  const ref = new TableRefNode(['mosaic', `preagg_${fnv_hash(sql).toString(16)}`]);
+  const [{ catalog, hash }] = decodeIPC(await connector.query({
+    type: 'arrow',
+    sql: `SELECT current_database() AS catalog, left(sha256(${literal(sql)}), 16) AS hash`
+  }, options)).toArray();
+  // a bare `mosaic.name` is ambiguous when a database is also named mosaic
+  const schema = new TableRefNode([catalog, 'mosaic']);
+  const ref = new TableRefNode([...schema.table, `preagg_${hash}`]);
   await connector.query({
     type: 'exec',
-    sql: `CREATE SCHEMA IF NOT EXISTS mosaic; CREATE TABLE IF NOT EXISTS ${ref} AS ${sql}`
+    sql: `CREATE SCHEMA IF NOT EXISTS ${schema}; CREATE TABLE IF NOT EXISTS ${ref} AS ${sql}`
   }, options);
   return { reference: ref.table };
 }

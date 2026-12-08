@@ -28,3 +28,20 @@ def test_preagg_returns_stable_reference(monkeypatch: pytest.MonkeyPatch) -> Non
     assert widget.con.execute(f'SELECT answer FROM mosaic."{table}"').fetchall() == [
         (42,)
     ]
+
+
+def test_preagg_in_database_named_mosaic(monkeypatch: pytest.MonkeyPatch) -> None:
+    widget = MosaicWidget()
+    sent: list[dict[str, Any]] = []
+    monkeypatch.setattr(
+        widget, "send", lambda content, buffers=None: sent.append(content)
+    )
+    request: Any = {"type": "preagg", "sql": "SELECT 7 AS answer", "uuid": "1"}
+
+    widget.con.execute("ATTACH ':memory:' AS mosaic")
+    try:
+        widget._handle_custom_msg(request, [])
+    finally:
+        widget.con.execute("DETACH mosaic")
+
+    assert sent[0]["reference"][:2] == ["memory", "mosaic"]

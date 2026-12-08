@@ -10,10 +10,10 @@ describe('queryHandler', () => {
     expect(errors).toEqual([['missing required \'type\' parameter', 400]]);
   });
 
-  it('rejects a preagg request with no sql', async () => {
+  it.each(['exec', 'arrow', 'preagg'])('rejects a %s request with no sql', async (type) => {
     const errors = [];
     const res = { error: (err, code) => errors.push([String(err), code]) };
-    await queryHandler(db)(res, JSON.stringify({ type: 'preagg' }));
+    await queryHandler(db)(res, JSON.stringify({ type }));
     expect(errors).toEqual([['missing required \'sql\' parameter', 400]]);
   });
 
@@ -28,5 +28,17 @@ describe('queryHandler', () => {
     expect(second.reference).toEqual(reference);
     expect(Date.parse(second.createdAt)).not.toBeNaN();
     expect(await db.query(`SELECT answer FROM mosaic."${reference[2]}"`)).toEqual([{ answer: 42 }]);
+  });
+
+  it('builds in a database that is itself named mosaic', async () => {
+    const responses = [];
+    const res = { json: data => responses.push(data), error: err => { throw err; } };
+    await db.exec("ATTACH ':memory:' AS mosaic");
+    try {
+      await queryHandler(db)(res, JSON.stringify({ type: 'preagg', sql: 'SELECT 7 AS answer' }));
+    } finally {
+      await db.exec('DETACH mosaic');
+    }
+    expect(responses[0].reference.slice(0, 2)).toEqual(['memory', 'mosaic']);
   });
 });

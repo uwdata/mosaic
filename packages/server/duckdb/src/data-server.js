@@ -82,7 +82,11 @@ export function queryHandler(db) {
         res.error('missing required \'type\' parameter', 400);
         return;
       }
-      console.log(`> ${String(type).toUpperCase()}${sql ? ` ${sql}` : ''}`);
+      if (typeof sql !== 'string') {
+        res.error('missing required \'sql\' parameter', 400);
+        return;
+      }
+      console.log(`> ${String(type).toUpperCase()} ${sql}`);
 
       // process query and return result
       switch (type) {
@@ -96,10 +100,6 @@ export function queryHandler(db) {
           res.arrow(await db.arrowBuffer(sql));
           break;
         case 'preagg':
-          if (typeof sql !== 'string') {
-            res.error('missing required \'sql\' parameter', 400);
-            break;
-          }
           res.json(await preagg(db, sql));
           break;
         default:
@@ -114,10 +114,16 @@ export function queryHandler(db) {
 }
 
 async function preagg(db, sql) {
-  const table = `preagg_${createHash('sha256').update(sql).digest('hex').slice(0, 16)}`;
-  await db.exec(`CREATE SCHEMA IF NOT EXISTS mosaic; CREATE TABLE IF NOT EXISTS mosaic."${table}" AS ${sql}`);
   const [{ catalog }] = await db.query('SELECT current_database() AS catalog');
+  const table = `preagg_${createHash('sha256').update(sql).digest('hex').slice(0, 16)}`;
+  // a bare `mosaic.name` is ambiguous when a database is also named mosaic
+  const schema = `${quote(catalog)}."mosaic"`;
+  await db.exec(`CREATE SCHEMA IF NOT EXISTS ${schema}; CREATE TABLE IF NOT EXISTS ${schema}."${table}" AS ${sql}`);
   return { reference: [catalog, 'mosaic', table], createdAt: new Date().toISOString() };
+}
+
+function quote(name) {
+  return `"${name.replaceAll('"', '""')}"`;
 }
 
 function httpResponse(res) {
