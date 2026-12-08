@@ -292,7 +292,7 @@ describe('QueryManager', () => {
         return tableToIPC(tableFromArrays({ col0: [1], col1: [2] }), {})!;
       }
     });
-    queryManager.codegen(clickHouseCodeGenerator);
+    queryManager.sqlCodegen(clickHouseCodeGenerator);
     queryManager.cache(true);
     queryManager.consolidate(true);
 
@@ -313,7 +313,7 @@ describe('QueryManager', () => {
 
   it('rejects a consolidation candidate that the dialect can not express', async () => {
     const { manager } = managerWithMockConnector();
-    manager.codegen(clickHouseCodeGenerator);
+    manager.sqlCodegen(clickHouseCodeGenerator);
     manager.consolidate(true);
 
     const query = Query.from('table').select({ c: count() }).sample(10);

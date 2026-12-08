@@ -63,7 +63,7 @@ The supported options are:
 
 `new ClickHouseConnector(options)`
 
-Create a new connector to a [ClickHouse](https://clickhouse.com/) server's [HTTP interface](https://clickhouse.com/docs/interfaces/http). Use it with the ClickHouse [code generator](../sql/code-generators): `new Coordinator(connector, { codegen: clickHouseCodeGenerator })`.
+Create a new connector to a [ClickHouse](https://clickhouse.com/) server's [HTTP interface](https://clickhouse.com/docs/interfaces/http). Use it with the ClickHouse [code generator](../sql/code-generators): `new Coordinator(connector, { sqlCodegen: clickHouseCodeGenerator })`.
 
 The supported options are:
 

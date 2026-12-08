@@ -60,7 +60,7 @@ export async function setDatabaseConnector(type) {
   console.log('Database Connector', type);
   clear();
   coordinator = new Coordinator(connector, {
-    codegen: type === 'clickhouse' ? clickHouseCodeGenerator : duckDBCodeGenerator,
+    sqlCodegen: type === 'clickhouse' ? clickHouseCodeGenerator : duckDBCodeGenerator,
     preagg: { enabled: type !== 'clickhouse' }
   });
   vg = createAPIContext({ coordinator });

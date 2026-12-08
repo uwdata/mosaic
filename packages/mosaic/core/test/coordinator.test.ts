@@ -31,14 +31,14 @@ describe('coordinator', () => {
   it('preserves a configured query manager code generator', () => {
     const connector = { async query() {} } as unknown as Connector;
     const manager = new QueryManager();
-    expect(manager.codegen()).toBe(duckDBCodeGenerator);
-    manager.codegen(clickHouseCodeGenerator);
+    expect(manager.sqlCodegen()).toBe(duckDBCodeGenerator);
+    manager.sqlCodegen(clickHouseCodeGenerator);
 
     new Coordinator(connector, { manager });
-    expect(manager.codegen()).toBe(clickHouseCodeGenerator);
+    expect(manager.sqlCodegen()).toBe(clickHouseCodeGenerator);
 
-    new Coordinator(connector, { manager, codegen: duckDBCodeGenerator });
-    expect(manager.codegen()).toBe(duckDBCodeGenerator);
+    new Coordinator(connector, { manager, sqlCodegen: duckDBCodeGenerator });
+    expect(manager.sqlCodegen()).toBe(duckDBCodeGenerator);
   });
 
   it('reports query errors with the SQL of the configured dialect', async () => {
@@ -47,7 +47,7 @@ describe('coordinator', () => {
     } as unknown as Connector;
     const coord = new Coordinator(connector, {
       logger: null,
-      codegen: clickHouseCodeGenerator
+      sqlCodegen: clickHouseCodeGenerator
     });
     const query = Query.from('table').select({ c: median('foo') });
     let error: QueryError | undefined;

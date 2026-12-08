@@ -39,7 +39,7 @@ describe.skipIf(!enabled)('gallery examples on ClickHouse', () => {
           database: clickhouseDatabase(name)
         }),
         {
-          codegen: clickHouseCodeGenerator,
+          sqlCodegen: clickHouseCodeGenerator,
           preagg: { enabled: false },
           logger: { ...silentLogger, error: error => errors.push(error) }
         }

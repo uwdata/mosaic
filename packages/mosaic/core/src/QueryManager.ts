@@ -31,7 +31,7 @@ export class QueryManager {
   private _logQueries: boolean;
   private _ipc?: ExtractionOptions;
   private _consolidate: ReturnType<typeof consolidator> | null;
-  private _codegen: SQLCodeGenerator;
+  private _sqlCodegen: SQLCodeGenerator;
   private running: Map<Promise<unknown>, ScheduledEntry>;
   private _consolidating: boolean;
   private inflight: Map<string, Flight>;
@@ -53,7 +53,7 @@ export class QueryManager {
     this.running = new Map();
     this._consolidating = false;
     this.inflight = new Map();
-    this._codegen = duckDBCodeGenerator;
+    this._sqlCodegen = duckDBCodeGenerator;
     this.flights = new Set();
     this._timeout = 0;
     this._generation = 0;
@@ -176,7 +176,7 @@ export class QueryManager {
   sql(query: QueryRequest['query']): string {
     const items = (Array.isArray(query) ? query : [query]).filter(x => x);
     return items.length
-      ? items.map(q => isNode(q) ? q.toString(this._codegen) : String(q)).join(';\n')
+      ? items.map(q => isNode(q) ? q.toString(this._sqlCodegen) : String(q)).join(';\n')
       : String(query);
   }
 
@@ -252,14 +252,14 @@ export class QueryManager {
   }
 
   /**
-   * Get or set the SQL dialect visitor used to stringify AST nodes.
-   * @param value Codegen to set
-   * @returns Current codegen
+   * Get or set the SQL code generator used to turn queries into SQL.
+   * @param value The code generator to set
+   * @returns The current code generator
    */
-  codegen(): SQLCodeGenerator;
-  codegen(value: SQLCodeGenerator): SQLCodeGenerator;
-  codegen(value?: SQLCodeGenerator): SQLCodeGenerator {
-    return value ? (this._codegen = value) : this._codegen;
+  sqlCodegen(): SQLCodeGenerator;
+  sqlCodegen(value: SQLCodeGenerator): SQLCodeGenerator;
+  sqlCodegen(value?: SQLCodeGenerator): SQLCodeGenerator {
+    return value ? (this._sqlCodegen = value) : this._sqlCodegen;
   }
 
   /**

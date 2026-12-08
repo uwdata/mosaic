@@ -68,7 +68,7 @@ export class Coordinator {
    * @param options.preagg Options for the Pre-aggregator.
    * @param options.maxPendingUpdates How many selection updates a client may
    *  have in flight. Defaults to 1.
-   * @param options.codegen SQL dialect visitor for the backend.
+   * @param options.sqlCodegen The SQL code generator for the database of the connector.
    */
   constructor(
     db: Connector = new RestConnector(),
@@ -81,7 +81,7 @@ export class Coordinator {
       consolidate?: boolean;
       preagg?: PreAggregateOptions;
       maxPendingUpdates?: number;
-      codegen?: SQLCodeGenerator;
+      sqlCodegen?: SQLCodeGenerator;
     } = {}
   ) {
     const {
@@ -93,7 +93,7 @@ export class Coordinator {
       consolidate = true,
       preagg = {},
       maxPendingUpdates = 1,
-      codegen
+      sqlCodegen
     } = options;
     this.maxPendingUpdates = maxPendingUpdates;
     this.manager = manager;
@@ -101,7 +101,7 @@ export class Coordinator {
     if (ipc) this.manager.ipc(ipc);
     if (timeout !== undefined) this.manager.timeout(timeout);
     this.manager.consolidate(consolidate);
-    if (codegen) this.manager.codegen(codegen);
+    if (sqlCodegen) this.manager.sqlCodegen(sqlCodegen);
     this.databaseConnector(db);
     this.logger(logger);
     this.clear();

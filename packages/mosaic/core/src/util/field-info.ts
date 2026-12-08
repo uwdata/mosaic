@@ -67,7 +67,7 @@ async function getFieldInfo(mc: Coordinator, { table, column, stats }: FieldInfo
 
   let desc: ColumnDescription | undefined;
   try {
-    [desc] = mc.manager.codegen().normalizeDescribeResult(
+    [desc] = mc.manager.sqlCodegen().normalizeDescribeResult(
       Array.from(await mc.query(Query.describe(q)))
     );
   } catch {
@@ -87,7 +87,7 @@ async function getFieldInfo(mc: Coordinator, { table, column, stats }: FieldInfo
     table,
     column: `${column}`,
     sqlType: desc.column_type,
-    type: mc.manager.codegen().jsType(desc.column_type),
+    type: mc.manager.sqlCodegen().jsType(desc.column_type),
     nullable: desc.null === 'YES'
   };
 
@@ -108,14 +108,14 @@ async function getFieldInfo(mc: Coordinator, { table, column, stats }: FieldInfo
  * @returns Promise resolving to array of field information.
  */
 async function getTableInfo(mc: Coordinator, table: string | TableRefNode): Promise<FieldInfo[]> {
-  const result = mc.manager.codegen().normalizeDescribeResult(
+  const result = mc.manager.sqlCodegen().normalizeDescribeResult(
     Array.from(await mc.query(Query.describe(Query.from(table).select('*'))))
   );
   return result.map(desc => ({
     table,
     column: desc.column_name,
     sqlType: desc.column_type,
-    type: mc.manager.codegen().jsType(desc.column_type),
+    type: mc.manager.sqlCodegen().jsType(desc.column_type),
     nullable: desc.null === 'YES'
   }));
 }

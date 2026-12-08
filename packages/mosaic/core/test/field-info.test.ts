@@ -10,7 +10,7 @@ import { queryFieldInfo } from '../src/index.js';
 function stubCoordinator(describe: () => unknown): Coordinator {
   return {
     manager: {
-      codegen: () => duckDBCodeGenerator
+      sqlCodegen: () => duckDBCodeGenerator
     },
     query: () => Promise.resolve(describe())
   } as unknown as Coordinator;
@@ -40,7 +40,7 @@ describe('queryFieldInfo', () => {
   it('requests table info as a describe query node', async () => {
     const queries: unknown[] = [];
     const mc = {
-      manager: { codegen: () => duckDBCodeGenerator },
+      manager: { sqlCodegen: () => duckDBCodeGenerator },
       query: (query: unknown) => {
         queries.push(query);
         return Promise.resolve([
@@ -58,7 +58,7 @@ describe('queryFieldInfo', () => {
   it('queries a schema-qualified table', async () => {
     const queries: string[] = [];
     const mc = {
-      manager: { codegen: () => duckDBCodeGenerator },
+      manager: { sqlCodegen: () => duckDBCodeGenerator },
       query: (q: unknown) => (queries.push(`${q}`), Promise.resolve([]))
     } as unknown as Coordinator;
     const table = tableRef('schema_name', 'table_name')!;
