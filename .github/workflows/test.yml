@@ -37,6 +37,7 @@ jobs:
       - run: pnpm run lint
       - run: pnpm run build
       - run: pnpm run test
+      - run: pnpm run docs:build
 
       - name: Install ClickHouse Local
         env:
