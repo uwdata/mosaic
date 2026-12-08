@@ -76,6 +76,9 @@ ignore = [
 strict_xfail = true
 # convert unhandled warnings into errors
 filterwarnings = ["error"]
+markers = [
+  "smoke: a subset of tests to run cross-platform in ci",
+]
 
 [tool.pyright]
 include = [
@@ -89,6 +92,13 @@ ignore = ["**/.venv/", "../../../**/*typeshed*"]  # Do not display diagnostics i
 typeCheckingMode = "standard"
 reportUnnecessaryTypeIgnoreComment = "error"
 reportUnusedExpression = "none" # covered by ruff
+
+[tool.ty.analysis]
+return-type-inference = "always"
+
+[tool.ty.project-manager]
+project = "uv"
+script = "uv"
 
 [tool.ty.rules]
 missing-type-argument = "error"

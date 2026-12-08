@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { count, Query, TableRefNode } from '@uwdata/mosaic-sql';
 import { clausePoint, Coordinator, PreAggregateModeError } from '../src/index.js';
 import { PreAggregateInfo } from '../src/preagg/PreAggregator.js';
-import { aggregateClient, flush, MockPreaggConnector, preaggCoordinator } from './util/preagg-connector.js';
+import { aggregateClient, flush, MockPreaggConnector, preaggCoordinator, settled } from './util/preagg-connector.js';
 
 describe('PreAggregator preagg mode', () => {
   it('only constructs the registry in preagg mode and keeps exec behavior', async () => {
@@ -62,11 +62,10 @@ describe('PreAggregator preagg mode', () => {
     expect(info.table).toBeNull();
     expect(connector.preaggRequests[0].sql).toMatch(/^SELECT .* FROM "testData" GROUP BY/);
     expect(connector.sql()).toHaveLength(1);
-    expect(mc.manager.pendingResults).toHaveLength(0);
     expect(queryPending).toHaveBeenCalledTimes(1);
 
     const response = connector.complete();
-    await sel.pending('value');
+    await settled(client);
     expect(info.table!.table).toEqual(response.reference);
     expect(connector.sql()[1]).toContain(`FROM "memory"."mosaic_scope_test"."${response.reference.at(-1)}" WHERE ("active0" IN ('b'))`);
     expect(results).toHaveLength(2);
@@ -75,18 +74,18 @@ describe('PreAggregator preagg mode', () => {
   it('serves updates from the preagg table with default cache and consolidation', async () => {
     const connector = new MockPreaggConnector();
     const mc = new Coordinator(connector, { logger: null, preagg: { mode: 'preagg' } });
-    const { sel, results } = await aggregateClient(mc);
+    const { client, sel, results } = await aggregateClient(mc);
     const source = {};
 
     sel.update(clausePoint('dim', 'b', { source }));
     await flush();
     const { reference } = connector.complete();
-    await sel.pending('value');
+    await settled(client);
     sel.update(clausePoint('dim', 'c', { source }));
-    await sel.pending('value');
+    await settled(client);
     const reads = connector.sql().length;
     sel.update(clausePoint('dim', 'b', { source }));
-    await sel.pending('value');
+    await settled(client);
 
     expect(connector.preaggRequests).toHaveLength(1);
     expect(connector.sql().slice(1).every(sql => sql.includes(reference.at(-1)!))).toBe(true);
@@ -114,14 +113,14 @@ describe('PreAggregator preagg mode', () => {
   it('delivers a committed value when another source activates during a build', async () => {
     const connector = new MockPreaggConnector();
     const mc = preaggCoordinator(connector);
-    const { sel, results } = await aggregateClient(mc);
+    const { client, sel, results } = await aggregateClient(mc);
 
     sel.update(clausePoint('dim', 'a', { source: {} }));
     await flush();
     sel.activate(clausePoint('dim', 'x', { source: {} }));
     await flush();
     while (connector.open.length) connector.complete();
-    await sel.pending('value');
+    await settled(client);
     expect(results).toHaveLength(2);
     expect(connector.sql().at(-1)).toContain('WHERE ("active0" IN (\'a\'))');
   });
@@ -138,7 +137,7 @@ describe('PreAggregator preagg mode', () => {
     const before = connector.requests.length;
 
     connector.complete();
-    await sel.pending('value');
+    await settled(client);
     await flush();
     expect(connector.requests).toHaveLength(before);
   });
@@ -146,13 +145,13 @@ describe('PreAggregator preagg mode', () => {
   it('drops a suspended update when a full clear disconnects the client', async () => {
     const connector = new MockPreaggConnector();
     const mc = preaggCoordinator(connector);
-    const { sel, results } = await aggregateClient(mc);
+    const { client, sel, results } = await aggregateClient(mc);
     sel.update(clausePoint('dim', 'a', { source: {} }));
     await flush();
     expect(connector.open).toHaveLength(1);
     const issued = connector.requests.length;
     mc.clear();
-    await sel.pending('value');
+    await settled(client);
     expect(results).toHaveLength(1);
     expect(connector.requests).toHaveLength(issued);
   });
@@ -160,19 +159,19 @@ describe('PreAggregator preagg mode', () => {
   it('falls back after connector replacement invalidates a bound table', async () => {
     const connector = new MockPreaggConnector();
     const mc = preaggCoordinator(connector);
-    const { sel, results } = await aggregateClient(mc);
+    const { client, sel, results } = await aggregateClient(mc);
     const source = {};
     sel.update(clausePoint('dim', 'a', { source }));
     await flush();
     connector.complete();
-    await sel.pending('value');
+    await settled(client);
     expect(connector.sql().at(-1)).toContain('FROM "memory"');
 
     sel.update(clausePoint('dim', 'b', { source }));
     sel.activate(clausePoint('dim', 'x', { source: {} }));
     const replacement = new MockPreaggConnector();
     mc.databaseConnector(replacement);
-    await sel.pending('value');
+    await settled(client);
     expect(results).toHaveLength(3);
     expect(replacement.sql().at(-1)).toBe('SELECT count(*) AS "measure" FROM "testData" WHERE ("dim" IN (\'b\'))');
   });
@@ -180,16 +179,16 @@ describe('PreAggregator preagg mode', () => {
   it('falls back and cools down when the connector cannot transport preagg', async () => {
     const connector = new MockPreaggConnector({ supportsPreagg: false });
     const mc = preaggCoordinator(connector);
-    const { sel } = await aggregateClient(mc);
+    const { client, sel } = await aggregateClient(mc);
 
     const source = {};
     sel.update(clausePoint('dim', 'a', { source }));
-    await sel.pending('value');
+    await settled(client);
     expect(connector.preaggRequests).toHaveLength(1);
     expect(connector.sql().at(-1)).toContain('FROM "testData" WHERE ("dim" IN (\'a\'))');
 
     sel.update(clausePoint('dim', 'b', { source }));
-    await sel.pending('value');
+    await settled(client);
     expect(connector.preaggRequests).toHaveLength(1);
     expect(connector.sql().at(-1)).toContain('FROM "testData" WHERE ("dim" IN (\'b\'))');
   });
@@ -203,7 +202,7 @@ describe('PreAggregator preagg mode', () => {
     sel.update(clausePoint('dim', 'a', { source: {} }));
     await flush();
     connector.complete();
-    await sel.pending('value');
+    await settled(client);
     const info = mc.preaggregator.entries.get(client) as PreAggregateInfo;
     expect(info).toBeInstanceOf(PreAggregateInfo);
     expect(info.table).toBeInstanceOf(TableRefNode);
@@ -225,7 +224,7 @@ describe('PreAggregator preagg mode', () => {
   it('disabling clears client state but leaves cached tables and builds', async () => {
     const connector = new MockPreaggConnector();
     const mc = preaggCoordinator(connector);
-    const { sel } = await aggregateClient(mc);
+    const { client, sel } = await aggregateClient(mc);
 
     const source = {};
     sel.update(clausePoint('dim', 'a', { source }));
@@ -234,16 +233,16 @@ describe('PreAggregator preagg mode', () => {
     expect(mc.preaggregator.entries.size).toBe(0);
     expect(connector.open).toHaveLength(1);
     connector.complete();
-    await sel.pending('value');
+    await settled(client);
     expect(mc.preaggregator.registry!.lookup(connector.preaggRequests[0].sql)).toBeInstanceOf(TableRefNode);
 
     sel.update(clausePoint('dim', 'b', { source }));
-    await sel.pending('value');
+    await settled(client);
     expect(connector.sql().at(-1)).toBe('SELECT count(*) AS "measure" FROM "testData" WHERE ("dim" IN (\'b\'))');
 
     mc.preaggregator.enabled = true;
     sel.update(clausePoint('dim', 'a', { source }));
-    await sel.pending('value');
+    await settled(client);
     expect(connector.preaggRequests).toHaveLength(1);
     expect(connector.sql().at(-1)).toContain('WHERE ("active0" IN (\'a\'))');
   });
@@ -251,7 +250,7 @@ describe('PreAggregator preagg mode', () => {
   it('serializes queued selection updates behind the pending build', async () => {
     const connector = new MockPreaggConnector();
     const mc = preaggCoordinator(connector);
-    const { sel } = await aggregateClient(mc);
+    const { client, sel } = await aggregateClient(mc);
 
     const source = {};
     sel.update(clausePoint('dim', 'a', { source }));
@@ -262,7 +261,7 @@ describe('PreAggregator preagg mode', () => {
     expect(connector.sql()).toHaveLength(1);
 
     connector.complete();
-    await sel.pending('value');
+    await settled(client);
     const queries = connector.sql().slice(1);
     expect(queries).toHaveLength(2);
     expect(queries[0]).toContain('WHERE ("active0" IN (\'a\'))');

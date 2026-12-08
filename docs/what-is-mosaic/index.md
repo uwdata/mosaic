@@ -105,7 +105,7 @@ Mosaic is used in production by a growing number of companies and projects, incl
 * [Nozzle](https://nozzle.io/)
 * [NVidia](https://research.nvidia.com/labs/dbr/blog/sae/)
 * [Observable Notebooks](https://observablehq.com/@observablehq/mosaic)
-* [Ridge AI](https://ridgedata.ai)
+* [Ridge AI](https://ridgedata.ai "Data apps for customer-facing analytics")
 * [SQLRooms](https://github.com/sqlrooms/sqlrooms/tree/main/packages/mosaic)
 
 If you'd like to share a Mosaic project, post to the [Mosaic discussion board](https://github.com/uwdata/mosaic/discussions).

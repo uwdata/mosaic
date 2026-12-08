@@ -52,6 +52,7 @@ describe('PreAggregateRegistry', () => {
     ['non-string part', { ...good, reference: ['memory', 's', 7] }],
     ['string reference', { ...good, reference: 'memory.s.t' }],
     ['empty reference', { ...good, reference: [] }],
+    // oxlint-disable-next-line unicorn/no-new-array
     ['sparse reference', { ...good, reference: new Array(1) }],
     ['invalid createdAt', { ...good, createdAt: 'yesterday' }],
     ['missing createdAt', { reference: good.reference }]

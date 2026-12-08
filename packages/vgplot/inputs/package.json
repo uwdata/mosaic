@@ -13,6 +13,7 @@
     "types": "./dist/src/index.d.ts",
     "default": "./src/index.js"
   },
+  "sideEffects": false,
   "files": [
     "dist",
     "!dist/tsconfig.tsbuildinfo",
@@ -25,9 +26,10 @@
   "scripts": {
     "clean": "rimraf dist && mkdir dist",
     "prebuild": "pnpm run clean",
-    "lint": "eslint src test",
+    "lint": "oxlint src test",
+    "format": "eslint src test",
     "typecheck": "tsc -p test/tsconfig.json",
-    "test": "vitest run",
+    "test": "vitest run --root ../../.. --project inputs",
     "prepublishOnly": "tsc --build"
   },
   "dependencies": {

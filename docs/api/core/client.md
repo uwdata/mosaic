@@ -66,8 +66,9 @@ Subclasses should override this method to provide a query, typically constructed
 `client.queryPending()`
 
 Called by the [coordinator](./coordinator) to inform the client that a query is pending.
-The _info_ argument will be an array of objects with the table name, column name, and type information.
 This method should return the current client instance.
+
+A pending query is normally followed by a call to [`queryResult`](#queryresult) or [`queryError`](#queryerror). If the client is [disconnected](./coordinator#disconnect) before the query completes, the query is canceled and neither method is called.
 
 The `MosaicClient` base class does nothing here.
 Subclasses should override this method as needed.
@@ -89,6 +90,12 @@ Called by the [coordinator](./coordinator) to report that an _error_ occurred du
 
 The `MosaicClient` base class reports the error to `console.error`.
 Subclasses should override this method as needed.
+
+## pending
+
+`client.pending`
+
+A promise that resolves when the client's most recent update completes: its initialization, or the latest query the coordinator issued for it.
 
 ## update
 
