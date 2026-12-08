@@ -7,8 +7,8 @@ import { type Selection } from './Selection.js';
 import { type Cache, type Logger, type QueryType } from './types.js';
 import { type MosaicClient } from './MosaicClient.js';
 import { type SelectionClause } from './clause/index.js';
-import { MaybeArray } from '@uwdata/mosaic-sql';
 import { type ExtractionOptions, Table } from '@uwdata/flechette';
+import { MaybeArray, type SQLCodeGenerator } from '@uwdata/mosaic-sql';
 import { QueryError } from './util/query-error.js';
 
 interface FilterGroupEntry {
@@ -68,6 +68,7 @@ export class Coordinator {
    * @param options.preagg Options for the Pre-aggregator.
    * @param options.maxPendingUpdates How many selection updates a client may
    *  have in flight. Defaults to 1.
+   * @param options.sqlCodegen The SQL code generator for the database of the connector.
    */
   constructor(
     db: Connector = new RestConnector(),
@@ -80,6 +81,7 @@ export class Coordinator {
       consolidate?: boolean;
       preagg?: PreAggregateOptions;
       maxPendingUpdates?: number;
+      sqlCodegen?: SQLCodeGenerator;
     } = {}
   ) {
     const {
@@ -90,7 +92,8 @@ export class Coordinator {
       timeout,
       consolidate = true,
       preagg = {},
-      maxPendingUpdates = 1
+      maxPendingUpdates = 1,
+      sqlCodegen
     } = options;
     this.maxPendingUpdates = maxPendingUpdates;
     this.manager = manager;
@@ -98,6 +101,7 @@ export class Coordinator {
     if (ipc) this.manager.ipc(ipc);
     if (timeout !== undefined) this.manager.timeout(timeout);
     this.manager.consolidate(consolidate);
+    if (sqlCodegen) this.manager.sqlCodegen(sqlCodegen);
     this.databaseConnector(db);
     this.logger(logger);
     this.clear();
@@ -264,7 +268,13 @@ export class Coordinator {
         async err => {
           await prior;
           if (!current()) return;
-          const e = new QueryError(err, query);
+          let sql = query;
+          try {
+            sql = this.manager.sql(query);
+          } catch {
+            // the dialect can not express the query, so no SQL was sent
+          }
+          const e = new QueryError(err, sql);
           this._logger?.error(e);
           client.queryError(e);
           return e;
