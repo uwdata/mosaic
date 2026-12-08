@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { expect, describe, it } from 'vitest';
 import { loadCSV, loadObjects } from '../src/index.js';
 
@@ -39,10 +40,8 @@ describe('loadCSV', () => {
   });
 
   // read_csv binds only if the file exists, hence the on-disk fixture
-  const file = decodeURIComponent(
-    new URL("data/john's data.csv", import.meta.url).pathname
-  );
-  const quoted = file.replace("'", "''");
+  const file = fileURLToPath(new URL("data/john's data.csv", import.meta.url));
+  const quoted = file.replaceAll("'", "''");
 
   it('escapes single quotes in file paths', async () => {
     await expect(loadCSV('data', file)).toBeValidQuery(
