@@ -1,6 +1,7 @@
 import type { PreaggResponse } from './Connector.js';
 
 /** Values of `ConnectorError.code` the coordinator acts on. */
+// oxlint-disable-next-line no-redeclare
 export const ConnectorErrorCode = Object.freeze({
   /**
    * A server-managed pre-aggregated table no longer exists. The error's

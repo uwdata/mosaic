@@ -1,5 +1,6 @@
-import type { CreateQuery, CreateSchemaQuery, DescribeQuery, ExprNode, MaybeArray, Query } from '@uwdata/mosaic-sql';
-import type { QueryResult } from './util/query-result.js';
+import type { CreateQuery, CreateSchemaQuery, DescribeQuery, ExprNode, JSType, MaybeArray, Query, TableRefNode } from '@uwdata/mosaic-sql';
+
+export type { ColumnDescription, JSType } from '@uwdata/mosaic-sql';
 
 /** Arrow IPC bytes as returned by a connector. */
 export type ArrowIPCBytes = ArrayBuffer | Uint8Array | Uint8Array[];
@@ -24,18 +25,8 @@ export interface QueryRequest {
 /** Type for an entry within a query manager. */
 export interface QueryEntry {
   request: QueryRequest;
-  result: QueryResult;
+  result: PromiseWithResolvers<unknown>;
 }
-
-/** String indicating a JavaScript data type. */
-export type JSType =
-  | 'null'
-  | 'number'
-  | 'date'
-  | 'boolean'
-  | 'string'
-  | 'array'
-  | 'object';
 
 /** String indicating a requested summary statistic. */
 export type Stat =
@@ -52,7 +43,7 @@ export type FieldRef = string | ExprNode;
  * A request for metadata information about a database column.
  */
 export interface FieldInfoRequest {
-  table: string;
+  table: string | TableRefNode;
   column: FieldRef;
   stats?: Stat[];
 }
@@ -61,18 +52,11 @@ export interface FieldInfoRequest {
  * A response with metadata information about a database column.
  */
 export interface FieldInfo extends Partial<Record<Stat, number>> {
-  table: string,
+  table: string | TableRefNode,
   column: string,
   sqlType: string,
   type: JSType,
   nullable: boolean
-}
-
-/** A result row from a DESCRIBE query. */
-export interface ColumnDescription {
-  column_name: string,
-  column_type: string,
-  null: 'YES' | 'NO'
 }
 
 /**

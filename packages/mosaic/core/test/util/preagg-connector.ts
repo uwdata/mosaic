@@ -1,7 +1,7 @@
 import { count, Query } from '@uwdata/mosaic-sql';
 import type { Connector, ConnectorRequest, PreaggResponse } from '../../src/connectors/Connector.js';
 import { ConnectorError } from '../../src/connectors/errors.js';
-import { Coordinator, Selection } from '../../src/index.js';
+import { Coordinator, type MosaicClient, Selection } from '../../src/index.js';
 import { fnv_hash } from '../../src/util/hash.js';
 import { TestClient } from './test-client.js';
 
@@ -87,6 +87,20 @@ export class MockPreaggConnector implements Connector {
 
 export function flush(): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, 0));
+}
+
+/**
+ * Wait for selection updates of the given clients to finish. A client's
+ * `pending` promise covers one query at a time, so wait until it stops
+ * changing to also cover rebuilds, retries, and fallback queries.
+ */
+export async function settled(...clients: MosaicClient[]): Promise<void> {
+  let pending: Promise<unknown>[];
+  do {
+    pending = clients.map(client => client.pending);
+    await Promise.all(pending);
+    await flush();
+  } while (clients.some((client, i) => client.pending !== pending[i]));
 }
 
 export function preaggCoordinator(connector: Connector) {

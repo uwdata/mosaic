@@ -38,6 +38,27 @@ jobs:
       - run: pnpm run build
       - run: pnpm run test
 
+      - name: Install ClickHouse Local
+        env:
+          CLICKHOUSE_VERSION: "26.11"
+        run: |
+          container=$(docker create "clickhouse/clickhouse-server:$CLICKHOUSE_VERSION")
+          trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+          docker cp "$container:/usr/bin/clickhouse" /tmp/clickhouse
+          docker rm "$container"
+          trap - EXIT
+          chmod +x /tmp/clickhouse
+
+      - name: Test with ClickHouse Local
+        run: pnpm --filter @uwdata/mosaic-sql test:clickhouse
+        env:
+          CLICKHOUSE_BIN: /tmp/clickhouse
+
+      - name: Test gallery examples with ClickHouse
+        run: pnpm --filter @uwdata/mosaic-spec test:clickhouse
+        env:
+          CLICKHOUSE_BIN: /tmp/clickhouse
+
       - uses: astral-sh/setup-uv@v7
         with:
           version: ">=0.12.0"
@@ -114,6 +135,9 @@ jobs:
           uv run ruff check
           uv run ruff format --check
 
+      - name: Type check
+        run: uv run --all-packages --all-groups ty check
+
       - name: Build server
         run: uv build --package duckdb-server
 
@@ -122,7 +146,6 @@ jobs:
           cd packages/server/duckdb-server
 
           uv build
-          uv run --group dev ty check
           uv run --group dev pytest --color=yes --cov=pkg
 
       - name: Build and test widget
@@ -134,7 +157,6 @@ jobs:
           mkdir -p mosaic_widget/static && touch mosaic_widget/static/index.js mosaic_widget/static/index.css
 
           uv build
-          uv run --group test ty check
           uv run --group test pytest --cov-report=term-missing --color=yes --cov=mosaic_widget
 
       - name: Build and test vgplot Python
@@ -142,8 +164,6 @@ jobs:
           cd packages/vgplot/vgplot-python
 
           uv build
-          uv run --group dev ty check
-          uv run --group dev ty check ../../../specs/python
           uv run --group dev pytest --cov-report=term-missing --color=yes --cov=vgplot
 
   rust:

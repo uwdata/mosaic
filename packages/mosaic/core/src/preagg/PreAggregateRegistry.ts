@@ -1,5 +1,4 @@
 import { TableRefNode } from '@uwdata/mosaic-sql';
-import { QueryResult } from '../util/query-result.js';
 import {
   AbortError,
   ConnectorError,
@@ -8,7 +7,7 @@ import {
 import type { QueryManager } from '../QueryManager.js';
 
 interface Build {
-  result: QueryResult<TableRefNode>;
+  result: PromiseWithResolvers<TableRefNode>;
   timer?: ReturnType<typeof setTimeout>;
 }
 
@@ -56,10 +55,10 @@ export class PreAggregateRegistry {
 
     const entry = this.entries.get(sql);
     if (entry instanceof TableRefNode) return Promise.resolve(entry);
-    if (entry) return entry.result;
+    if (entry) return entry.result.promise;
 
-    const build: Build = { result: new QueryResult() };
-    build.result.catch(() => {});
+    const build: Build = { result: Promise.withResolvers() };
+    build.result.promise.catch(() => {});
     this.entries.set(sql, build);
     const ms = this.manager.timeout();
     if (ms) {
@@ -71,7 +70,7 @@ export class PreAggregateRegistry {
       (build.timer as { unref?: () => void }).unref?.();
     }
     void this.materialize(sql, build);
-    return build.result;
+    return build.result.promise;
   }
 
   reset(): void {
@@ -93,7 +92,7 @@ export class PreAggregateRegistry {
       if (this.entries.get(sql) !== build) return;
       const table = new TableRefNode(parsePreaggResponse(response).reference);
       this.entries.set(sql, table);
-      build.result.fulfill(table);
+      build.result.resolve(table);
     } catch (err) {
       if (this.entries.get(sql) !== build) return;
       this.entries.delete(sql);

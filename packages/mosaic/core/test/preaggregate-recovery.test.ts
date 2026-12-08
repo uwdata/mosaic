@@ -5,7 +5,7 @@ import { clausePoint } from '../src/index.js';
 import { NodeConnector } from '../src/connectors/NodeConnector.js';
 import { ConnectorError } from '../src/connectors/errors.js';
 import type { PreAggregateInfo } from '../src/preagg/PreAggregator.js';
-import { aggregateClient, flush, MockPreaggConnector, preaggCoordinator, preaggResponse } from './util/preagg-connector.js';
+import { aggregateClient, flush, MockPreaggConnector, preaggCoordinator, preaggResponse, settled } from './util/preagg-connector.js';
 
 function missingTable(table: TableRefNode, reference = table.table) {
   return new ConnectorError('Materialized table is unavailable', {
@@ -24,7 +24,7 @@ async function setup(clientCount = 1) {
   first.sel.update(clausePoint('dim', 'a', { source }));
   await flush();
   connector.complete();
-  await first.sel.pending('value');
+  await settled(...clients.map(c => c.client));
   const info = mc.preaggregator.entries.get(first.client) as PreAggregateInfo;
   return { connector, mc, ...first, clients, source, info, table: info.table! };
 }
@@ -63,7 +63,7 @@ describe('PreAggregator recovery', () => {
     sel.update(clausePoint('dim', 'a', { source }));
     await flush();
     const table = await build();
-    await sel.pending('value');
+    await settled(client);
     expect((results.at(-1) as Table).toArray()).toEqual([{ measure: 1 }]);
 
     await db.query({ type: 'exec', sql: `DROP TABLE ${table}` });
@@ -71,7 +71,7 @@ describe('PreAggregator recovery', () => {
     sel.update(clausePoint('dim', 'b', { source }));
     await expect.poll(() => connector.preaggRequests.length).toBe(2);
     const replacement = await build('_rebuilt');
-    await sel.pending('value');
+    await settled(client);
 
     expect((mc.preaggregator.entries.get(client) as PreAggregateInfo).table!.table).toEqual(replacement.table);
     expect(connector.sql().at(-1)).toContain(`FROM ${replacement}`);
@@ -80,7 +80,7 @@ describe('PreAggregator recovery', () => {
   });
 
   it('keeps unrelated cached results when it rebuilds a table', async () => {
-    const { connector, mc, sel, source, table } = await setup();
+    const { connector, mc, client, sel, source, table } = await setup();
     await mc.query('SELECT 42');
     let misses = 0;
     connector.handler = request =>
@@ -89,7 +89,7 @@ describe('PreAggregator recovery', () => {
     sel.update(clausePoint('dim', 'b', { source }));
     await flush();
     connector.complete();
-    await sel.pending('value');
+    await settled(client);
     expect(connector.preaggRequests).toHaveLength(2);
 
     await mc.query('SELECT 42');
@@ -115,20 +115,20 @@ describe('PreAggregator recovery', () => {
     connector.complete();
     await flush();
     if (late) reject(missingTable(table));
-    await sel.pending('value');
+    await settled(...clients.map(c => c.client));
     expect(connector.preaggRequests).toHaveLength(2);
     for (const { results } of clients) expect(results).toHaveLength(3);
   });
 
   it.each(['build', 'query'])('falls back without another rebuild when the recovery %s fails', async failure => {
-    const { connector, sel, source, table } = await setup();
+    const { connector, client, sel, source, table } = await setup();
     connector.handler = request => request.sql.includes(String(table))
       ? Promise.reject(missingTable(table)) : [];
     sel.update(clausePoint('dim', 'b', { source }));
     await flush();
     if (failure === 'build') connector.fail(new Error('build failed'));
     else connector.complete();
-    await sel.pending('value');
+    await settled(client);
     expect(connector.preaggRequests).toHaveLength(2);
     expect(connector.sql().at(-1)).toBe('SELECT count(*) AS "measure" FROM "testData" WHERE ("dim" IN (\'b\'))');
   });
@@ -139,11 +139,11 @@ describe('PreAggregator recovery', () => {
     [{}, ['memory', 'mosaic_scope_test', 'nested', 'x']],
     [{}, ['testData']]
   ] as [object, string[] | undefined][])('does not recover an unrelated or unclassified error: %j %j', async (fields, reference) => {
-    const { connector, sel, source, table } = await setup();
+    const { connector, client, sel, source, table } = await setup();
     const error = Object.assign(missingTable(table, reference), fields);
     connector.handler = request => request.sql.includes(String(table)) ? Promise.reject(error) : [];
     sel.update(clausePoint('dim', 'b', { source }));
-    await sel.pending('value');
+    await settled(client);
     expect(connector.preaggRequests).toHaveLength(1);
     expect(connector.sql().at(-1)).toContain('FROM "testData"');
   });
@@ -159,7 +159,7 @@ describe('PreAggregator recovery', () => {
     else if (action === 'reset') mc.preaggregator.reset();
     else sel.activate(clausePoint('dim', 'x', { source: {} }));
     while (connector.open.length) connector.complete();
-    await sel.pending('value');
+    await settled(client);
     expect(results).toHaveLength(3);
     if (action !== 'request') {
       expect(connector.sql().at(-1)).toBe('SELECT count(*) AS "measure" FROM "testData" WHERE ("dim" IN (\'b\'))');

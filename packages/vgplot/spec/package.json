@@ -13,9 +13,11 @@
   "author": "Jeffrey Heer (https://idl.uw.edu)",
   "type": "module",
   "exports": {
+    "@uwdata/source": "./src/index.ts",
     "types": "./dist/src/index.d.ts",
     "default": "./dist/src/index.js"
   },
+  "sideEffects": false,
   "files": [
     "dist",
     "!dist/tsconfig.tsbuildinfo",
@@ -29,15 +31,19 @@
     "clean": "rimraf dist && mkdir dist",
     "prebuild": "pnpm run clean",
     "build": "pnpm run schema",
-    "lint": "eslint src test",
+    "lint": "oxlint src test",
+    "format": "eslint src test",
     "typecheck": "tsc -p test/tsconfig.json",
     "preschema": "tsc --build",
     "schema": "ts-json-schema-generator -f tsconfig.json -p src/spec/Spec.ts -t Spec --no-type-check --no-ref-encode --functions hide > dist/mosaic-schema.json",
-    "test": "pnpm run schema && vitest run",
+    "test": "pnpm run schema && vitest run --root ../../.. --project spec",
     "test:visual": "playwright test test/visual.test.js",
     "test:visual:update": "pnpm run test:visual -- --update-snapshots",
     "version": "cd ../../.. && pnpm run docs:schema",
-    "prepublishOnly": "pnpm run build"
+    "prepublishOnly": "pnpm run build",
+    "test:clickhouse": "vitest run --config vitest.clickhouse.config.ts",
+    "docs:examples": "tsx scripts/prepare-examples.ts && cd ../../.. && uv run ruff format",
+    "generate:python-api": "pnpm run schema && tsx scripts/generate-python-api.ts && cd ../../.. && uv run ruff check && uv run ruff format packages/vgplot/vgplot-python/vgplot/_generated"
   },
   "dependencies": {
     "@uwdata/mosaic-core": "workspace:^",
@@ -45,6 +51,7 @@
     "@uwdata/vgplot": "workspace:^"
   },
   "devDependencies": {
-    "ts-json-schema-generator": "3.0.0-native.5"
+    "ts-json-schema-generator": "3.0.0-native.5",
+    "tsx": "^4.23.15"
   }
 }

@@ -4,7 +4,7 @@ import { loadObjects } from '@uwdata/mosaic-sql';
 import { clausePoint, decodeIPC } from '../src/index.js';
 import { NodeConnector } from '../src/connectors/NodeConnector.js';
 import type { PreAggregateInfo } from '../src/preagg/PreAggregator.js';
-import { aggregateClient, preaggCoordinator } from './util/preagg-connector.js';
+import { aggregateClient, preaggCoordinator, settled } from './util/preagg-connector.js';
 
 describe('NodeConnector preagg', () => {
   it('serves a coordinator from one mosaic table per distinct SQL', async () => {
@@ -13,7 +13,7 @@ describe('NodeConnector preagg', () => {
     await mc.exec(loadObjects('testData', [{ dim: 'a' }, { dim: 'b' }, { dim: 'b' }]));
     const { client, sel, results } = await aggregateClient(mc);
     sel.update(clausePoint('dim', 'b', { source: {} }));
-    await sel.pending('value');
+    await settled(client);
     expect((results.at(-1) as Table).toArray()).toEqual([{ measure: 2 }]);
     const { create, table } = mc.preaggregator.entries.get(client) as PreAggregateInfo;
     expect(table!.table).toEqual(['mosaic', expect.stringMatching(/^preagg_[0-9a-f]+$/)]);

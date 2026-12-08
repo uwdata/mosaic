@@ -21,10 +21,12 @@ Create a new Mosaic Coordinator to manage all database communication for clients
 * _cache_: Boolean flag to enable/disable query caching (default `true`), or a cache object such as `lruCache({ maxBytes })` to use a custom budget. See [Query cache](#query-cache).
 * _ipc_: Arrow IPC extraction options used when decoding `"arrow"` query results. If unspecified, date and timestamp values are extracted as JavaScript `Date` objects. Setting new options on the query manager clears the query cache.
 * _timeout_: The query timeout in milliseconds (default none). A query that does not complete in time is rejected with a `TimeoutError`, and its connector request is aborted. The clock starts when the query is sent to the connector, not while it waits in the queue. The timeout applies to every query, including `exec` queries that load data and requests that build pre-aggregated tables, so choose a value above the slowest of these. A timed-out `exec` query can still take effect in the database, and later queries wait until the connector stops or completes it.
-* _consolidate_: Boolean flag to enable/disable query consolidation (default `true`). Consolidation merges queries into a single query when they are issued in the same animation frame and differ only in their selected columns. Queries with `WHERE`, `HAVING`, `QUALIFY`, `ORDER BY`, or `DISTINCT` clauses, and queries whose results are already cached, are not consolidated.
+* _consolidate_: Boolean flag to enable/disable query consolidation (default `true`). Consolidation merges queries into a single query when they are issued in the same animation frame and differ only in their selected columns. Queries with `WHERE`, `HAVING`, `QUALIFY`, `ORDER BY`, or `DISTINCT` clauses, queries that `GROUP BY` a name that is also a select alias for a different non-aggregate expression, and queries whose results are already cached, are not consolidated.
+* _maxPendingUpdates_: How many selection updates a client may have in flight (default `1`). Raise it when the server is idle while a result travels back, either because it runs queries concurrently or because the round trip is long compared to a query. Keep it at 1 when queries take longer than the round trip, since a queued update then only delays the newest one.
+* _sqlCodegen_: The SQL [code generator](../sql/code-generators) used to turn queries into SQL (default DuckDB). Set it to match the database of the _connector_, for example `clickHouseCodeGenerator` for a [ClickHouse connector](./connectors#clickhouseconnector).
 * _preagg_: Pre-aggregation options object. The _enabled_ flag (default `true`) determines if pre-aggregation optimizations should be used when possible. The _useSketches_ option (default `false`) enables pre-aggregation of distinct count and quantile aggregates by approximating them with mergeable sketches, as described below. Set it to `true` to approximate both, or to an object such as `{ quantile: true }` to choose with _distinct_ and _quantile_ flags (unspecified flags default to `false`). The _enabled_ and _useSketches_ settings can also be changed later via properties of `coordinator.preaggregator`.
 
-  To build a pre-aggregated table, the coordinator sends a `preagg` request, and the [connector](./connectors) or its server creates and names the table. All built-in connectors accept these requests, as do the Python, Rust, and Node.js data servers and the Jupyter widget. If a build fails, selection updates use standard queries, and the same query is not rebuilt for 60 seconds. If the server later reports the materialized table as missing, the coordinator rebuilds it and retries once before it falls back to the base query. While a build exceeds the coordinator _timeout_, selection updates use a standard query; the client does not cancel the build and uses the table once it finishes.
+  To build a pre-aggregated table, the coordinator sends a `preagg` request, and the [connector](./connectors) or its server creates and names the table. The built-in DuckDB connectors accept these requests, as do the Python, Rust, and Node.js data servers and the Jupyter widget. `ClickHouseConnector` rejects them. If a build fails, selection updates use standard queries, and the same query is not rebuilt for 60 seconds. If the server later reports the materialized table as missing, the coordinator rebuilds it and retries once before it falls back to the base query. While a build exceeds the coordinator _timeout_, selection updates use a standard query; the client does not cancel the build and uses the table once it finishes.
 
 ### Sketch aggregates
 
@@ -78,6 +80,8 @@ If the client exposes a `filterBy` selection, the coordinator will handle update
 `coordinator.disconnect(client)`
 
 Disconnect the [_client_](./client) from the coordinator and remove all update handling.
+The client's pending queries are canceled: the client receives no [`queryResult`](./client#queryresult) or [`queryError`](./client#queryerror) call for a query it was told is [pending](./client#querypending).
+If the client is later connected again, it is re-initialized: its `prepare` method is called again, followed by a new query request.
 
 ## logger
 
@@ -138,6 +142,7 @@ If prefetch requests are no longer needed, the [`cancel`](#cancel) method can be
 `coordinator.cancel(requests)`
 
 Cancel the provided query _requests_, a list of one or more request Promise instances returned by earlier `exec`, `query`, or `prefetch` calls.
+Canceled requests are rejected with `'Canceled'`. Requests that are queued or awaiting [consolidation](#constructor) are not issued; a request already sent to the database still runs, but its result is discarded.
 
 ## updateClient
 
@@ -145,6 +150,7 @@ Cancel the provided query _requests_, a list of one or more request Promise inst
 
 Initiate a _client_ update for a given _query_ and _priority_ (default `Priority.Normal`), and return a Promise that resolves when the query is complete.
 The [`client.queryPending()`](./client#querypending) method will be invoked, followed by [`client.queryResult()`](./client#queryresult) or [`client.queryError()`](./client#queryerror) upon completion.
+If the client disconnects before the query completes, the query is canceled and no result or error is delivered, even if the client later reconnects.
 
 ::: warning
 This method is used internally, application code should _not_ call this method directly.

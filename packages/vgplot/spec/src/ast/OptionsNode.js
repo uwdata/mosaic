@@ -1,10 +1,17 @@
 import { ASTNode } from './ASTNode.js';
 import { OPTIONS } from '../constants.js';
 
-export function parseOptions(spec, ctx) {
+/**
+ * @param {{ [x: string]: any; }} spec
+ * @param {import("../parse-spec.js").ParseContext} ctx
+ * @param {Record<string, (key: string, ctx: import("../parse-spec.js").ParseContext) => any>} [parsers]
+ */
+export function parseOptions(spec, ctx, parsers = {}) {
   const options = {};
   for (const key in spec) {
-    options[key] = ctx.maybeSelection(spec[key]);
+    options[key] = key in parsers
+      ? parsers[key](spec[key], ctx)
+      : ctx.maybeSelection(spec[key]);
   }
   return new OptionsNode(options);
 }
@@ -25,6 +32,7 @@ export class OptionsNode extends ASTNode {
 
   instantiate(ctx) {
     const { options } = this;
+    /**@type {Record<string,any>} */
     const opt = {};
     for (const key in options) {
       opt[key] = options[key].instantiate(ctx);
@@ -43,6 +51,7 @@ export class OptionsNode extends ASTNode {
 
   toJSON() {
     const { options } = this;
+    /**@type {Record<string, any>} */
     const opt = {};
     for (const key in options) {
       opt[key] = options[key].toJSON();
