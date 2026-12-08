@@ -42,7 +42,7 @@ async fn get_arrow() -> Result<()> {
 
 #[tokio::test]
 async fn select_1_get() -> Result<()> {
-    let app = app::app(None, None)?;
+    let app = app::app(None, None, None)?;
 
     let response = app
         .oneshot(
@@ -60,7 +60,7 @@ async fn select_1_get() -> Result<()> {
 
 #[tokio::test]
 async fn query_arrow() -> Result<()> {
-    let app = app::app(None, None)?;
+    let app = app::app(None, None, None)?;
 
     let response = app
         .oneshot(
@@ -82,7 +82,7 @@ async fn query_arrow() -> Result<()> {
 
 #[tokio::test]
 async fn missing_type_is_bad_request() -> Result<()> {
-    let app = app::app(None, None)?;
+    let app = app::app(None, None, None)?;
 
     let response = app
         .oneshot(
@@ -105,7 +105,7 @@ async fn missing_type_is_bad_request() -> Result<()> {
 
 #[tokio::test]
 async fn preagg_returns_stable_reference() -> Result<()> {
-    let app = app::app(None, None)?;
+    let app = app::app(None, None, None)?;
     let request = || -> Result<Request<Body>> {
         Ok(Request::builder()
             .method(http::Method::POST)
@@ -172,6 +172,14 @@ async fn concurrent_preaggs_share_builds() -> Result<()> {
     references.sort();
     references.dedup();
     assert_eq!(references.len(), 2);
+    Ok(())
+}
+
+#[tokio::test]
+async fn preagg_builds_in_the_configured_schema() -> Result<()> {
+    let db = ConnectionPool::new(":memory:", 1)?.with_preagg_schema("my \"aggs\"");
+    let reference = db.preagg("select 1 as foo").await?;
+    assert_eq!(reference[..2], ["memory", "my \"aggs\""]);
     Ok(())
 }
 

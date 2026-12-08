@@ -13,7 +13,7 @@ The optional _options_ argument is an object with a _signal_ property: an [`Abor
 
 For the `"arrow"` type, a connector returns the raw Arrow IPC bytes as an `ArrowIPCBytes` value, which is an `ArrayBuffer`, a `Uint8Array`, or an array of `Uint8Array` chunks; the coordinator decodes them to an Arrow table.
 
-A `"preagg"` request asks the connector to materialize the given SELECT query and resolves to `{ reference }`, where `reference` lists the table's name parts, outermost first (for example `["memory", "mosaic", "preagg_c92f"]` or `["analytics", "preagg_c92f"]`); servers may include additional properties. The coordinator queries `TableRefNode(reference)` and caches results by SQL text, so a connector must never return a reference to a table built from a different SELECT. The built-in DuckDB connectors accept these requests: `restConnector` forwards them to its data server, which must support the command, while `wasmConnector` and `NodeConnector` serve them in-process by creating the table in the `mosaic` schema. A persistent database file keeps these tables across sessions. `ClickHouseConnector` rejects them, so the coordinator falls back to standard queries.
+A `"preagg"` request asks the connector to materialize the given SELECT query and resolves to `{ reference }`, where `reference` lists the table's name parts, outermost first (for example `["memory", "mosaic", "preagg_c92f"]` or `["analytics", "preagg_c92f"]`); servers may include additional properties. The coordinator queries `TableRefNode(reference)` and caches results by SQL text, so a connector must never return a reference to a table built from a different SELECT. The built-in DuckDB connectors accept these requests: `restConnector` forwards them to its data server, which must support the command, while `wasmConnector` and `NodeConnector` serve them in-process by creating the table in the `mosaic` schema of the current database, or the schema named by their _preaggSchema_ option. A persistent database file keeps these tables across sessions. `ClickHouseConnector` rejects them, so the coordinator falls back to standard queries.
 
 Once instantiated, register a connector with the coordinator using the [`coordinator.databaseConnector()`](coordinator#databaseconnector) method.
 
@@ -62,6 +62,7 @@ The supported options are:
 - _duckdb_: An existing DuckDB-WASM instance to query. If unspecified, a new instance is created.
 - _connection_: An existing connection to a DuckDB-WASM instance to use. If unspecified, a new connection is created.
 - _log_: A Boolean flag (default `false`) that indicates if DuckDB-WASM logs should be written to the browser console. This option is ignored when an existing _duckdb_ instance option is provided.
+- _preaggSchema_: The schema (default `"mosaic"`) in which to create [pre-aggregated tables](coordinator#constructor).
 
 ## ClickHouseConnector
 

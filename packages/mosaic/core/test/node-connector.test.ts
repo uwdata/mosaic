@@ -44,6 +44,14 @@ describe('NodeConnector preagg', () => {
     expect((results.at(-1) as Table).toArray()).toEqual([{ measure: 2 }]);
   });
 
+  it('builds in the configured schema', async () => {
+    const connector = await NodeConnector.make(undefined, { preaggSchema: 'my "aggs"' });
+    const { reference } = await connector.query({ type: 'preagg', sql: 'SELECT 42 AS answer' });
+    expect(reference.slice(0, 2)).toEqual(['memory', 'my "aggs"']);
+    const rows = decodeIPC(await connector.query({ type: 'arrow', sql: `SELECT answer FROM ${new TableRefNode(reference)}` }));
+    expect(rows.toArray()).toEqual([{ answer: 42 }]);
+  });
+
   it('builds in a database that is itself named mosaic', async () => {
     const connector = await NodeConnector.make();
     await connector.query({ type: 'exec', sql: "ATTACH ':memory:' AS mosaic" });

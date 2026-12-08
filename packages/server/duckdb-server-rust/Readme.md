@@ -60,7 +60,7 @@ Executes the SQL query in the `sql` field and returns the result in Apache Arrow
 
 ### `preagg`
 
-Materializes the `SELECT` query in the `sql` field as a table in the `mosaic` schema and returns JSON `{"reference": [catalog, "mosaic", table], "createdAt": timestamp}`. The table name is derived from a hash of the SQL text, so repeated requests reuse the table.
+Materializes the `SELECT` query in the `sql` field as a table in the `mosaic` schema and returns JSON `{"reference": [catalog, schema, table], "createdAt": timestamp}`. Start the server with `--preagg-schema <name>` to use another schema. The table name is derived from a hash of the SQL text, so repeated requests reuse the table.
 
 ## Developers
 

@@ -59,6 +59,9 @@ class MosaicWidget(anywidget.AnyWidget):
     # The current params indexed by name
     params = traitlets.Dict({}).tag(sync=True, echo_update=False)
 
+    # The schema in which to create pre-aggregated tables
+    preagg_schema = traitlets.Unicode("mosaic")
+
     def __init__(
         self,
         spec: dict[str, Any] | SupportsToDict | None = None,
@@ -175,14 +178,17 @@ class MosaicWidget(anywidget.AnyWidget):
     def _preagg(self, sql: str) -> list[str]:
         [(catalog,)] = self.con.execute("SELECT current_database()").fetchall()
         table = f"preagg_{hashlib.sha256(sql.encode()).hexdigest()[:16]}"
-        # a bare `mosaic.name` is ambiguous when a database is also named mosaic
-        schema = '"' + catalog.replace('"', '""') + '"."mosaic"'
+        # a bare `schema.name` is ambiguous when a database has the schema's name
+        schema = ".".join(
+            '"' + part.replace('"', '""') + '"'
+            for part in (catalog, self.preagg_schema)
+        )
         self.con.execute(
             f"CREATE SCHEMA IF NOT EXISTS {schema};"
             f'CREATE TABLE IF NOT EXISTS {schema}."{table}" AS {sql}'
         )
         self.con.complete()
-        return [catalog, "mosaic", table]
+        return [catalog, self.preagg_schema, table]
 
     @property
     def sql(self) -> str | None:

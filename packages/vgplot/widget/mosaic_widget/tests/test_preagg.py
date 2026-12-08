@@ -45,3 +45,20 @@ def test_preagg_in_database_named_mosaic(monkeypatch: pytest.MonkeyPatch) -> Non
         widget.con.execute("DETACH mosaic")
 
     assert sent[0]["reference"][:2] == ["memory", "mosaic"]
+
+
+def test_preagg_in_configured_schema(monkeypatch: pytest.MonkeyPatch) -> None:
+    widget = MosaicWidget(preagg_schema="custom")
+    sent: list[dict[str, Any]] = []
+    monkeypatch.setattr(
+        widget, "send", lambda content, buffers=None: sent.append(content)
+    )
+    request: Any = {"type": "preagg", "sql": "SELECT 7 AS answer", "uuid": "1"}
+
+    widget._handle_custom_msg(request, [])
+
+    catalog, schema, table = sent[0]["reference"]
+    assert (catalog, schema) == ("memory", "custom")
+    assert widget.con.execute(f'SELECT answer FROM custom."{table}"').fetchall() == [
+        (7,)
+    ]

@@ -7,9 +7,10 @@ import { findCertificates } from './https.js';
 
 export function dataServer(db, {
   rest = true,
-  port = 3000
+  port = 3000,
+  preaggSchema = 'mosaic'
 } = {}) {
-  const handleQuery = queryHandler(db);
+  const handleQuery = queryHandler(db, { preaggSchema });
   const certificates = findCertificates();
   const secure = !!certificates;
   const app = createHTTPServer(handleQuery, rest, certificates);
@@ -62,7 +63,7 @@ function createHTTPServer(handleQuery, rest, certificates) {
   });
 }
 
-export function queryHandler(db) {
+export function queryHandler(db, { preaggSchema = 'mosaic' } = {}) {
   // query request handler
   return async (res, data) => {
     const t0 = performance.now();
@@ -100,7 +101,7 @@ export function queryHandler(db) {
           res.arrow(await db.arrowBuffer(sql));
           break;
         case 'preagg':
-          res.json(await preagg(db, sql));
+          res.json(await preagg(db, preaggSchema, sql));
           break;
         default:
           res.error(`Unrecognized command: ${type}`, 400);
@@ -113,13 +114,13 @@ export function queryHandler(db) {
   };
 }
 
-async function preagg(db, sql) {
+async function preagg(db, schemaName, sql) {
   const [{ catalog }] = await db.query('SELECT current_database() AS catalog');
   const table = `preagg_${createHash('sha256').update(sql).digest('hex').slice(0, 16)}`;
-  // a bare `mosaic.name` is ambiguous when a database is also named mosaic
-  const schema = `${quote(catalog)}."mosaic"`;
+  // a bare `schema.name` is ambiguous when a database has the schema's name
+  const schema = `${quote(catalog)}.${quote(schemaName)}`;
   await db.exec(`CREATE SCHEMA IF NOT EXISTS ${schema}; CREATE TABLE IF NOT EXISTS ${schema}."${table}" AS ${sql}`);
-  return { reference: [catalog, 'mosaic', table], createdAt: new Date().toISOString() };
+  return { reference: [catalog, schemaName, table], createdAt: new Date().toISOString() };
 }
 
 function quote(name) {

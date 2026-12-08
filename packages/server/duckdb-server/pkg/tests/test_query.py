@@ -11,6 +11,10 @@ import pyarrow as pa
 import pytest
 from httpx2 import RequestError
 
+from pkg.db import Database
+from pkg.protocols import Sql
+from pkg.servers.common import ENV_PREAGG_SCHEMA
+
 if TYPE_CHECKING:
     from typing import LiteralString
 
@@ -102,3 +106,13 @@ def test_query_preagg_in_database_named_mosaic(client_session: TestClient) -> No
         get("DETACH mosaic", "exec")
     reference = msgspec.json.decode(response.content)["reference"]
     assert reference[:2] == ["memory", "mosaic"]
+
+
+def test_preagg_schema(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(ENV_PREAGG_SCHEMA, "custom")
+    with Database.from_env() as db:
+        catalog, schema, table = db.preagg(Sql("SELECT 7 AS answer"))
+        assert (catalog, schema) == ("memory", "custom")
+        assert db.con.execute(f'SELECT answer FROM custom."{table}"').fetchall() == [
+            (7,)
+        ]

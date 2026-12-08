@@ -41,4 +41,14 @@ describe('queryHandler', () => {
     }
     expect(responses[0].reference.slice(0, 2)).toEqual(['memory', 'mosaic']);
   });
+
+  it('builds in the configured schema', async () => {
+    const responses = [];
+    const res = { json: data => responses.push(data), error: err => { throw err; } };
+    const handler = queryHandler(db, { preaggSchema: 'custom' });
+    await handler(res, JSON.stringify({ type: 'preagg', sql: 'SELECT 7 AS answer' }));
+    const { reference } = responses[0];
+    expect(reference.slice(0, 2)).toEqual(['memory', 'custom']);
+    expect(await db.query(`SELECT answer FROM custom."${reference[2]}"`)).toEqual([{ answer: 7 }]);
+  });
 });
