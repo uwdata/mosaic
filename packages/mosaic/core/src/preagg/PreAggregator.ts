@@ -457,12 +457,11 @@ function activeColumnsKey({ fields, meta }: SelectionClause): string {
   return JSON.stringify([
     meta?.type,
     fields?.map(String),
-    dims?.map(d => d.type === 'interval' ? [d.pixelSize, d.bin, scaleKey(d.scale)] : d.type)
+    dims?.map(d => d.type === 'interval' ? [d.pixelSize, d.bin, d.scale ? scaleKey(d.scale) : null] : d.type)
   ]);
 }
 
-function scaleKey(scale?: ScaleOptions) {
-  if (!scale) return null;
+function scaleKey(scale: ScaleOptions) {
   try {
     scaleTransform(scale);
   } catch {
