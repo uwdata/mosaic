@@ -1,7 +1,7 @@
 # Code Generators
 
 Mosaic SQL abstract syntax trees can be rendered for different SQL dialects using a code generator.
-The package provides generators for DuckDB and partial ClickHouse support.
+The package provides generators for DuckDB and [partial](#clickhouse-limitations) ClickHouse support.
 
 ## Built-in Generators
 
@@ -20,15 +20,24 @@ const query = Query.select("value").from("table");
 query.toString(clickHouseCodeGenerator);
 ```
 
-To use a generator for queries issued by a coordinator, provide the `codegen` option:
+To use a generator for queries issued by a coordinator, provide the `sqlCodegen` option:
 
 ``` js
 import { Coordinator } from "@uwdata/mosaic-core";
 import { clickHouseCodeGenerator } from "@uwdata/mosaic-sql";
 
 const coordinator = new Coordinator(connector, {
-  codegen: clickHouseCodeGenerator
+  sqlCodegen: clickHouseCodeGenerator
 });
 ```
 
-ClickHouse support is tested against the ClickHouse 26.11 release line. This is not a declared minimum version.
+## ClickHouse Limitations
+
+Queries use DuckDB function names. The ClickHouse generator rewrites the functions and types it knows and passes all others through unchanged. It is tested against ClickHouse 26.11.
+
+Not supported:
+
+- `PIVOT`, `USING SAMPLE`, `VALUES`, positional joins, and lambdas. The generator throws an error for these and for other constructs it can not express.
+- The `first` and `last` aggregates. Use `arg_min` and `arg_max`.
+- Raw SQL strings, data loading helpers such as `loadParquet`, and spatial functions. These are not rewritten.
+- Pre-aggregation ([#1452](https://github.com/uwdata/mosaic/issues/1452)).
