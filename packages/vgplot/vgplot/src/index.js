@@ -8,6 +8,8 @@ export {
   wasmConnector // deprecated
 } from '@uwdata/mosaic-core';
 
+export { clickHouseCodeGenerator } from '@uwdata/mosaic-sql';
+
 export * from './api.js';
 
 export {
