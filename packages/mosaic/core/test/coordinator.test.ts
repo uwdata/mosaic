@@ -152,7 +152,8 @@ describe('coordinator', () => {
     first.requests[0].resolve([]);
     await client.pending;
 
-    filterBy.update(clausePoint('dim', 'a', { source: {} }));
+    const source = {};
+    filterBy.update(clausePoint('dim', 'a', { source }));
     await wait();
     // schema create, table create, then the pre-aggregated select
     for (let i = 0; i < 3; ++i) {
@@ -162,8 +163,7 @@ describe('coordinator', () => {
 
     const second = heldConnector();
     coord.databaseConnector(second.connector);
-    coord.preaggregator.clear();
-    filterBy.update(clausePoint('dim', 'b', { source: {} }));
+    filterBy.update(clausePoint('dim', 'b', { source }));
     await wait();
 
     expect(second.requests.map(r => r.sql)).toEqual(['CREATE SCHEMA IF NOT EXISTS "mosaic"']);
