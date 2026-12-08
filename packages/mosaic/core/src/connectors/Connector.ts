@@ -26,12 +26,7 @@ export interface PreaggRequest extends ConnectorQueryRequest {
 export interface PreaggResponse {
   /** Table name parts, outermost first, such as `['memory', 'mosaic', 'preagg_c92f']`. */
   reference: string[];
-  /** RFC 3339 timestamp of the build's completion. */
-  createdAt: string;
-  /** Row count of the materialized table, when the server reports it. */
-  rows?: number;
-  /** Approximate size in bytes, when the server reports it. */
-  bytes?: number;
+  [key: string]: unknown;
 }
 
 export type ConnectorRequest =
@@ -67,5 +62,5 @@ export async function materializeWithExec(
     type: 'exec',
     sql: `CREATE SCHEMA IF NOT EXISTS mosaic; CREATE TABLE IF NOT EXISTS ${ref} AS ${sql}`
   }, options);
-  return { reference: ref.table, createdAt: new Date().toISOString() };
+  return { reference: ref.table };
 }
