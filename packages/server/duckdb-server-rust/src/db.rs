@@ -2,7 +2,7 @@ use anyhow::Result;
 use async_trait::async_trait;
 use duckdb::DuckdbConnectionManager;
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError, Weak};
 use tokio::sync::{Mutex as AsyncMutex, OnceCell};
 
 #[async_trait]
@@ -16,7 +16,7 @@ pub trait Database: Send + Sync {
 pub struct ConnectionPool {
     pool: r2d2::Pool<DuckdbConnectionManager>,
     schema: OnceCell<()>,
-    builds: Mutex<HashMap<String, Arc<AsyncMutex<()>>>>,
+    builds: Mutex<HashMap<String, Weak<AsyncMutex<()>>>>,
 }
 
 impl ConnectionPool {
@@ -65,11 +65,9 @@ impl Database for ConnectionPool {
     }
 
     async fn preagg(&self, sql: &str) -> Result<Vec<String>> {
-        let (catalog, hash): (String, String) =
-            self.get()?
-                .query_row("SELECT current_database(), sha256(?)", [sql], |row| {
-                    Ok((row.get(0)?, row.get(1)?))
-                })?;
+        let hash: String = self
+            .get()?
+            .query_row("SELECT sha256(?)", [sql], |row| row.get(0))?;
         let table = format!("preagg_{}", &hash[..16]);
 
         // Concurrent creates of the same catalog entry on pooled connections
@@ -77,18 +75,25 @@ impl Database for ConnectionPool {
         self.schema
             .get_or_try_init(|| self.execute("CREATE SCHEMA IF NOT EXISTS mosaic"))
             .await?;
-        let build = self
-            .builds
-            .lock()
-            .unwrap()
-            .entry(table.clone())
-            .or_default()
-            .clone();
+        let build = {
+            let mut builds = self.builds.lock().unwrap_or_else(PoisonError::into_inner);
+            builds.retain(|_, build| build.strong_count() > 0);
+            match builds.get(&table).and_then(Weak::upgrade) {
+                Some(build) => build,
+                None => {
+                    let build = Arc::new(AsyncMutex::new(()));
+                    builds.insert(table.clone(), Arc::downgrade(&build));
+                    build
+                }
+            }
+        };
         let _guard = build.lock().await;
-        self.execute(&format!(
+
+        let conn = self.get()?;
+        conn.execute_batch(&format!(
             "CREATE TABLE IF NOT EXISTS mosaic.\"{table}\" AS {sql}"
-        ))
-        .await?;
+        ))?;
+        let catalog: String = conn.query_row("SELECT current_database()", [], |row| row.get(0))?;
 
         Ok(vec![catalog, "mosaic".to_string(), table])
     }
