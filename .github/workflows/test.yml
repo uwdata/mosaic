@@ -40,7 +40,7 @@ jobs:
 
       - name: Install ClickHouse Local
         env:
-          CLICKHOUSE_VERSION: "26.5"
+          CLICKHOUSE_VERSION: "26.11"
         run: |
           container=$(docker create "clickhouse/clickhouse-server:$CLICKHOUSE_VERSION")
           trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
