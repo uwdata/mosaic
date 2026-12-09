@@ -186,7 +186,7 @@ describe('PreAggregator preagg requests', () => {
     expect(connector.sql().at(-1)).toContain('FROM "testData" WHERE ("dim" IN (\'b\'))');
   });
 
-  it.each(['reset', 'cache', 'connector'])('preserves bindings until %s', async action => {
+  it.each(['reset', 'cache', 'connector'])('preserves table bindings until %s', async action => {
     const connector = new MockPreaggConnector();
     const mc = preaggCoordinator(connector);
     const { client, sel } = await aggregateClient(mc);
@@ -204,13 +204,12 @@ describe('PreAggregator preagg requests', () => {
 
     mc.databaseConnector(connector);
     mc.clear({ cache: false });
-    expect(mc.preaggregator.entries.get(client)).toBe(info);
+    expect(mc.preaggregator.entries.has(client)).toBe(false);
     expect(registry.lookup(sql)).toBe(info.table);
 
     if (action === 'reset') mc.preaggregator.reset();
     else if (action === 'cache') mc.clear({ clients: false });
     else mc.databaseConnector(new MockPreaggConnector());
-    expect(mc.preaggregator.entries.size).toBe(0);
     expect(registry.lookup(sql)).toBeNull();
   });
 

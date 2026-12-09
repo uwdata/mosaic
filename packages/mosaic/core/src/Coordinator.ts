@@ -102,10 +102,10 @@ export class Coordinator {
     if (timeout !== undefined) this.manager.timeout(timeout);
     this.manager.consolidate(consolidate);
     if (sqlCodegen) this.manager.sqlCodegen(sqlCodegen);
+    this.preaggregator = new PreAggregator(this, preagg);
     this.databaseConnector(db);
     this.logger(logger);
     this.clear();
-    this.preaggregator = new PreAggregator(this, preagg);
   }
 
   /**
@@ -288,12 +288,12 @@ export class Coordinator {
   /**
    * Issue a query request for a client. If the query is null or undefined,
    * the client is simply updated. Otherwise `updateClient` is called. As a
-   * side effect, this method clears the current preaggregator state.
+   * side effect, this method clears the client's pre-aggregation entry.
    * @param client The client to update.
    * @param query The query to issue.
    */
   requestQuery(client: MosaicClient, query?: QueryType | null): Promise<unknown> {
-    this.preaggregator.clear();
+    this.preaggregator.entries.delete(client);
     return query
       ? this.updateClient(client, query)
       : Promise.resolve(client.update());
@@ -337,6 +337,7 @@ export class Coordinator {
     const requests = this.connections.get(client)!;
     this.connections.delete(client);
     this.manager.cancel([...requests]);
+    this.preaggregator.entries.delete(client);
     client.coordinator = null;
 
     const group = filterGroups?.get(client.filterBy!);
