@@ -105,29 +105,25 @@ impl Database for ConnectionPool {
         let guard = build.lock_owned().await;
 
         let sql = sql.to_string();
-        let name = table.clone();
         let preagg_schema = self.preagg_schema.clone();
         let schema_lock = self.schema.clone();
-        let catalog = self
-            .run(move |conn| {
-                // The build outlives a dropped request, so it owns the guard.
-                let _guard = guard;
-                let catalog: String =
-                    conn.query_row("SELECT current_database()", [], |row| row.get(0))?;
-                // A bare `schema.name` is ambiguous when a database has the schema's name.
-                let schema = format!("{}.{}", quote(&catalog), quote(&preagg_schema));
-                {
-                    let _schema = schema_lock.lock().unwrap_or_else(PoisonError::into_inner);
-                    conn.execute_batch(&format!("CREATE SCHEMA IF NOT EXISTS {schema}"))?;
-                }
-                conn.execute_batch(&format!(
-                    "CREATE TABLE IF NOT EXISTS {schema}.\"{name}\" AS {sql}"
-                ))?;
-                Ok(catalog)
-            })
-            .await?;
-
-        Ok(vec![catalog, self.preagg_schema.clone(), table])
+        self.run(move |conn| {
+            // The build outlives a dropped request, so it owns the guard.
+            let _guard = guard;
+            let catalog: String =
+                conn.query_row("SELECT current_database()", [], |row| row.get(0))?;
+            // A bare `schema.name` is ambiguous when a database has the schema's name.
+            let schema = format!("{}.{}", quote(&catalog), quote(&preagg_schema));
+            {
+                let _schema = schema_lock.lock().unwrap_or_else(PoisonError::into_inner);
+                conn.execute_batch(&format!("CREATE SCHEMA IF NOT EXISTS {schema}"))?;
+            }
+            conn.execute_batch(&format!(
+                "CREATE TABLE IF NOT EXISTS {schema}.\"{table}\" AS {sql}"
+            ))?;
+            Ok(vec![catalog, preagg_schema, table])
+        })
+        .await
     }
 }
 
