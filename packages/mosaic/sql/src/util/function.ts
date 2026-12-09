@@ -1,9 +1,16 @@
 import type { ExprNode, SQLNode } from '../ast/node.js';
-import type { WindowFunctionName } from '../types.js';
+import type { ExprValue, WindowFunctionName } from '../types.js';
 import { AggregateNode } from '../ast/aggregate.js';
 import { FunctionNode } from '../ast/function.js';
 import { WindowFunctionNode, WindowNode } from '../ast/window.js';
 import { asNode } from './ast.js';
+
+type IntoExpr = ExprValue | undefined;
+/* @internal
+ * `readonly` flips `Array<IntoExpr>` from invariant to covariant over `IntoExpr`.
+ * We need this property to be able to pass in any subset, like `ExprValue`, while remaining assignable.
+ */
+type IntoExprs = readonly IntoExpr[];
 
 /**
  * Test if an AST node is a specific function call.
@@ -22,7 +29,7 @@ export function isFunctionCall(
  * @param name The function name.
  * @param args The function arguments.
  */
-export function fn(name: string, ...args: unknown[]): FunctionNode {
+export function fn(name: string, ...args: IntoExprs): FunctionNode {
   return new FunctionNode(name, argsList(args).map(asNode));
 }
 
@@ -31,7 +38,7 @@ export function fn(name: string, ...args: unknown[]): FunctionNode {
  * @param name The function name.
  * @param args The function arguments.
  */
-export function aggFn(name: string, ...args: unknown[]): AggregateNode {
+export function aggFn(name: string, ...args: IntoExprs): AggregateNode {
   return new AggregateNode(name, argsList(args).map(asNode));
 }
 
@@ -44,7 +51,7 @@ export function aggFn(name: string, ...args: unknown[]): AggregateNode {
  */
 export function winFn(
   name: WindowFunctionName,
-  ...args: unknown[]
+  ...args: IntoExprs
 ): WindowNode {
   return new WindowNode(
     new WindowFunctionNode(name, argsList(args).map(asNode))
@@ -60,8 +67,8 @@ export function winFn(
  *  inputs to AST nodes as needed.
  */
 export function exprList<T>(
-  list: unknown[],
-  cast: ((x: unknown) => T)
+  list: readonly (IntoExpr | IntoExprs)[],
+  cast: (x: ExprValue) => T
 ): T[] {
   return list.flat().filter(x => x != null).map(x => cast(x));
 }
@@ -74,7 +81,7 @@ export function exprList<T>(
  * Use an alternative *cast* function to change this behavior.
  * @param list The list of expression inputs.
  */
-export function nodeList(list: unknown[]): ExprNode[] {
+export function nodeList(list: readonly (IntoExpr | IntoExprs)[]): ExprNode[] {
   return exprList(list, asNode);
 }
 

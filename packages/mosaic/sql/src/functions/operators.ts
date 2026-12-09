@@ -32,7 +32,7 @@ function binaryOp(op: string, left: ExprValue, right: ExprValue) {
  * Logical and (AND) operator.
  * @param clauses The input expressions.
  */
-export function and(...clauses: ExprVarArgs[]) {
+export function and(...clauses: readonly ExprVarArgs[]) {
   return new AndNode(nodeList(clauses));
 }
 
@@ -40,7 +40,7 @@ export function and(...clauses: ExprVarArgs[]) {
  * Logical or (OR) operator.
  * @param clauses The input expressions.
  */
-export function or(...clauses: ExprVarArgs[]) {
+export function or(...clauses: readonly ExprVarArgs[]) {
   return new OrNode(nodeList(clauses));
 }
 
