@@ -255,7 +255,13 @@ func TestCommandPayloadErrors(t *testing.T) {
 			res := httptest.NewRecorder()
 			handler.ServeHTTP(res, httptest.NewRequest(http.MethodPost, "/", strings.NewReader(tt.payload)))
 			require.Equal(t, http.StatusBadRequest, res.Code, res.Body.String())
-			require.True(t, strings.HasPrefix(res.Body.String(), "server: invalid command: "+tt.want), res.Body.String())
+			var failure struct {
+				Error string `json:"error"`
+				Code  string `json:"code"`
+			}
+			require.NoError(t, json.Unmarshal(res.Body.Bytes(), &failure))
+			require.Equal(t, "bad_request", failure.Code)
+			require.True(t, strings.HasPrefix(failure.Error, "server: invalid command: "+tt.want), failure.Error)
 			require.Zero(t, commandCalls.Load())
 		})
 	}
