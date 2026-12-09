@@ -3,9 +3,14 @@ import type {
   Connector,
   ConnectorQueryOptions,
   ConnectorQueryRequest,
-  ExecQueryRequest
+  ConnectorRequest,
+  ExecQueryRequest,
+  PreaggRequest,
+  PreaggResponse
 } from './Connector.js';
-import { abortable, sleep } from '../util/abort.js';
+import { ConnectorError, parseErrorResponse } from './errors.js';
+import { sleep } from '../util/abort.js';
+import { type HeadersOption, resolveHeaders, withParams } from '../util/http.js';
 
 interface RestOptions {
   /** The URI for the DuckDB REST server. */
@@ -14,7 +19,7 @@ interface RestOptions {
    * Request headers as a Headers object, a plain object, or name-value pairs,
    * or a function that returns them before each request.
    */
-  headers?: HeadersInit | (() => HeadersInit | Promise<HeadersInit>);
+  headers?: HeadersOption;
   /** A fetch implementation to use instead of the global fetch. */
   fetch?: typeof fetch;
   /**
@@ -33,6 +38,19 @@ interface RestOptions {
 const RETRY_STATUS = new Set([502, 503]);
 const RETRY_BASE_DELAY = 250;
 const RETRY_MAX_DELAY = 5000;
+
+function errorFromResponse(status: number, contentType: string | null, body: string): ConnectorError {
+  let cause: unknown;
+  if (/^application\/json\s*(;|$)/i.test(contentType?.trim() ?? '')) {
+    try {
+      const err = parseErrorResponse(JSON.parse(body), status);
+      if (err) return err;
+    } catch (err) {
+      cause = err;
+    }
+  }
+  return new ConnectorError(`Query failed with HTTP status ${status}: ${body}`, { status, cause });
+}
 
 /**
  * Connect to a DuckDB server over an HTTP REST interface.
@@ -83,25 +101,22 @@ export class RestConnector implements Connector {
 
   async query(query: ArrowQueryRequest, options?: ConnectorQueryOptions): Promise<ArrayBuffer>;
   async query(query: ExecQueryRequest, options?: ConnectorQueryOptions): Promise<void>;
-  async query(query: ConnectorQueryRequest, { signal }: ConnectorQueryOptions = {}): Promise<unknown> {
+  async query(query: PreaggRequest, options?: ConnectorQueryOptions): Promise<PreaggResponse>;
+  async query(query: ConnectorRequest, { signal }: ConnectorQueryOptions = {}): Promise<unknown> {
     const get = this._method === 'GET' && query.type === 'arrow'
       && Object.keys(query).every(key => key === 'type' || key === 'sql');
     const retries = query.type === 'arrow' ? this._retries : 0;
-    const url = get ? queryURL(this._uri, query) : this._uri;
+    const url = get ? withParams(this._uri, { type: query.type, sql: query.sql }) : this._uri;
     const body = get ? undefined : JSON.stringify(query);
 
     for (let attempt = 0; ; ++attempt) {
-      signal?.throwIfAborted();
-      const init = typeof this._headers === 'function' ? this._headers() : this._headers;
-      const headers = new Headers(
-        await (signal ? abortable(Promise.resolve(init), signal) : init)
-      );
-      signal?.throwIfAborted();
+      const headers = await resolveHeaders(this._headers, signal);
       if (get) {
         headers.delete('Content-Type');
       } else {
         headers.set('Content-Type', 'application/json');
       }
+      if (query.type === 'preagg') headers.set('Accept', 'application/json');
 
       // native fetch throws "Illegal invocation" when called as a method of another object
       const fetchImpl = this._fetch ?? fetch;
@@ -116,7 +131,9 @@ export class RestConnector implements Connector {
           signal
         });
         if (res.ok) {
-          return query.type === 'exec' ? undefined : await res.arrayBuffer();
+          return query.type === 'exec' ? undefined
+            : query.type === 'preagg' ? await res.json()
+            : await res.arrayBuffer();
         }
       } catch (err) {
         if (attempt < retries && err instanceof TypeError) {
@@ -135,19 +152,9 @@ export class RestConnector implements Connector {
         }
       }
 
-      throw new Error(`Query failed with HTTP status ${res.status}: ${await res.text()}`);
+      throw errorFromResponse(res.status, res.headers.get('Content-Type'), await res.text());
     }
   }
-}
-
-function queryURL(uri: string, { type, sql }: ConnectorQueryRequest): string {
-  const end = uri.includes('#') ? uri.indexOf('#') : uri.length;
-  const start = uri.indexOf('?');
-  const search = start >= 0 && start < end;
-  const params = new URLSearchParams(search ? uri.slice(start + 1, end) : '');
-  params.set('type', type);
-  params.set('sql', sql);
-  return `${uri.slice(0, search ? start : end)}?${params}${uri.slice(end)}`;
 }
 
 function backoff(attempt: number): number {

@@ -1,16 +1,19 @@
 import type { Table } from '@uwdata/flechette';
-import type { ExprNode, MaybeArray, Query, SelectClauseNode, SelectQuery } from '@uwdata/mosaic-sql';
+import type { ExprNode, Query, SelectClauseNode, SelectQuery } from '@uwdata/mosaic-sql';
 import { isAggregateExpression, isColumnRef, isDescribeQuery, isSelectQuery } from '@uwdata/mosaic-sql';
-import type { Cache, QueryEntry, QueryType } from './types.js';
+import type { Cache, QueryEntry, QueryRequest } from './types.js';
 import { tableByteLength } from './util/decode-ipc.js';
 import { resolvePositional } from './util/positional.js';
 
 interface GroupEntry {
   entry: QueryEntry;
+  sql: string;
   priority: number;
   index: number;
   removed?: boolean;
 }
+
+type ToSQL = (query: QueryRequest['query']) => string;
 
 interface QueryGroup extends Array<GroupEntry> {
   query?: Query;
@@ -32,12 +35,15 @@ function wait(callback: () => void): unknown {
  * Create a consolidator to combine structurally compatible queries.
  * @param enqueue Query manager enqueue method
  * @param cache Accessor for the client-side query cache (sql -> data)
+ * @param generation Cache generation accessor
+ * @param toSQL Query manager SQL generation method
  * @returns A consolidator object
  */
 export function consolidator(
   enqueue: (entry: QueryEntry, priority?: number) => void,
   cache: () => Cache,
-  generation: () => number = () => 0
+  generation: () => number = () => 0,
+  toSQL: ToSQL = String
 ) {
   let pending: GroupEntry[] = [];
   let id: unknown = 0;
@@ -62,8 +68,15 @@ export function consolidator(
       if (entry.request.type === 'arrow') {
         // wait one frame, gather an ordered list of queries
         // only Apache Arrow is supported, so we can project efficiently
+        let sql: string;
+        try {
+          sql = toSQL(entry.request.query);
+        } catch (err) {
+          entry.result.reject(err);
+          return;
+        }
         id ||= wait(() => run());
-        pending.push({ entry, priority, index: pending.length });
+        pending.push({ entry, sql, priority, index: pending.length });
       } else {
         enqueue(entry, priority);
       }
@@ -97,8 +110,8 @@ function entryGroups(entries: GroupEntry[], cache: Cache): QueryGroup[] {
   const groupMap = new Map<string, QueryGroup>();
 
   for (const query of entries) {
-    const { entry: { request } } = query;
-    const key = consolidationKey(request.query, cache);
+    const { entry: { request }, sql } = query;
+    const key = consolidationKey(request.query, sql, cache);
     if (!groupMap.has(key)) {
       const list: QueryGroup = [];
       groups.push(list);
@@ -116,18 +129,11 @@ function entryGroups(entries: GroupEntry[], cache: Cache): QueryGroup[] {
  * If a query is found in the cache, it is exempted from consolidation,
  * which is indicated by returning the precise query SQL as the key.
  * @param query The input query.
+ * @param sql The SQL sent for the query, which is also its cache key.
  * @param cache The query cache (sql -> data).
  * @returns a key string
  */
-function consolidationKey(query: MaybeArray<QueryType>, cache: Cache): string {
-  // collapse query array into a single key, preventing consolidation
-  if (Array.isArray(query)) {
-    return query.map(q => consolidationKey(q, cache)).join(';\n');
-  }
-
-  // the sql string is the default key
-  const sql = `${query}`;
-
+function consolidationKey(query: QueryRequest['query'], sql: string, cache: Cache): string {
   // attempt to consolidate non-cached select queries
   if (isSelectQuery(query) && !cache.get(sql)) {
     if (
@@ -223,9 +229,9 @@ function consolidate(
  */
 function shouldConsolidate(group: QueryGroup): boolean {
   if (group.length > 1) {
-    const sql = `${group[0].entry.request.query}`;
+    const { sql } = group[0];
     for (let i = 1; i < group.length; ++i) {
-      if (sql !== `${group[i].entry.request.query}`) {
+      if (sql !== group[i].sql) {
         return true;
       }
     }
@@ -319,7 +325,7 @@ async function processResults(
   // update cache and pass extract to original issuer
   const describe = isDescribeQuery(query!);
   const bytes = tableByteLength(data) ?? 0;
-  group.forEach(({ entry, removed }, index) => {
+  group.forEach(({ entry, removed, sql }, index) => {
     if (removed) return;
     const { request, result } = entry;
     const map = maps[index];
@@ -327,7 +333,7 @@ async function processResults(
       : map ? projectResult(data, map)
       : data;
     if (request.cache && issued === generation()) {
-      cache().set(String(request.query), extract, bytes);
+      cache().set(sql, extract, bytes);
     }
     result.resolve(extract);
   });
