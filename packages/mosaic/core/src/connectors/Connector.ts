@@ -49,13 +49,12 @@ export interface Connector {
 /**
  * Serve a `preagg` request with the connector's own `exec`, for connectors
  * that run DuckDB in-process and have no server to delegate to. The table
- * is written to the given schema of the current database, so a persistent
+ * is written to the `mosaic` schema of the current database, so a persistent
  * database keeps it across sessions.
  */
 export async function materializeWithExec(
   connector: Connector,
   sql: string,
-  schemaName = 'mosaic',
   options?: ConnectorQueryOptions
 ): Promise<PreaggResponse> {
   const [{ catalog, hash }] = decodeIPC(await connector.query({
@@ -63,7 +62,7 @@ export async function materializeWithExec(
     sql: `SELECT current_database() AS catalog, left(sha256(${literal(sql)}), 16) AS hash`
   }, options)).toArray();
   // a bare `schema.name` is ambiguous when a database has the schema's name
-  const schema = new TableRefNode([catalog, schemaName]);
+  const schema = new TableRefNode([catalog, 'mosaic']);
   const ref = new TableRefNode([...schema.table, `preagg_${hash}`]);
   await connector.query({
     type: 'exec',

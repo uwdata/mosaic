@@ -21,8 +21,6 @@ interface DuckDBWASMConnectorOptions extends DuckDBWASMOptions {
   connection?: duckdb.AsyncDuckDBConnection;
   /** Optional database config. */
   config?: duckdb.DuckDBConfig;
-  /** Schema in which to create pre-aggregated tables (default `'mosaic'`). */
-  preaggSchema?: string;
 }
 
 /**
@@ -42,7 +40,6 @@ export class DuckDBWASMConnector implements Connector {
   public _db?: duckdb.AsyncDuckDB;
   public _con?: duckdb.AsyncDuckDBConnection;
   public _config?: duckdb.DuckDBConfig;
-  public _preaggSchema?: string;
   public _loadPromise?: Promise<unknown>;
 
   /**
@@ -50,12 +47,11 @@ export class DuckDBWASMConnector implements Connector {
    * @param options Connector options.
    */
   constructor(options: DuckDBWASMConnectorOptions = {}) {
-    const { duckdb, connection, config, preaggSchema, ...opts } = options;
+    const { duckdb, connection, config, ...opts } = options;
     this._options = opts;
     this._db = duckdb;
     this._con = connection;
     this._config = config;
-    this._preaggSchema = preaggSchema;
   }
 
   /**
@@ -83,7 +79,7 @@ export class DuckDBWASMConnector implements Connector {
   async query(query: PreaggRequest): Promise<PreaggResponse>;
   async query(query: ConnectorRequest): Promise<unknown> {
     const { type, sql } = query;
-    if (type === 'preagg') return materializeWithExec(this, sql, this._preaggSchema);
+    if (type === 'preagg') return materializeWithExec(this, sql);
     const con = await this.getConnection();
     const result = await getArrowIPC(con, sql);
     return type === 'exec' ? undefined : result;

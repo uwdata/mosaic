@@ -9,29 +9,22 @@ import type {
 } from './Connector.js';
 import { materializeWithExec } from './Connector.js';
 
-export interface NodeConnectorOptions {
-  /** Schema in which to create pre-aggregated tables (default `'mosaic'`). */
-  preaggSchema?: string;
-}
-
 /**
  * A Mosaic Connector backed by an in-process Node.js DuckDB instance.
  * Requires the optional peer dependency `@uwdata/mosaic-duckdb`.
  */
 export class NodeConnector implements Connector {
   protected _db: DuckDB;
-  protected _preaggSchema?: string;
 
-  static async make(db?: DuckDB, options?: NodeConnectorOptions) {
-    const connector = new NodeConnector(db, options);
+  static async make(db?: DuckDB) {
+    const connector = new NodeConnector(db);
     // make sure initialization is complete
     await connector._db._init;
     return connector;
   }
 
-  constructor(db: DuckDB = new DuckDB(), { preaggSchema }: NodeConnectorOptions = {}) {
+  constructor(db: DuckDB = new DuckDB()) {
     this._db = db;
-    this._preaggSchema = preaggSchema;
   }
 
   /**
@@ -44,7 +37,7 @@ export class NodeConnector implements Connector {
   async query(query: PreaggRequest): Promise<PreaggResponse>;
   async query(query: ConnectorRequest): Promise<unknown> {
     const { type, sql } = query;
-    if (type === 'preagg') return materializeWithExec(this, sql, this._preaggSchema);
+    if (type === 'preagg') return materializeWithExec(this, sql);
     return type === 'exec' ? this._db.exec(sql) : this._db.arrowBuffer(sql);
   }
 }
