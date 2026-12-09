@@ -1,12 +1,14 @@
 import { type CreateTableOptions, Query } from '../ast/query.js';
 import { VerbatimNode } from '../ast/verbatim.js';
 import { createTable } from './create.js';
-import { sqlFrom } from './sql-from.js';
+import { sqlFrom, type Value } from './sql-from.js';
 
 type Options =
   & { select?: string[]; }
   & CreateTableOptions
   & Record<string, unknown>;
+
+type JSONValue = string | number | boolean | { [key: string]: JSONValue } | JSONValue[];
 
 export function load(
   method: string,
@@ -62,10 +64,11 @@ export function loadSpatial(tableName: string, fileName: string, options: Option
 
 export function loadObjects(
   tableName: string,
-  data: (Record<string,unknown>)[],
+  data: readonly Record<string, Value | JSONValue>[],
   options: Options = {}
 ) {
   const { select = ['*'], ...opt } = options;
+  // @ts-expect-error either `asLiteral` is too narrow, or `DataJSONObjects.data` is too wide
   const values = sqlFrom(data);
   const query = select.length === 1 && select[0] === '*'
     ? values

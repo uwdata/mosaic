@@ -13,6 +13,7 @@ import { asNode } from '../util/ast.js';
  */
 export function cond(when?: ExprValue, then?: ExprValue, other?: ExprValue) {
   return when
+    // @ts-expect-error `asNode` doesn't support undefined?
     ? new CaseNode(undefined, [new WhenNode(asNode(when), asNode(then))], asNode(other))
     : new CaseNode();
 }
