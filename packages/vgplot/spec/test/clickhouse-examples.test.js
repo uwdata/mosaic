@@ -59,6 +59,7 @@ describe.skipIf(!enabled)('gallery examples on ClickHouse', () => {
 
   describe('pre-aggregation', () => {
     const database = 'preagg_test';
+    /** @type {import('@uwdata/mosaic-sql').ScaleOptions} */
     const scale = { type: 'linear', domain: [0, 10], range: [0, 100] };
     const measures = { n: count(), total: sum('y'), mean: avg('y'), low: min('y'), high: max('y') };
 
@@ -107,7 +108,7 @@ describe.skipIf(!enabled)('gallery examples on ClickHouse', () => {
           await new Promise(resolve => setTimeout(resolve, 0));
         } while (client.pending !== pending);
         const table = await coordinator.query(
-          Query.from('t').select(measures).where(selection.predicate(client))
+          Query.from('t').select(measures).where(selection.predicate(client) ?? [])
         );
         return { rows: client.rows, expected: plain(table) };
       }
@@ -124,8 +125,9 @@ describe.skipIf(!enabled)('gallery examples on ClickHouse', () => {
       const { rows, expected } = await update(clause({}));
 
       expect(problems).toEqual([]);
-      expect(coordinator.preaggregator.entries.get(client).table.table)
-        .toEqual(['mosaic', expect.stringMatching(/^preagg_[0-9a-f]{16}$/)]);
+      expect(coordinator.preaggregator.entries.get(client)).toMatchObject({
+        table: { table: ['mosaic', expect.stringMatching(/^preagg_[0-9a-f]{16}$/)] }
+      });
       expect(sent.filter(sql => sql.startsWith('CREATE OR REPLACE TABLE'))).toHaveLength(1);
       expect(sent.at(-2)).toContain('FROM "mosaic"."preagg_');
       expect(rows).toEqual(expected);
