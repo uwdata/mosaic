@@ -103,7 +103,7 @@ describe('PreAggregator preagg requests', () => {
     const sel = Selection.crossfilter();
     const a = await aggregateClient(mc, sel);
     const b = await aggregateClient(mc, sel);
-    const queries = () => connector.sql().filter(sql => sql.includes(`WHERE ("dim" IN ('a'))`));
+    const queries = () => connector.sql().filter(sql => sql.includes('WHERE ("dim" IN (\'a\'))'));
 
     sel.update(clausePoint('dim', 'a', { source: a.client }));
     await flush();
@@ -114,7 +114,7 @@ describe('PreAggregator preagg requests', () => {
     connector.fail(new Error('build failed'));
     connector.complete();
     await settled(a.client, b.client);
-    expect(queries()).toEqual([`SELECT count(*) AS "measure" FROM "testData" WHERE ("dim" IN ('a'))`]);
+    expect(queries()).toEqual(['SELECT count(*) AS "measure" FROM "testData" WHERE ("dim" IN (\'a\'))']);
     expect(b.results).toHaveLength(2);
   });
 
