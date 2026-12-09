@@ -20,13 +20,13 @@ After any change to the vgplot spec types (or the generator), regenerate:
 pnpm run generate:python-api
 ```
 
-This rebuilds the schema, runs [`bin/generate-python-api.js`], and formats the
+This rebuilds the schema, runs [`scripts/generate-python-api.ts`], and formats the
 output into [`vgplot/_generated/`]. Commit the regenerated files.
 
 CI fails if the committed [`vgplot/_generated/`] output does not match a fresh
 regeneration, so the generated code always matches the schema.
 
-[`bin/generate-python-api.js`]: ../../../bin/generate-python-api.js
+[`scripts/generate-python-api.ts`]: ../spec/scripts/generate-python-api.ts
 [`vgplot/_generated/`]: ./vgplot/_generated/__init__.py
 
 ## Adding a new mark, attribute, or transform

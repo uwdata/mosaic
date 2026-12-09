@@ -23,11 +23,12 @@ widget = MosaicWidget()
 widget
 ```
 
-The widget constructor take three arguments which are all optional.
+The widget constructor takes the following arguments, which are all optional.
 
 * `spec`, a Mosaic specification as a dictionary. This argument is optional and can be set later via the `spec` traitlet.
 * `con`, a DuckDB connection. If `None`, the widget will create a connection to an in-memory database.
 * `data`, a dictionary of data frames that should be added to the database connection. The keys of the dictionary are the table names.
+* `preagg_schema`, the schema (default `"mosaic"`) in which the widget creates pre-aggregated tables in the database connection. It can also be set later via the `preagg_schema` traitlet.
 
 A widget has a `spec` traitlet that can be used to set the Mosaic specification. A widget automatically updates when the specification changes. A widget also has a `params` traitlet, which updates automatically with params in the widget. The params are a dictionary from parameter name to the current `value` of the parameter and the `predicate` which can be used as the WHERE clause in a SQL query.
 
