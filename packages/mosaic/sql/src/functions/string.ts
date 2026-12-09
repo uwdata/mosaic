@@ -2,7 +2,7 @@ import type { ExprValue, StringValue } from '../types.js';
 import { asLiteral } from '../util/ast.js';
 import { argsList, fn } from '../util/function.js';
 
-function strFn(name: string, expr: ExprValue, ...args: unknown[]) {
+function strFn(name: string, expr: ExprValue, ...args: (StringValue | undefined)[]) {
   return fn(name, expr, ...(argsList(args).map(asLiteral)));
 }
 
