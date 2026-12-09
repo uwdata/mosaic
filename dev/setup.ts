@@ -26,7 +26,6 @@ export function clear(api = vg) {
   const { coordinator, namedPlots } = api.context;
   for (const client of coordinator.clients) client.destroy();
   coordinator.clear();
-  coordinator.preaggregator.clear();
   namedPlots.clear();
 }
 

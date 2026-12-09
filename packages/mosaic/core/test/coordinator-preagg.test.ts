@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { clickHouseCodeGenerator, count, Query, sum, TableRefNode } from '@uwdata/mosaic-sql';
 import { clausePoint, Coordinator, Selection } from '../src/index.js';
+import { ConnectorError } from '../src/connectors/errors.js';
 import { PreAggregateInfo } from '../src/preagg/PreAggregator.js';
 import { aggregateClient, flush, MockPreaggConnector, preaggCoordinator, settled } from './util/preagg-connector.js';
 import { TestClient } from './util/test-client.js';
@@ -193,12 +194,14 @@ describe('PreAggregator preagg requests', () => {
   });
 
   it('falls back and cools down when the connector cannot transport preagg', async () => {
-    const connector = new MockPreaggConnector({ supportsPreagg: false });
+    const connector = new MockPreaggConnector();
     const mc = preaggCoordinator(connector);
     const { client, sel } = await aggregateClient(mc);
 
     const source = {};
     sel.update(clausePoint('dim', 'a', { source }));
+    await flush();
+    connector.fail(new ConnectorError('Unsupported command: preagg', { code: 'unsupported_command' }));
     await settled(client);
     expect(connector.preaggRequests).toHaveLength(1);
     expect(connector.sql().at(-1)).toContain('FROM "testData" WHERE ("dim" IN (\'a\'))');
@@ -213,7 +216,7 @@ describe('PreAggregator preagg requests', () => {
     const connector = new MockPreaggConnector();
     const mc = preaggCoordinator(connector);
     const { client, sel } = await aggregateClient(mc);
-    const registry = mc.preaggregator.registry!;
+    const registry = mc.preaggregator.registry;
 
     sel.update(clausePoint('dim', 'a', { source: {} }));
     await flush();

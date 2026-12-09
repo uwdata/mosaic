@@ -22,7 +22,7 @@ export interface PreAggregateOptions {
   /**
    * Approximate distinct count and quantile aggregates using mergeable
    * sketches from the DuckDB `datasketches` extension (default false). The
-   * extension must be installed; this manager only loads it. Use
+   * extension must already be loaded. Use
    * `true` to enable both, or an object with `distinct` and `quantile` flags
    * to enable them individually (unspecified flags default to false). This
    * setting can be updated later via the `useSketches` property.
@@ -113,8 +113,8 @@ export class PreAggregator {
    * Set the sketch approximation state of this manager. Selected distinct
    * count and quantile aggregates are approximated using mergeable sketches
    * from the DuckDB `datasketches` extension, enabling pre-aggregation for
-   * these otherwise unsupported aggregates. The extension must be installed;
-   * this manager only loads it. Use `true`
+   * these otherwise unsupported aggregates. The extension must already be
+   * loaded. Use `true`
    * or `false` to enable or disable both, or an object with `distinct` and
    * `quantile` flags (unspecified flags default to false). Upon changes, any
    * local state is cleared.
@@ -186,7 +186,7 @@ export class PreAggregator {
     // if we have cached active columns, check for updates or exit
     if (this.active) {
       // if the active clause source or its active columns changed, clear the state
-      // this cancels outstanding requests and clears the local cache
+      // this clears the local cache
       // a clear also sets this.active to null
       if (
         this.active.source !== source ||
@@ -270,7 +270,7 @@ export class PreAggregator {
   }
 
   private createSQL(info: PreAggregateInfo): string {
-    return info.create.toString(this.mc.manager.sqlCodegen());
+    return info.sql ??= info.create.toString(this.mc.manager.sqlCodegen());
   }
 
   private materialize(info: PreAggregateInfo): Promise<void> {
@@ -554,6 +554,8 @@ export class PreAggregateInfo {
   table: TableRefNode | null;
   /** The SQL query used to generate the materialized view. */
   create: SelectQuery;
+  /** The text of `create` once generated, which keys the registry. */
+  sql?: string;
   /**
    * A result promise returned for the materialized view creation query.
    * Null values indicate that a creation query failed and there is no view.
