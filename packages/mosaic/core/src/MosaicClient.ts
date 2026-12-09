@@ -147,6 +147,8 @@ export class MosaicClient {
 
   /**
    * Called by the coordinator to inform the client that a query is pending.
+   * If the client disconnects before the query completes, neither
+   * `queryResult` nor `queryError` is called.
    * @returns this
    */
   queryPending(): this {

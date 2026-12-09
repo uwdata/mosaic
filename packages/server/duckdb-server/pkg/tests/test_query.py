@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import functools
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from typing import Literal as L  # ruff: ignore[camelcase-imported-as-acronym]
 
@@ -9,6 +10,10 @@ import msgspec
 import pyarrow as pa
 import pytest
 from httpx2 import RequestError
+
+from pkg.db import Database
+from pkg.protocols import Sql
+from pkg.servers.common import ENV_PREAGG_SCHEMA
 
 if TYPE_CHECKING:
     from typing import LiteralString
@@ -24,11 +29,15 @@ LB, RB = "{}"
 
 
 @functools.lru_cache(128)
-def _query_string(sql: LiteralString, type: L["arrow", "exec"], /) -> LiteralString:
+def _query_string(
+    sql: LiteralString, type: L["arrow", "exec", "preagg"], /
+) -> LiteralString:
     return f'{LB}"sql":"{sql}","type":"{type}"{RB}'
 
 
-def q(sql: LiteralString, /, type: L["arrow", "exec"] = "arrow") -> QueryParams:
+def q(
+    sql: LiteralString, /, type: L["arrow", "exec", "preagg"] = "arrow"
+) -> QueryParams:
     return {"query": _query_string(sql, type)}
 
 
@@ -65,3 +74,45 @@ def test_buffer(real_server_session: httpx2.Client) -> None:
         table = reader.read_all()
     expected = pa.table({"b": [2]}, schema=pa.schema({"b": pa.int32()}))
     assert table.equals(expected)
+
+
+def test_query_preagg(client_session: TestClient) -> None:
+    def preagg() -> dict[str, Any]:
+        response = client_session.get("/", params=q("SELECT 42 AS answer", "preagg"))
+        return msgspec.json.decode(raise_for_status(response).content)
+
+    first, second = preagg(), preagg()
+    catalog, schema, table = first["reference"]
+    assert (catalog, schema) == ("memory", "mosaic")
+    assert table.startswith("preagg_")
+    assert second["reference"] == first["reference"]
+    assert datetime.fromisoformat(first["createdAt"]).tzinfo is not None
+
+    sql = f'SELECT answer FROM mosaic."{table}"'
+    query = msgspec.json.encode({"type": "arrow", "sql": sql}).decode()
+    response = client_session.get("/", params={"query": query})
+    with pa.ipc.open_stream(raise_for_status(response).read()) as reader:
+        assert reader.read_all().column("answer").to_pylist() == [42]
+
+
+def test_query_preagg_in_database_named_mosaic(client_session: TestClient) -> None:
+    def get(sql: LiteralString, type: L["exec", "preagg"]) -> httpx2.Response:
+        return raise_for_status(client_session.get("/", params=q(sql, type)))
+
+    get("ATTACH ':memory:' AS mosaic", "exec")
+    try:
+        response = get("SELECT 7 AS answer", "preagg")
+    finally:
+        get("DETACH mosaic", "exec")
+    reference = msgspec.json.decode(response.content)["reference"]
+    assert reference[:2] == ["memory", "mosaic"]
+
+
+def test_preagg_schema(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(ENV_PREAGG_SCHEMA, "custom")
+    with Database.from_env() as db:
+        catalog, schema, table = db.preagg(Sql("SELECT 7 AS answer"))
+        assert (catalog, schema) == ("memory", "custom")
+        assert db.con.execute(f'SELECT answer FROM custom."{table}"').fetchall() == [
+            (7,)
+        ]
