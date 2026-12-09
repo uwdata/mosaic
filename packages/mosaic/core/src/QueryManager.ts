@@ -168,6 +168,17 @@ export class QueryManager {
   }
 
   /**
+   * Clear the query cache and fence in-flight requests so that results
+   * issued before this call neither populate the cache when they complete
+   * nor satisfy requests issued after it.
+   */
+  invalidate(): void {
+    this._generation += 1;
+    this.clientCache.clear();
+    this.inflight.clear();
+  }
+
+  /**
    * Generate the SQL sent to the connector for a query, in the current
    * dialect. This string is also the query cache key.
    * @param query The query or queries.

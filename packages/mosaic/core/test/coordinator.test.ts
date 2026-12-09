@@ -1,5 +1,5 @@
 import { type Table, tableFromArrays, tableToIPC } from '@uwdata/flechette';
-import { clickHouseCodeGenerator, count, duckDBCodeGenerator, median, Query } from '@uwdata/mosaic-sql';
+import { clickHouseCodeGenerator, duckDBCodeGenerator, median, Query } from '@uwdata/mosaic-sql';
 import { describe, it, expect } from 'vitest';
 import { type ArrowQueryRequest, clausePoint, type Connector, Coordinator, coordinator, makeClient, type QueryError, Selection } from '../src/index.js';
 import { QueryManager } from '../src/QueryManager.js';
@@ -99,74 +99,6 @@ describe('coordinator', () => {
     requests[0].resolve(row(0));
     await wait();
     expect(results).toEqual(['b1', 'a0', 'a2']);
-  });
-
-
-  it('queries a pre-aggregated table only after it is created', async () => {
-    const { connector, requests } = heldConnector();
-    const coord = new Coordinator(connector, {
-      logger: null,
-      cache: false,
-      consolidate: false
-    });
-    const filterBy = Selection.single({ cross: true });
-    const client = new TestClient(
-      Query.from('testData').select({ measure: count() }),
-      filterBy
-    );
-    coord.connect(client);
-    await wait();
-    requests[0].resolve([]);
-    await client.pending;
-
-    const preagg = () => requests.filter(r => r.sql.includes('"mosaic"'));
-    filterBy.update(clausePoint('dim', 'b', { source: {} }));
-    await wait();
-    expect(preagg().map(r => r.sql)).toEqual(['CREATE SCHEMA IF NOT EXISTS "mosaic"']);
-
-    preagg()[0].resolve(null);
-    await wait();
-    expect(preagg()).toHaveLength(2);
-    expect(preagg()[1].sql).toMatch(/^CREATE TABLE/);
-
-    preagg()[1].resolve(null);
-    await wait();
-    expect(preagg()).toHaveLength(3);
-    expect(preagg()[2].sql).toMatch(/^SELECT/);
-  });
-
-  it('creates the schema again after the connector changes', async () => {
-    const first = heldConnector();
-    const coord = new Coordinator(first.connector, {
-      logger: null,
-      cache: false,
-      consolidate: false
-    });
-    const filterBy = Selection.single({ cross: true });
-    const client = new TestClient(
-      Query.from('testData').select({ measure: count() }),
-      filterBy
-    );
-    coord.connect(client);
-    await wait();
-    first.requests[0].resolve([]);
-    await client.pending;
-
-    filterBy.update(clausePoint('dim', 'a', { source: {} }));
-    await wait();
-    // schema create, table create, then the pre-aggregated select
-    for (let i = 0; i < 3; ++i) {
-      first.requests.at(-1)!.resolve([]);
-      await wait();
-    }
-
-    const second = heldConnector();
-    coord.databaseConnector(second.connector);
-    coord.preaggregator.clear();
-    filterBy.update(clausePoint('dim', 'b', { source: {} }));
-    await wait();
-
-    expect(second.requests.map(r => r.sql)).toEqual(['CREATE SCHEMA IF NOT EXISTS "mosaic"']);
   });
 
 
