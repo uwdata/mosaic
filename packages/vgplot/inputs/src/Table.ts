@@ -108,7 +108,7 @@ export class Table extends Input {
     rowBatch = 100,
     as,
   }: TableOptions = {}) {
-    super(filterBy, element, null);
+    super(filterBy, element);
 
     this.id = `table-${++_id}`;
     this.element.setAttribute('id', this.id);
