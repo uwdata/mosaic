@@ -3,8 +3,11 @@ import type {
   Connector,
   ConnectorQueryOptions,
   ConnectorQueryRequest,
-  ExecQueryRequest
+  ExecQueryRequest,
+  PreaggRequest,
+  PreaggResponse
 } from './Connector.js';
+import { ConnectorError } from './errors.js';
 import { type HeadersOption, resolveHeaders, withParams } from '../util/http.js';
 
 interface ClickHouseOptions {
@@ -46,7 +49,11 @@ export class ClickHouseConnector implements Connector {
 
   async query(query: ArrowQueryRequest, options?: ConnectorQueryOptions): Promise<ArrayBuffer>;
   async query(query: ExecQueryRequest, options?: ConnectorQueryOptions): Promise<void>;
+  async query(query: PreaggRequest, options?: ConnectorQueryOptions): Promise<PreaggResponse>;
   async query({ type, sql }: ConnectorQueryRequest, { signal }: ConnectorQueryOptions = {}): Promise<unknown> {
+    if (type === 'preagg') {
+      throw new ConnectorError('ClickHouseConnector does not support preagg requests.');
+    }
     const headers = await resolveHeaders(this._headers, signal);
     if (this._user != null) headers.set('X-ClickHouse-User', this._user);
     if (this._password != null) headers.set('X-ClickHouse-Key', this._password);

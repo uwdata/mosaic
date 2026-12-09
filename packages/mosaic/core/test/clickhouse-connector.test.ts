@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ClickHouseConnector } from '../src/connectors/clickhouse.js';
+import { ConnectorError } from '../src/connectors/errors.js';
 
 type FetchMock = ReturnType<typeof mockFetch>;
 
@@ -33,6 +34,14 @@ describe('ClickHouseConnector', () => {
       output_format_arrow_compression_method: 'none',
       default_format: 'ArrowStream'
     });
+  });
+
+  it('rejects preagg requests without contacting the server', async () => {
+    const fetchMock = mockFetch();
+    const connector = new ClickHouseConnector({ fetch: fetchMock });
+
+    await expect(connector.query({ type: 'preagg', sql: 'SELECT 1' })).rejects.toBeInstanceOf(ConnectorError);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('runs exec queries without an output format', async () => {

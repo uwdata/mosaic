@@ -102,15 +102,16 @@ export class Coordinator {
     if (timeout !== undefined) this.manager.timeout(timeout);
     this.manager.consolidate(consolidate);
     if (sqlCodegen) this.manager.sqlCodegen(sqlCodegen);
+    this.preaggregator = new PreAggregator(this, preagg);
     this.databaseConnector(db);
     this.logger(logger);
     this.clear();
-    this.preaggregator = new PreAggregator(this, preagg);
   }
 
   /**
    * Clear the coordinator state. Pending queries are rejected, and in-flight
-   * queries other than exec queries are aborted.
+   * queries other than exec queries are aborted. Clearing the cache also
+   * resets the pre-aggregator, forgetting any server-assigned table references.
    * @param options Options object.
    * @param options.clients If true, disconnect all clients.
    * @param options.cache If true, clear the query cache.
@@ -124,20 +125,24 @@ export class Coordinator {
       this.clients?.forEach(client => this.disconnect(client));
       this.clients = new Set;
     }
-    if (cache) this.manager.cache().clear();
+    if (cache) {
+      this.manager.invalidate();
+      this.preaggregator?.reset();
+    }
   }
 
   /**
-   * Get or set the database connector.
+   * Get or set the database connector. Replacing the connector forgets
+   * tables materialized through the previous connector.
    * @param db The database connector to use.
    * @returns The current database connector.
    */
   databaseConnector(): Connector | null;
   databaseConnector(db: Connector): Connector;
   databaseConnector(db?: Connector): Connector | null {
-    return db
-      ? this.manager.connector(db)
-      : this.manager.connector();
+    if (!db) return this.manager.connector();
+    if (this.manager.connector() !== db) this.preaggregator?.reset();
+    return this.manager.connector(db);
   }
 
   /**
@@ -246,6 +251,7 @@ export class Coordinator {
     priority: number = Priority.Normal
   ): Promise<unknown> {
     client.queryPending();
+    nextTicket(client);
     const prior = this.lastUpdate.get(client);
     const connection = this.connections.get(client);
     const current = () => this.connections.get(client) === connection;
@@ -282,12 +288,12 @@ export class Coordinator {
   /**
    * Issue a query request for a client. If the query is null or undefined,
    * the client is simply updated. Otherwise `updateClient` is called. As a
-   * side effect, this method clears the current preaggregator state.
+   * side effect, this method clears the client's pre-aggregation entry.
    * @param client The client to update.
    * @param query The query to issue.
    */
   requestQuery(client: MosaicClient, query?: QueryType | null): Promise<unknown> {
-    this.preaggregator.clear();
+    this.preaggregator.entries.delete(client);
     return query
       ? this.updateClient(client, query)
       : Promise.resolve(client.update());
@@ -331,6 +337,7 @@ export class Coordinator {
     const requests = this.connections.get(client)!;
     this.connections.delete(client);
     this.manager.cancel([...requests]);
+    this.preaggregator.entries.delete(client);
     client.coordinator = null;
 
     const group = filterGroups?.get(client.filterBy!);
@@ -398,6 +405,13 @@ function activateSelection(
 }
 
 const selectionUpdates = new WeakMap<MosaicClient, { inflight: number; dirty: boolean }>();
+const updateTickets = new WeakMap<MosaicClient, number>();
+
+function nextTicket(client: MosaicClient): number {
+  const ticket = (updateTickets.get(client) ?? 0) + 1;
+  updateTickets.set(client, ticket);
+  return ticket;
+}
 
 /**
  * Process an updated selection value by updating each associated client.
@@ -463,22 +477,53 @@ async function updateClientSelection(mc: Coordinator, selection: Selection, clie
   if (!client.initialized) await client.pending;
   if (!mc.clients.has(client)) return;
 
+  const { preaggregator } = mc;
   const { active } = selection;
-  const info = mc.preaggregator.request(client, selection, active);
+  const info = preaggregator.request(client, selection, active);
+  const resetGeneration = preaggregator.resetGeneration;
+  let waited = false;
 
   if (info?.skip) {
     if (!deferred) return;
   } else if (info?.result) {
-    const created = await info.result.then(() => true, () => false);
-    if (!mc.clients.has(client)) return;
-    if (created) {
-      const result = await mc.updateClient(client, info.query(active));
+    // after each await below, a newer update for this client or its
+    // disconnection makes this one moot
+    let ticket = nextTicket(client);
+    const superseded = () => updateTickets.get(client) !== ticket || !mc.clients.has(client);
+    const update = (query: QueryType) => {
+      const pending = mc.updateClient(client, query);
+      ticket = updateTickets.get(client)!;
+      return pending;
+    };
+
+    // synchronized clients (plot marks) must hold their render for the build
+    client.queryPending();
+    const built = await info.result.then(() => true, () => false);
+    waited = true;
+    if (superseded()) return;
+
+    // a reset() during the wait bumps the generation and invalidates info
+    if (built && preaggregator.resetGeneration === resetGeneration) {
+      const table = info.table;
+      const result = await update(info.query(active));
       if (!(result instanceof QueryError)) return;
+      if (superseded()) return;
+      // the server may have dropped the table; recover() rebuilds it
+      // when the error names that table, then we retry once
+      const recovered = await preaggregator.recover(client, info, table, result.cause);
+      if (superseded()) return;
+      if (recovered && preaggregator.entries.get(client) === info) {
+        const retried = await update(info.query(active));
+        if (!(retried instanceof QueryError)) return;
+        if (superseded()) return;
+      }
     }
-    // a failed create or select degrades to the standard query rather than an error
+    // a failed build or select degrades to the standard query rather than an error
   }
 
-  const filter = selection.predicate(client, deferred);
+  // a client that became the active source while it waited still owes a
+  // result for the update it waited on, so it must not skip itself
+  const filter = selection.predicate(client, deferred || waited);
   if (!filter) return;
   await mc.updateClient(client, client.query(filter)!);
 }
