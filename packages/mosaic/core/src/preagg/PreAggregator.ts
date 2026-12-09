@@ -65,6 +65,7 @@ export class PreAggregator {
   public entries: Map<MosaicClient, PreAggregateInfo | typeof Skip | null>;
   public readonly registry: PreAggregateRegistry;
   public resetGeneration = 0;
+  private mc: Coordinator;
   private active: ActiveColumnsResult | null;
   private _enabled: boolean;
   private _useSketches: Required<SketchOptions>;
@@ -78,6 +79,7 @@ export class PreAggregator {
     enabled = true,
     useSketches = false
   }: PreAggregateOptions = {}) {
+    this.mc = coordinator;
     this.entries = new Map();
     this.active = null;
     this._enabled = enabled;
@@ -258,17 +260,21 @@ export class PreAggregator {
     if (this.entries.get(client) !== info) return false;
     if (!isMissingTableError(error, table)) return false;
 
-    this.registry.invalidate(info.create.toString(), table);
+    this.registry.invalidate(this.createSQL(info), table);
     return this.materialize(info).then(() => true, () => false);
   }
 
   private isCurrent(info: PreAggregateInfo): boolean {
     return info.result !== null
-      && (info.table === null || this.registry.lookup(info.create.toString()) === info.table);
+      && (info.table === null || this.registry.lookup(this.createSQL(info)) === info.table);
+  }
+
+  private createSQL(info: PreAggregateInfo): string {
+    return info.create.toString(this.mc.manager.sqlCodegen());
   }
 
   private materialize(info: PreAggregateInfo): Promise<void> {
-    const result = this.registry.request(info.create.toString()).then(table => info.bind(table));
+    const result = this.registry.request(this.createSQL(info)).then(table => info.bind(table));
     result.catch(() => {
       if (info.result === result) info.result = null;
     });

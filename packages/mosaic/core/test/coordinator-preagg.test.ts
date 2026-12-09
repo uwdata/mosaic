@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { count, Query, TableRefNode } from '@uwdata/mosaic-sql';
+import { clickHouseCodeGenerator, count, Query, sum, TableRefNode } from '@uwdata/mosaic-sql';
 import { clausePoint, Coordinator, Selection } from '../src/index.js';
 import { PreAggregateInfo } from '../src/preagg/PreAggregator.js';
 import { aggregateClient, flush, MockPreaggConnector, preaggCoordinator, settled } from './util/preagg-connector.js';
+import { TestClient } from './util/test-client.js';
 
 describe('PreAggregator preagg requests', () => {
   it('bounds builds by the coordinator timeout only when one is set', async () => {
@@ -41,6 +42,28 @@ describe('PreAggregator preagg requests', () => {
     expect(info.table!.table).toEqual(response.reference);
     expect(connector.sql()[1]).toContain(`FROM "memory"."mosaic_scope_test"."${response.reference.at(-1)}" WHERE ("active0" IN ('b'))`);
     expect(results).toHaveLength(2);
+  });
+
+  it('builds and reads with the SQL dialect of the coordinator', async () => {
+    const connector = new MockPreaggConnector();
+    const mc = new Coordinator(connector, {
+      logger: null,
+      cache: false,
+      consolidate: false,
+      sqlCodegen: clickHouseCodeGenerator
+    });
+    const sel = Selection.single({ cross: true });
+    const client = new TestClient(Query.from('testData').select({ measure: sum('x') }), sel);
+    mc.connect(client);
+    await client.pending;
+
+    sel.update(clausePoint('dim', 'b', { source: {} }));
+    await flush();
+    expect(connector.preaggRequests[0].sql).toContain('sumOrNull("x")');
+
+    connector.complete();
+    await settled(client);
+    expect(connector.sql().at(-1)).toMatch(/^SELECT sumOrNull\(/);
   });
 
   it('serves updates from the preagg table with default cache and consolidation', async () => {
