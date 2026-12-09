@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import http2 from 'node:http2';
@@ -6,9 +7,10 @@ import { findCertificates } from './https.js';
 
 export function dataServer(db, {
   rest = true,
-  port = 3000
+  port = 3000,
+  preaggSchema = 'mosaic'
 } = {}) {
-  const handleQuery = queryHandler(db);
+  const handleQuery = queryHandler(db, { preaggSchema });
   const certificates = findCertificates();
   const secure = !!certificates;
   const app = createHTTPServer(handleQuery, rest, certificates);
@@ -61,7 +63,7 @@ function createHTTPServer(handleQuery, rest, certificates) {
   });
 }
 
-export function queryHandler(db) {
+export function queryHandler(db, { preaggSchema = 'mosaic' } = {}) {
   // query request handler
   return async (res, data) => {
     const t0 = performance.now();
@@ -81,7 +83,11 @@ export function queryHandler(db) {
         res.error('missing required \'type\' parameter', 400);
         return;
       }
-      console.log(`> ${String(type).toUpperCase()}${sql ? ` ${sql}` : ''}`);
+      if (typeof sql !== 'string') {
+        res.error('missing required \'sql\' parameter', 400);
+        return;
+      }
+      console.log(`> ${String(type).toUpperCase()} ${sql}`);
 
       // process query and return result
       switch (type) {
@@ -94,6 +100,9 @@ export function queryHandler(db) {
           // Apache Arrow response format
           res.arrow(await db.arrowBuffer(sql));
           break;
+        case 'preagg':
+          res.json(await preagg(db, preaggSchema, sql));
+          break;
         default:
           res.error(`Unrecognized command: ${type}`, 400);
       }
@@ -105,12 +114,29 @@ export function queryHandler(db) {
   };
 }
 
+async function preagg(db, schemaName, sql) {
+  const [{ catalog }] = await db.query('SELECT current_database() AS catalog');
+  const table = `preagg_${createHash('sha256').update(sql).digest('hex').slice(0, 16)}`;
+  // a bare `schema.name` is ambiguous when a database has the schema's name
+  const schema = `${quote(catalog)}.${quote(schemaName)}`;
+  await db.exec(`CREATE SCHEMA IF NOT EXISTS ${schema}; CREATE TABLE IF NOT EXISTS ${schema}."${table}" AS ${sql}`);
+  return { reference: [catalog, schemaName, table], createdAt: new Date().toISOString() };
+}
+
+function quote(name) {
+  return `"${name.replaceAll('"', '""')}"`;
+}
+
 function httpResponse(res) {
   return {
     arrow(data) {
       res.setHeader('Content-Type', 'application/vnd.apache.arrow.stream');
       for (const chunk of data) res.write(chunk);
       res.end();
+    },
+    json(data) {
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify(data));
     },
     done() {
       res.writeHead(200);

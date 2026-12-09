@@ -481,6 +481,7 @@ async function updateClientSelection(mc: Coordinator, selection: Selection, clie
   const { active } = selection;
   const info = preaggregator.request(client, selection, active);
   const resetGeneration = preaggregator.resetGeneration;
+  let waited = false;
 
   if (info?.skip) {
     if (!deferred) return;
@@ -498,6 +499,7 @@ async function updateClientSelection(mc: Coordinator, selection: Selection, clie
     // synchronized clients (plot marks) must hold their render for the build
     client.queryPending();
     const built = await info.result.then(() => true, () => false);
+    waited = true;
     if (superseded()) return;
 
     // a reset() during the wait bumps the generation and invalidates info
@@ -506,8 +508,8 @@ async function updateClientSelection(mc: Coordinator, selection: Selection, clie
       const result = await update(info.query(active));
       if (!(result instanceof QueryError)) return;
       if (superseded()) return;
-      // in preagg mode the server may have dropped the table; recover()
-      // rebuilds it when the error names that table, then we retry once
+      // the server may have dropped the table; recover() rebuilds it
+      // when the error names that table, then we retry once
       const recovered = await preaggregator.recover(client, info, table, result.cause);
       if (superseded()) return;
       if (recovered && preaggregator.entries.get(client) === info) {
@@ -519,7 +521,9 @@ async function updateClientSelection(mc: Coordinator, selection: Selection, clie
     // a failed build or select degrades to the standard query rather than an error
   }
 
-  const filter = selection.predicate(client, deferred);
+  // a client that became the active source while it waited still owes a
+  // result for the update it waited on, so it must not skip itself
+  const filter = selection.predicate(client, deferred || waited);
   if (!filter) return;
   await mc.updateClient(client, client.query(filter)!);
 }
