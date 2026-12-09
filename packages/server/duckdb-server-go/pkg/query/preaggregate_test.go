@@ -5,6 +5,9 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -444,6 +447,39 @@ func TestPreAggregateMissingSchemaRecovery(t *testing.T) {
 	}
 }
 
+func TestParquetJoinMissingFileProbesExactView(t *testing.T) {
+	_, p, dir := setupParquet(t)
+	policy := tenantPolicy()
+	healthy, err := p.Materialize(t.Context(), readerRef, `SELECT dim, count(*) AS n FROM memory.tenant.source GROUP BY dim`, policy)
+	require.NoError(t, err)
+	broken, err := p.Materialize(t.Context(), readerRef, `SELECT count(*) AS total FROM memory.tenant.source`, policy)
+	require.NoError(t, err)
+
+	require.NoError(t, os.Remove(filepath.Join(dir, "memory", "reader", broken.Reference.Table+".parquet")))
+	joinSQL := "SELECT a.dim, b.total FROM " + healthy.Reference.String() + " a, " + broken.Reference.String() + " b"
+	_, err = p.Query(t.Context(), reader, joinSQL, policy)
+	var missingErr *MissingPreAggregateError
+	require.ErrorAs(t, err, &missingErr)
+	require.Equal(t, broken.Reference, missingErr.Reference)
+}
+
+func TestParquetCustomNameDoesNotReuseStaleFileForDifferentSQL(t *testing.T) {
+	db, p, _ := setupParquet(t)
+	p.SetCustomTableNames(true)
+	customRef := Reference{Schema: "reader", Table: "custom_view"}
+
+	first, err := p.Materialize(t.Context(), customRef, `SELECT 1 AS v`, nil)
+	require.NoError(t, err)
+	_, err = db.db.ExecContext(t.Context(), "DROP VIEW "+first.Reference.String())
+	require.NoError(t, err)
+
+	second, err := p.Materialize(t.Context(), customRef, `SELECT 2 AS v`, nil)
+	require.NoError(t, err)
+	data, err := p.Query(t.Context(), reader, "SELECT v FROM "+second.Reference.String(), nil)
+	require.NoError(t, err)
+	require.Equal(t, []map[string]any{{"v": float64(2)}}, arrowRows(t, data))
+}
+
 func TestPreAggregateConcurrency(t *testing.T) {
 	for _, validated := range []bool{false, true} {
 		for _, distinct := range []bool{false, true} {
@@ -541,6 +577,181 @@ func TestPreAggregateRejectsQualifiedReplacementScan(t *testing.T) {
 	require.Equal(t, 99, value)
 	_, err = p.Materialize(t.Context(), readerRef, `SELECT * FROM "memory"."tenant".`+quoteIdentifier(path), tenantPolicy())
 	require.ErrorIs(t, err, ErrValidation)
+}
+
+func setupParquet(t *testing.T) (*DB, *PreAggregator, string) {
+	t.Helper()
+	dir := t.TempDir()
+	db, p := setupMaterializer(t, &ParquetMaterializer{Directory: dir})
+	return db, p, dir
+}
+
+func parquetFiles(t *testing.T, dir string) []string {
+	t.Helper()
+	var files []string
+	require.NoError(t, filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
+		if err == nil && !entry.IsDir() {
+			files = append(files, path)
+		}
+		return err
+	}))
+	return files
+}
+
+func TestParquetMaterialize(t *testing.T) {
+	db, p, dir := setupParquet(t)
+	policy := tenantPolicy()
+	source := `SELECT dim, count(*) AS n FROM memory.tenant.source GROUP BY dim`
+	first, err := p.Materialize(t.Context(), readerRef, source, policy)
+	require.NoError(t, err)
+	filePath := filepath.Join(dir, "memory", "reader", first.Reference.Table+".parquet")
+	require.Equal(t, []string{filePath}, parquetFiles(t, dir))
+	var kind string
+	require.NoError(t, db.db.QueryRowContext(t.Context(), "SELECT kind FROM ("+managedObjects+") WHERE schema_name = ? AND name = ?", "reader", first.Reference.Table).Scan(&kind))
+	require.Equal(t, "view", kind)
+	require.Equal(t, int64(2), first.Rows)
+	require.Positive(t, first.Bytes)
+
+	data, err := p.Query(t.Context(), reader, "SELECT * FROM "+first.Reference.String()+" ORDER BY dim", policy)
+	require.NoError(t, err)
+	require.Equal(t, []map[string]any{{"dim": "a", "n": float64(1)}, {"dim": "b", "n": float64(2)}}, arrowRows(t, data))
+	again, err := p.Materialize(t.Context(), readerRef, source, policy)
+	require.NoError(t, err)
+	require.Equal(t, first, again)
+
+	// Trailing semicolons and comments all work inside Parquet staging.
+	for _, form := range []string{
+		`SELECT 1 AS x;`,
+		`SELECT 2 AS x -- comment`,
+		`SELECT 3 AS x; -- comment`,
+		`SELECT 4 AS x ; /* comment */`,
+	} {
+		_, err = p.Materialize(t.Context(), readerRef, form, policy)
+		require.NoError(t, err, form)
+	}
+
+	// Deleting the backing file causes reads to report MissingPreAggregateError
+	// and Materialize to drop and rebuild the stale view.
+	require.NoError(t, os.Remove(filePath))
+	_, err = p.Query(t.Context(), reader, "SELECT * FROM "+first.Reference.String(), policy)
+	var missingErr *MissingPreAggregateError
+	require.ErrorAs(t, err, &missingErr)
+	require.Equal(t, first.Reference, missingErr.Reference)
+	recreated, err := p.Materialize(t.Context(), readerRef, source, policy)
+	require.NoError(t, err)
+	require.Equal(t, first.Reference, recreated.Reference)
+	require.True(t, recreated.CreatedAt.After(first.CreatedAt))
+	data, err = p.Query(t.Context(), reader, "SELECT * FROM "+first.Reference.String()+" ORDER BY dim", policy)
+	require.NoError(t, err)
+	require.Equal(t, []map[string]any{{"dim": "a", "n": float64(1)}, {"dim": "b", "n": float64(2)}}, arrowRows(t, data))
+
+	// A replica without the view republishes from the file instead of recomputing.
+	_, err = db.db.ExecContext(t.Context(), "DROP VIEW "+first.Reference.String()+"; DELETE FROM memory.tenant.source")
+	require.NoError(t, err)
+	_, err = p.Query(t.Context(), reader, "SELECT * FROM "+first.Reference.String(), policy)
+	require.ErrorAs(t, err, &missingErr)
+	rebuilt, err := p.Materialize(t.Context(), readerRef, source, policy)
+	require.NoError(t, err)
+	require.Equal(t, first.Reference, rebuilt.Reference)
+	require.Equal(t, first.Stats, rebuilt.Stats)
+	data, err = p.Query(t.Context(), reader, "SELECT count(*) AS n FROM "+first.Reference.String(), policy)
+	require.NoError(t, err)
+	require.Equal(t, []map[string]any{{"n": float64(2)}}, arrowRows(t, data))
+}
+
+func TestParquetMissingFileUnvalidated(t *testing.T) {
+	dir := t.TempDir()
+	db := setupTestDB(t, false)
+	require.NoError(t, db.Exec(t.Context(), `CREATE TABLE items AS SELECT 42 AS x`))
+	p, err := NewPreAggregator(t.Context(), db, &ParquetMaterializer{Directory: dir})
+	require.NoError(t, err)
+
+	source := `SELECT * FROM items`
+	first, err := p.Materialize(t.Context(), readerRef, source, nil)
+	require.NoError(t, err)
+	filePath := filepath.Join(dir, "memory", "reader", first.Reference.Table+".parquet")
+	require.NoError(t, os.Remove(filePath))
+
+	_, err = p.Query(t.Context(), reader, "SELECT * FROM "+first.Reference.String(), nil)
+	var missingErr *MissingPreAggregateError
+	require.ErrorAs(t, err, &missingErr)
+	require.Equal(t, first.Reference, missingErr.Reference)
+
+	rebuilt, err := p.Materialize(t.Context(), readerRef, source, nil)
+	require.NoError(t, err)
+	data, err := p.Query(t.Context(), reader, "SELECT * FROM "+rebuilt.Reference.String(), nil)
+	require.NoError(t, err)
+	require.Equal(t, []map[string]any{{"x": float64(42)}}, arrowRows(t, data))
+}
+
+func TestParquetDirectory(t *testing.T) {
+	_, p := setupMaterializer(t, &ParquetMaterializer{})
+	_, err := p.Materialize(t.Context(), readerRef, `SELECT 1 AS x`, nil)
+	require.ErrorContains(t, err, "requires a directory")
+	_, p = setupMaterializer(t, &ParquetMaterializer{Directory: "it's"})
+	_, err = p.Materialize(t.Context(), readerRef, `SELECT 1 AS x`, nil)
+	require.ErrorContains(t, err, "invalid parquet directory")
+}
+
+func TestParquetConcurrentIdenticalBuilds(t *testing.T) {
+	_, p, dir := setupParquet(t)
+	const count = 8
+	results := make([]PreaggResponse, count)
+	errs := make([]error, count)
+	var group sync.WaitGroup
+	for i := range count {
+		group.Go(func() {
+			results[i], errs[i] = p.Materialize(t.Context(), readerRef, `SELECT i FROM range(100000) t(i)`, nil)
+		})
+	}
+	group.Wait()
+	for i := range count {
+		require.NoError(t, errs[i])
+		require.Equal(t, results[0].Reference, results[i].Reference)
+	}
+	require.Len(t, parquetFiles(t, dir), 1)
+}
+
+func TestParquetNamespacesDoNotAliasFiles(t *testing.T) {
+	db, p, dir := setupParquet(t)
+	policy := tenantPolicy()
+	source := `SELECT * FROM memory.tenant.source`
+	first, err := p.Materialize(t.Context(), readerRef, source, policy)
+	require.NoError(t, err)
+	require.Equal(t, int64(3), first.Rows)
+	_, err = db.db.ExecContext(t.Context(), "DELETE FROM memory.tenant.source")
+	require.NoError(t, err)
+	for _, schema := range []string{"./reader", "reader/../reader", "reader*", `re"ader`, "reader%2F"} {
+		second, err := p.Materialize(t.Context(), Reference{Schema: schema}, source, policy)
+		require.NoError(t, err, schema)
+		require.Equal(t, int64(0), second.Rows, schema)
+		require.NotEqual(t, first.Reference, second.Reference)
+	}
+	require.Len(t, parquetFiles(t, dir), 6)
+	require.Equal(t, "%2E%2Freader", pathSegment("./reader"))
+	require.Equal(t, "a_b-1", pathSegment("A_b-1"))
+
+	// DuckDB identifiers are case-insensitive, so READER is the same object and the same file.
+	same, err := p.Materialize(t.Context(), Reference{Schema: "READER"}, source, policy)
+	require.NoError(t, err)
+	require.Equal(t, first.Rows, same.Rows)
+	require.Len(t, parquetFiles(t, dir), 6)
+
+	// That folding is ASCII-only: Ä and ä are distinct schemas.
+	_, err = db.db.ExecContext(t.Context(), "INSERT INTO memory.tenant.source VALUES ('z')")
+	require.NoError(t, err)
+	upper, err := p.Materialize(t.Context(), Reference{Schema: "Ä"}, source, policy)
+	require.NoError(t, err)
+	require.Equal(t, int64(1), upper.Rows)
+	_, err = db.db.ExecContext(t.Context(), "DELETE FROM memory.tenant.source")
+	require.NoError(t, err)
+	lower, err := p.Materialize(t.Context(), Reference{Schema: "ä"}, source, policy)
+	require.NoError(t, err)
+	require.Equal(t, int64(0), lower.Rows)
+	require.NotEqual(t, upper.Reference, lower.Reference)
+	require.Len(t, parquetFiles(t, dir), 8)
+	require.True(t, identifierEqual("READER", "reader"))
+	require.False(t, identifierEqual("Ä", "ä"))
 }
 
 func TestPreAggregateTemporarySourcesAreNotManaged(t *testing.T) {
