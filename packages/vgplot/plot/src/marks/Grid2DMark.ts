@@ -16,7 +16,7 @@ import type * as msql from '@uwdata/mosaic-sql';
 import type { CanParam } from '../types.js';
 
 export const DENSITY = 'density';
-
+// diff
 type GridInterpolate =
   | 'none'
   | 'linear'
