@@ -11,7 +11,7 @@ use std::time::Duration;
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::{compression::CompressionLayer, trace::TraceLayer};
 
-use crate::db::ConnectionPool;
+use crate::db::{ConnectionPool, DEFAULT_PREAGG_SCHEMA};
 use crate::interfaces::{AppError, AppState, QueryParams, QueryResponse};
 use crate::query;
 
@@ -34,12 +34,17 @@ async fn handle_post(
     query::handle(&state, params).await
 }
 
-pub fn app(db_path: Option<&str>, connection_pool_size: Option<u32>) -> Result<Router> {
+pub fn app(
+    db_path: Option<&str>,
+    connection_pool_size: Option<u32>,
+    preagg_schema: Option<&str>,
+) -> Result<Router> {
     // Database and state setup
     let db = ConnectionPool::new(
         db_path.unwrap_or(DEFAULT_DB_PATH),
         connection_pool_size.unwrap_or(DEFAULT_CONNECTION_POOL_SIZE),
-    )?;
+    )?
+    .with_preagg_schema(preagg_schema.unwrap_or(DEFAULT_PREAGG_SCHEMA));
 
     let state = Arc::new(AppState { db: Box::new(db) });
 

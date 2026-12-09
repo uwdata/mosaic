@@ -1,0 +1,81 @@
+import type { PreaggResponse } from './Connector.js';
+
+/** Values of `ConnectorError.code` the coordinator acts on. */
+// oxlint-disable-next-line no-redeclare
+export const ConnectorErrorCode = Object.freeze({
+  /**
+   * A server-managed pre-aggregated table no longer exists. The error's
+   * `reference` property names it so the coordinator can rebuild it.
+   */
+  TableNotFound: 'table_not_found'
+} as const);
+
+export type ConnectorErrorCode = typeof ConnectorErrorCode[keyof typeof ConnectorErrorCode];
+
+export class ConnectorError extends Error {
+  /** The server error envelope's code. Servers report codes beyond those the coordinator acts on; errors the client raises itself carry none. */
+  code?: string;
+  /** The HTTP status code, for requests made over HTTP. */
+  status?: number;
+  /** Name parts of the managed table to rebuild; present only for `table_not_found`. */
+  reference?: string[];
+
+  constructor(
+    message: string,
+    fields: {
+      code?: string;
+      status?: number;
+      reference?: string[];
+      cause?: unknown;
+    } = {}
+  ) {
+    const { cause, ...rest } = fields;
+    super(message, cause === undefined ? undefined : { cause });
+    this.name = 'ConnectorError';
+    Object.assign(this, rest);
+  }
+}
+
+/**
+ * Raised when the client abandons a request it issued, such as a pending
+ * materialization dropped by `PreAggregator.reset()`.
+ */
+export class AbortError extends Error {
+  constructor(message = 'The operation was aborted', options?: ErrorOptions) {
+    super(message, options);
+    this.name = 'AbortError';
+  }
+}
+
+/**
+ * Parse a server error response `{ error, code?, reference? }` into a
+ * ConnectorError, or null if the value is not one.
+ */
+export function parseErrorResponse(value: unknown, status?: number): ConnectorError | null {
+  if (value == null || typeof value !== 'object') return null;
+  const { error, code, reference } = value as Record<string, unknown>;
+  if (typeof error !== 'string' || !error) return null;
+  if (code !== undefined && (typeof code !== 'string' || !code)) return null;
+  const fields: ConstructorParameters<typeof ConnectorError>[1] = { status };
+  if (code) fields.code = code;
+  if (code === ConnectorErrorCode.TableNotFound && isReference(reference)) {
+    fields.reference = reference;
+  }
+  return new ConnectorError(error, fields);
+}
+
+function isReference(value: unknown): value is string[] {
+  return Array.isArray(value) && value.length > 0
+    && Array.from(value).every(part => typeof part === 'string' && part);
+}
+
+export function parsePreaggResponse(value: unknown): PreaggResponse {
+  if (value == null || typeof value !== 'object' || Array.isArray(value)) {
+    throw new ConnectorError('Malformed preagg response');
+  }
+  const { reference } = value as Record<string, unknown>;
+  if (!isReference(reference)) {
+    throw new ConnectorError('Malformed preagg response');
+  }
+  return { ...(value as Record<string, unknown>), reference };
+}
