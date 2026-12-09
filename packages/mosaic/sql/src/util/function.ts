@@ -90,9 +90,9 @@ export function nodeList(list: readonly (IntoExpr | IntoExprs)[]): ExprNode[] {
  * values from the end of the list.
  * @param list The input function arguments.
  */
-export function argsList<T>(list: T[]): T[] {
+export function argsList<T>(list: readonly (T | undefined)[]): readonly T[] {
   const n = list.length;
   let i = n;
   for (; i > 0 && list[i - 1] === undefined; --i);
-  return i < n ? list.slice(0, i) : list;
+  return (i < n ? list.slice(0, i) : list) as readonly T[];
 }
