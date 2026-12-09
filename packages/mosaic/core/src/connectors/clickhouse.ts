@@ -7,8 +7,10 @@ import type {
   PreaggRequest,
   PreaggResponse
 } from './Connector.js';
-import { ConnectorError } from './errors.js';
+import { clickHouseCodeGenerator } from '@uwdata/mosaic-sql';
 import { type HeadersOption, resolveHeaders, withParams } from '../util/http.js';
+
+const PREAGG_DATABASE = 'mosaic';
 
 interface ClickHouseOptions {
   uri?: string;
@@ -51,9 +53,16 @@ export class ClickHouseConnector implements Connector {
   async query(query: ExecQueryRequest, options?: ConnectorQueryOptions): Promise<void>;
   async query(query: PreaggRequest, options?: ConnectorQueryOptions): Promise<PreaggResponse>;
   async query({ type, sql }: ConnectorQueryRequest, { signal }: ConnectorQueryOptions = {}): Promise<unknown> {
-    if (type === 'preagg') {
-      throw new ConnectorError('ClickHouseConnector does not support preagg requests.');
+    if (type === 'preagg') return this.preagg(sql, signal);
+    const res = await this.post(sql, signal, type === 'arrow' ? 'ArrowStream' : undefined);
+    if (type === 'exec') {
+      await res.text();
+      return;
     }
+    return res.arrayBuffer();
+  }
+
+  private async post(sql: string, signal?: AbortSignal, format?: string): Promise<Response> {
     const headers = await resolveHeaders(this._headers, signal);
     if (this._user != null) headers.set('X-ClickHouse-User', this._user);
     if (this._password != null) headers.set('X-ClickHouse-Key', this._password);
@@ -63,7 +72,7 @@ export class ClickHouseConnector implements Connector {
       wait_end_of_query: '1',
       output_format_arrow_compression_method: 'none'
     });
-    if (type === 'arrow') params.set('default_format', 'ArrowStream');
+    if (format) params.set('default_format', format);
     for (const [key, value] of Object.entries(this._settings)) {
       params.set(key, String(value));
     }
@@ -80,10 +89,36 @@ export class ClickHouseConnector implements Connector {
     if (!res.ok) {
       throw new Error(`ClickHouse query failed with HTTP status ${res.status}: ${await res.text()}`);
     }
-    if (type === 'exec') {
-      await res.text();
-      return;
+    return res;
+  }
+
+  private async row<T>(sql: string, signal?: AbortSignal): Promise<T> {
+    return JSON.parse(await (await this.post(sql, signal, 'JSONEachRow')).text());
+  }
+
+  private async preagg(sql: string, signal?: AbortSignal): Promise<PreaggResponse> {
+    // the same SELECT reads other tables under another default database
+    const { hash } = await this.row<{ hash: string }>(
+      `SELECT lower(hex(SHA256(concat(currentDatabase(), char(0), ${clickHouseCodeGenerator.literalToSQL(sql)})))) AS hash`,
+      signal
+    );
+    const table = `preagg_${hash.slice(0, 16)}`;
+    const found = await this.row<{ has_database: unknown, has_table: unknown }>(
+      `SELECT (SELECT count() FROM system.databases WHERE name = '${PREAGG_DATABASE}') AS has_database, `
+        + `(SELECT count() FROM system.tables WHERE database = '${PREAGG_DATABASE}' AND name = '${table}') AS has_table`,
+      signal
+    );
+    if (!Number(found.has_table)) {
+      if (!Number(found.has_database)) {
+        await this.post(`CREATE DATABASE IF NOT EXISTS "${PREAGG_DATABASE}"`, signal);
+      }
+      // CREATE TABLE ... AS SELECT exposes the table while it is filled and
+      // keeps a partial one on failure; OR REPLACE swaps in the filled table
+      await this.post(
+        `CREATE OR REPLACE TABLE "${PREAGG_DATABASE}"."${table}" ENGINE = MergeTree ORDER BY tuple() AS ${sql}`,
+        signal
+      );
     }
-    return res.arrayBuffer();
+    return { reference: [PREAGG_DATABASE, table] };
   }
 }

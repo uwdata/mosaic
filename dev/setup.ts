@@ -60,8 +60,7 @@ export async function setDatabaseConnector(type) {
   console.log('Database Connector', type);
   clear();
   coordinator = new Coordinator(connector, {
-    sqlCodegen: type === 'clickhouse' ? clickHouseCodeGenerator : duckDBCodeGenerator,
-    preagg: { enabled: type !== 'clickhouse' }
+    sqlCodegen: type === 'clickhouse' ? clickHouseCodeGenerator : duckDBCodeGenerator
   });
   vg = createAPIContext({ coordinator });
   namedPlots = vg.context.namedPlots;

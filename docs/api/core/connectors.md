@@ -13,7 +13,7 @@ The optional _options_ argument is an object with a _signal_ property: an [`Abor
 
 For the `"arrow"` type, a connector returns the raw Arrow IPC bytes as an `ArrowIPCBytes` value, which is an `ArrayBuffer`, a `Uint8Array`, or an array of `Uint8Array` chunks; the coordinator decodes them to an Arrow table.
 
-A `"preagg"` request asks the connector to materialize the given SELECT query and resolves to `{ reference }`, where `reference` lists the table's name parts, outermost first (for example `["memory", "mosaic", "preagg_c92f"]` or `["analytics", "preagg_c92f"]`); servers may include additional properties. The coordinator queries `TableRefNode(reference)` and caches results by SQL text, so a connector must never return a reference to a table built from a different SELECT. The built-in DuckDB connectors accept these requests: `restConnector` forwards them to its data server, which must support the command, while `wasmConnector` and `NodeConnector` serve them in-process by creating the table in the `mosaic` schema of the current database. A persistent database file keeps these tables across sessions. `ClickHouseConnector` rejects them, so the coordinator falls back to standard queries.
+A `"preagg"` request asks the connector to materialize the given SELECT query and resolves to `{ reference }`, where `reference` lists the table's name parts, outermost first (for example `["memory", "mosaic", "preagg_c92f"]` or `["analytics", "preagg_c92f"]`); servers may include additional properties. The coordinator queries `TableRefNode(reference)` and caches results by SQL text, so a connector must never return a reference to a table built from a different SELECT. The built-in DuckDB connectors accept these requests: `restConnector` forwards them to its data server, which must support the command, while `wasmConnector` and `NodeConnector` serve them in-process by creating the table in the `mosaic` schema of the current database. A persistent database file keeps these tables across sessions. [`ClickHouseConnector`](#clickhouseconnector) creates the table on the ClickHouse server.
 
 Once instantiated, register a connector with the coordinator using the [`coordinator.databaseConnector()`](coordinator#databaseconnector) method.
 
@@ -79,6 +79,8 @@ The supported options are:
 - _fetch_: A `fetch` implementation to use instead of the global `fetch`.
 
 ClickHouse accepts one statement per HTTP request, so `exec` arrays are not supported. Queries set `output_format_arrow_compression_method=none`, which users with `readonly=1` cannot change; use `readonly=2` instead. `DateTime` columns arrive as integer seconds; use `DateTime64` for date-time values. Cross-origin requests with credentials or custom headers require configuring CORS preflight responses on the server.
+
+For a `"preagg"` request, the connector creates a `MergeTree` table in a database named `mosaic` and returns `["mosaic", table]`. The table name is a hash of the query and the current database, and an existing table is reused. The user needs the `CREATE TABLE`, `DROP TABLE`, and `INSERT` privileges on `mosaic.*`, and `CREATE DATABASE` if the database does not exist yet. Without them, builds fail and the coordinator uses standard queries.
 
 ## ConnectorError
 

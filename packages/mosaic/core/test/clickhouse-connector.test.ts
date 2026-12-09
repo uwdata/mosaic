@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ClickHouseConnector } from '../src/connectors/clickhouse.js';
-import { ConnectorError } from '../src/connectors/errors.js';
 
 type FetchMock = ReturnType<typeof mockFetch>;
 
@@ -14,6 +13,21 @@ function sentURL(fetchMock: FetchMock, call = 0) {
 
 function sentHeaders(fetchMock: FetchMock, call = 0) {
   return new Headers(fetchMock.mock.calls[call][1]!.headers);
+}
+
+function sentSQL(fetchMock: FetchMock) {
+  return fetchMock.mock.calls.map(call => call[1]!.body);
+}
+
+function preaggFetch(found: Record<string, unknown>) {
+  return vi.fn<typeof fetch>(async (_, init) => {
+    const sql = String(init!.body);
+    return new Response(
+      sql.includes('SHA256') ? '{"hash":"0123456789abcdef0123456789abcdef"}\n'
+        : sql.includes('system.tables') ? JSON.stringify(found)
+        : 'Ok.'
+    );
+  });
 }
 
 const request = { type: 'arrow', sql: 'SELECT 1' } as const;
@@ -36,12 +50,40 @@ describe('ClickHouseConnector', () => {
     });
   });
 
-  it('rejects preagg requests without contacting the server', async () => {
-    const fetchMock = mockFetch();
-    const connector = new ClickHouseConnector({ fetch: fetchMock });
+  it('builds a pre-aggregated table in the mosaic database', async () => {
+    const fetchMock = preaggFetch({ has_database: 0, has_table: 0 });
+    const connector = new ClickHouseConnector({ database: 'demo', fetch: fetchMock });
 
-    await expect(connector.query({ type: 'preagg', sql: 'SELECT 1' })).rejects.toBeInstanceOf(ConnectorError);
-    expect(fetchMock).not.toHaveBeenCalled();
+    const response = await connector.query({ type: 'preagg', sql: "SELECT 'a\\b' AS x" });
+
+    expect(response).toEqual({ reference: ['mosaic', 'preagg_0123456789abcdef'] });
+    expect(sentSQL(fetchMock)).toEqual([
+      "SELECT lower(hex(SHA256(concat(currentDatabase(), char(0), 'SELECT ''a\\\\b'' AS x')))) AS hash",
+      "SELECT (SELECT count() FROM system.databases WHERE name = 'mosaic') AS has_database, "
+        + "(SELECT count() FROM system.tables WHERE database = 'mosaic' AND name = 'preagg_0123456789abcdef') AS has_table",
+      'CREATE DATABASE IF NOT EXISTS "mosaic"',
+      'CREATE OR REPLACE TABLE "mosaic"."preagg_0123456789abcdef" ENGINE = MergeTree ORDER BY tuple() AS SELECT \'a\\b\' AS x'
+    ]);
+    expect(fetchMock.mock.calls.map((_, i) => sentURL(fetchMock, i).searchParams.get('default_format')))
+      .toEqual(['JSONEachRow', 'JSONEachRow', null, null]);
+    expect(sentURL(fetchMock, 3).searchParams.get('database')).toBe('demo');
+  });
+
+  it('reuses a pre-aggregated table that exists', async () => {
+    const fetchMock = preaggFetch({ has_database: '1', has_table: '1' });
+    const response = await new ClickHouseConnector({ fetch: fetchMock }).query({ type: 'preagg', sql: 'SELECT 1' });
+
+    expect(response).toEqual({ reference: ['mosaic', 'preagg_0123456789abcdef'] });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('creates only the table when the mosaic database exists', async () => {
+    const fetchMock = preaggFetch({ has_database: 1, has_table: 0 });
+    await new ClickHouseConnector({ fetch: fetchMock }).query({ type: 'preagg', sql: 'SELECT 1' });
+
+    expect(sentSQL(fetchMock).slice(2)).toEqual([
+      'CREATE OR REPLACE TABLE "mosaic"."preagg_0123456789abcdef" ENGINE = MergeTree ORDER BY tuple() AS SELECT 1'
+    ]);
   });
 
   it('runs exec queries without an output format', async () => {
