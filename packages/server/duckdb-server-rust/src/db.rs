@@ -61,7 +61,7 @@ impl Database for ConnectionPool {
         let sql = sql.to_string();
         self.run(move |conn| {
             let mut stmt = conn.prepare(&sql)?;
-            let arrow = stmt.query_arrow([])?;
+            let arrow = stmt.stream_arrow([])?;
             let schema = arrow.get_schema();
 
             let mut buffer: Vec<u8> = Vec::new();
@@ -70,7 +70,7 @@ impl Database for ConnectionPool {
                 let mut writer = arrow::ipc::writer::FileWriter::try_new(&mut buffer, schema_ref)?;
 
                 for batch in arrow {
-                    writer.write(&batch)?;
+                    writer.write(&batch?)?;
                 }
 
                 writer.finish()?;
