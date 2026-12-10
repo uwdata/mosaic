@@ -78,7 +78,7 @@ export function camelCaseToSnake(name: string): string {
 }
 
 export function mapTuple<T1, T2, R>(tuple: [T1, T2], fn: (v: T1 | T2) => R): [R, R] {
-  return tuple.map(fn) as [R, R];
+  return [fn(tuple[0]), fn(tuple[1])];
 }
 
 // oxlint-disable typescript/no-explicit-any
