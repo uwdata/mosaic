@@ -14,8 +14,8 @@ import { startClickHouse } from '../../../../dev/clickhouse/server.mjs';
 const enabled = process.env.CLICKHOUSE_EXAMPLES === '1';
 
 describe.skipIf(!enabled)('gallery examples on ClickHouse', () => {
-  let port;
-  let server;
+  let port: number | undefined;
+  let server: Awaited<ReturnType<(typeof startClickHouse)>> | undefined;
 
   beforeAll(async () => {
     stubRendering();
@@ -50,7 +50,8 @@ describe.skipIf(!enabled)('gallery examples on ClickHouse', () => {
       const { element } = await astToDOM(parseSpec(spec), {
         api: createAPIContext({ coordinator })
       });
-      const results = await clientsReady(/** @type {HTMLElement} */ (element));
+      // @ts-expect-error `clientReady` should accept the same types returned by `astToDOM`
+      const results = await clientsReady(element);
       for (const result of results) {
         if (result.status === 'rejected') errors.push(result.reason);
       }
@@ -72,7 +73,8 @@ function stubRendering() {
       data: new Uint8ClampedArray(w * h * 4), width: w, height: h
     })
   });
-  HTMLCanvasElement.prototype.getContext = /** @type {any} */ (() => context);
+  // @ts-expect-error monkeypatching
+  HTMLCanvasElement.prototype.getContext = (() => context);
   HTMLCanvasElement.prototype.toDataURL = () => 'data:,';
   for (const dim of ['width', 'height']) {
     Object.defineProperty(SVGSVGElement.prototype, dim, {
@@ -81,12 +83,16 @@ function stubRendering() {
   }
 }
 
-function freePort() {
-  return new Promise((resolve, reject) => {
+function freePort(): Promise<number> {
+  return new Promise((resolve: (value: number) => void, reject) => {
     const server = createServer();
     server.once('error', reject);
     server.listen(0, '127.0.0.1', () => {
-      const { port } = /** @type {import('node:net').AddressInfo} */ (server.address());
+      const address = server.address();
+      if (!address || typeof address === 'string') {
+        throw new Error(`Expected server.address() to return an AddressInfo, but got: '${address}'`)
+      }
+      const { port } =  address;
       server.close(() => resolve(port));
     });
   });

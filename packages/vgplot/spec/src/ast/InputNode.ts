@@ -50,7 +50,7 @@ function parseFrom(
   value: string | string[],
   ctx: ParseContext,
 ): TableRefNode | ParamRefNode | LiteralNode<string> {
-  return isArray(value) ? new TableRefNode(value) : ctx.maybeSelection(value);
+  return isArray(value) ? TableRefNode.parse(value) : ctx.maybeSelection(value);
 }
 
 export function parseInput(spec: object, ctx: ParseContext): InputNode {
