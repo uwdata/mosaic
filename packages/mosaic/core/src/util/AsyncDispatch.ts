@@ -82,10 +82,7 @@ export class AsyncDispatch<T> {
    * @returns A dispatch queue filter
    *  function, or null if all unemitted event values should be filtered.
    */
-  emitQueueFilter(
-    _type: string, // eslint-disable-line @typescript-eslint/no-unused-vars
-    _value: unknown // eslint-disable-line @typescript-eslint/no-unused-vars
-  ): ((value: unknown) => boolean | null) | null {
+  emitQueueFilter(_type: string, _value: T): ((value: T) => boolean | null) | null {
     // removes all pending items
     return null;
   }

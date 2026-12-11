@@ -88,7 +88,7 @@ export class Param<T> extends AsyncDispatch<T> {
    */
   willEmit(type: string, value: T): T {
     if (type === 'value') {
-      this._value = value as T;
+      this._value = value;
     }
     return value;
   }

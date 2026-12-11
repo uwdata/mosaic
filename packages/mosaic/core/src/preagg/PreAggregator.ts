@@ -169,7 +169,7 @@ export class PreAggregator {
    * @returns Information and query generator
    * for pre-aggregated tables, or null if the client has unstable filters.
    */
-  request(client: MosaicClient, selection: Selection, activeClause: SelectionClause | null): PreAggregateInfo | typeof Skip | null {
+  request(client: MosaicClient, selection: Selection, activeClause: SelectionClause | null | undefined): PreAggregateInfo | typeof Skip | null {
     // if not enabled, do nothing
     if (!this.enabled || activeClause == null) return null;
 
@@ -591,7 +591,7 @@ export class PreAggregateInfo {
    * @param clause The current selection clause.
    * @returns A materialized view query.
    */
-  query(clause: SelectionClause): SelectQuery {
+  query(clause: SelectionClause | undefined): SelectQuery {
     const filter = this.active.predicate?.(clause) ?? [];
     return this.select.clone().where(filter);
   }
