@@ -133,6 +133,29 @@ describe('filterPushdown', () => {
     );
   });
 
+  it('updates tables defined as CTEs', async () => {
+    const q = Query
+      .with({ mycte: Query.select('*').from('t1') })
+      .select('*').from('mycte');
+    const f = filterPushdown(q, 'mycte', gt('num1', 1));
+    await expect(f).toBeValidQuery(
+      'WITH "mycte" AS (SELECT * FROM "t1"), "_mycte" AS (SELECT * FROM "mycte" WHERE ("num1" > 1)) SELECT * FROM "_mycte" AS "mycte"'
+    );
+  });
+
+  it('updates tables defined as CTEs with dependent CTEs', async () => {
+    const q = Query
+      .with({
+        mycte: Query.select('*').from('t1'),
+        derived: Query.select('num1').from('mycte')
+      })
+      .select('*').from('derived');
+    const f = filterPushdown(q, 'mycte', gt('num1', 1));
+    await expect(f).toBeValidQuery(
+      'WITH "mycte" AS (SELECT * FROM "t1"), "_mycte" AS (SELECT * FROM "mycte" WHERE ("num1" > 1)), "derived" AS (SELECT "num1" FROM "_mycte" AS "mycte") SELECT * FROM "derived"'
+    );
+  });
+
   it('skips scalar subqueries', async () => {
     const sub = new ScalarSubqueryNode(Query.select({ count: count() }).from('t1'))
     const q = Query.select({ norm: div('num1', sub) }).from('t1');
