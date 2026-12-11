@@ -1,8 +1,11 @@
 import type { ColumnRefNode } from '../ast/column-ref.js';
 import type { TableRefNode } from '../ast/table-ref.js';
+import type { Query } from '../ast/query.js';
 import { FromClauseNode, FromNode } from '../ast/from.js';
 import { ExprNode, type SQLNode } from '../ast/node.js';
 import { ParamNode } from '../ast/param.js';
+import { ScalarSubqueryNode } from '../ast/subquery.js';
+import { PIVOT_QUERY, SELECT_QUERY, SET_OPERATION } from '../constants.js';
 import { WindowDefNode } from '../ast/window.js';
 import { column } from '../functions/column.js';
 import { literal, verbatim } from '../functions/literal.js';
@@ -10,6 +13,13 @@ import { tableRef } from '../functions/table-ref.js';
 import { parseIdentifier } from './string.js';
 import { isArray, isParamLike, isString } from './type-check.js';
 import type { LiteralNode } from '../ast/literal.js';
+
+function exprNode(node: ExprNode): ExprNode {
+  const { type } = node;
+  return type === SELECT_QUERY || type === SET_OPERATION || type === PIVOT_QUERY
+    ? new ScalarSubqueryNode(node as Query)
+    : node;
+}
 
 function paramOrLiteral(value: unknown): ParamNode | LiteralNode {
   return isParamLike(value) ? new ParamNode(value) : literal(value)
@@ -19,11 +29,12 @@ function paramOrLiteral(value: unknown): ParamNode | LiteralNode {
  * Interpret a value as a SQL AST node. String values are assumed to be
  * column references. All other primitive values are interpreted as
  * SQL literals. Dynamic parameters are interpreted as param AST nodes,
- * while existing AST nodes are left as-is.
+ * while existing AST nodes are left as-is, except for queries, which
+ * are wrapped as scalar subqueries.
  * @param value The value to interpret as a SQL AST node.
  */
 export function asNode(value: unknown): ExprNode {
-  return value instanceof ExprNode ? value : isString(value) ? column(value) : paramOrLiteral(value);
+  return value instanceof ExprNode ? exprNode(value) : isString(value) ? column(value) : paramOrLiteral(value);
 }
 
 /**
@@ -39,11 +50,12 @@ export function asColumnRef(value: string | ColumnRefNode): ColumnRefNode {
  * Interpret a value as a verbatim SQL AST node. String values will be
  * passed through to queries as verbatim text. All other primitive values
  * are interpreted as SQL literals. Dynamic parameters are interpreted
- * as param AST nodes, while existing AST nodes are left as-is.
+ * as param AST nodes, while existing AST nodes are left as-is, except
+ * for queries, which are wrapped as scalar subqueries.
  * @param value The value to interpret as a verbatim AST node.
  */
 export function asVerbatim(value: unknown): ExprNode {
-  return value instanceof ExprNode ? value : isString(value)
+  return value instanceof ExprNode ? exprNode(value) : isString(value)
     ? verbatim(value)
     : paramOrLiteral(value);
 }
@@ -51,11 +63,12 @@ export function asVerbatim(value: unknown): ExprNode {
 /**
  * Interpret a value as a literal AST node. All other primitive values
  * are interpreted as SQL literals. Dynamic parameters are interpreted
- * as param AST nodes, while existing AST nodes are left as-is.
+ * as param AST nodes, while existing AST nodes are left as-is, except
+ * for queries, which are wrapped as scalar subqueries.
  * @param value The value to interpret as a literal AST node.
  */
 export function asLiteral(value: unknown): ExprNode {
-  return value instanceof ExprNode ? value : paramOrLiteral(value)
+  return value instanceof ExprNode ? exprNode(value) : paramOrLiteral(value)
 }
 
 /**
