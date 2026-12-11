@@ -406,7 +406,13 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
             ? `DATE '${y}-${padZero(m+1)}-${padZero(d)}'`
             : this.dateTimeToSQL(ts);
         } else if (value instanceof RegExp) {
-          return `'${value.source}'`;
+          return this.literalToSQL(value.source);
+        } else if (Array.isArray(value)) {
+          return `[${value.map(v => this.literalToSQL(v)).join(', ')}]`;
+        } else if (isPlainObject(value)) {
+          const fields = Object.entries(value)
+            .map(([k, v]) => `${this.literalToSQL(k)}: ${this.literalToSQL(v)}`);
+          return `{${fields.join(', ')}}`;
         } else {
           return `${value}`;
         }
@@ -418,6 +424,11 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
 
 function padZero(value: unknown, len = 2) {
   return `${value}`.padStart(len, '0');
+}
+
+function isPlainObject(value: object): value is Record<string, unknown> {
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
 }
 
 export function isQuery(value: unknown): value is Query {
