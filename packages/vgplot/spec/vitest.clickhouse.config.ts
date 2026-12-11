@@ -6,7 +6,7 @@ export default defineConfig({
   test: {
     env: { CLICKHOUSE_EXAMPLES: '1' },
     hookTimeout: 60_000,
-    include: ['test/clickhouse-examples.test.js'],
+    include: ['test/clickhouse-examples.test.ts'],
     testTimeout: 30_000,
   },
 });
