@@ -47,7 +47,7 @@ pnpm --filter @uwdata/mosaic-sql test:clickhouse   # generated SQL, with `clickh
 pnpm --filter @uwdata/mosaic-spec test:clickhouse  # gallery examples, with a temporary server
 ```
 
-Set `CLICKHOUSE_BIN` to use a ClickHouse executable that is not on your path. CI runs both suites against the ClickHouse 26.11 release line. The gallery suite needs 26.11.16.15 or later, which accepts interval offsets in RANGE window frames (the `window-frame` example).
+Set `CLICKHOUSE_BIN` to use a ClickHouse executable that is not on your path.
 
 ## Documentation
 

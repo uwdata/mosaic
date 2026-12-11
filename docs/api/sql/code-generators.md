@@ -33,7 +33,7 @@ const coordinator = new Coordinator(connector, {
 
 ## ClickHouse Limitations
 
-Queries use DuckDB function names. The ClickHouse generator rewrites the functions and types it knows and passes all others through unchanged. It is tested against ClickHouse 26.11. RANGE window frames with interval offsets (such as the `window-frame` example) need 26.11.16.15 or later.
+Queries use DuckDB function names. The ClickHouse generator rewrites the functions and types it knows and passes all others through unchanged.
 
 Not supported:
 
