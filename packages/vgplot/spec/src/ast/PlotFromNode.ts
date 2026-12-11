@@ -23,7 +23,7 @@ export function parseMarkData(spec: PlotMarkData, ctx: ParseContext): LiteralNod
   }
 
   const { from: table, ...options } = spec;
-  const ref = isArray(table) ? new TableRefNode(table) : ctx.maybeParam(table);
+  const ref = isArray(table) ? TableRefNode.parse(table) : ctx.maybeParam(table);
   return new PlotFromNode(ref, parseOptions(options, ctx));
 }
 
