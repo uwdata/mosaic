@@ -55,7 +55,7 @@ export class WindowNode extends ExprNode {
    * @param expr The partition by criteria.
    * @returns A new window node.
    */
-  partitionby(...expr: ExprVarArgs[]) {
+  partitionby(...expr: readonly ExprVarArgs[]) {
     return new WindowNode(this.func, this.def.partitionby(...expr));
   }
 
@@ -64,7 +64,7 @@ export class WindowNode extends ExprNode {
    * @param expr The order by criteria.
    * @returns A new window node.
    */
-  orderby(...expr: ExprVarArgs[]) {
+  orderby(...expr: readonly ExprVarArgs[]) {
     return new WindowNode(this.func, this.def.orderby(...expr));
   }
 
@@ -154,7 +154,7 @@ export class WindowDefNode extends SQLNode {
    * @param expr The partition by criteria.
    * @returns A new window definition node.
    */
-  partitionby(...expr: ExprVarArgs[]) {
+  partitionby(...expr: readonly ExprVarArgs[]) {
     return deriveDef(this, { partition: nodeList(expr) });
   }
 
@@ -163,7 +163,7 @@ export class WindowDefNode extends SQLNode {
    * @param expr The order by criteria.
    * @returns A new window definition node.
    */
-  orderby(...expr: ExprVarArgs[]) {
+  orderby(...expr: readonly ExprVarArgs[]) {
     return deriveDef(this, { order: nodeList(expr) });
   }
 

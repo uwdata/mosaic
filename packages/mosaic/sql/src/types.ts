@@ -25,7 +25,7 @@ export type ExprValue = ExprNode | ParamLike | string | number | boolean | Date 
 /**
  * Expression values that may be nested in arrays.
  */
-export type ExprVarArgs = MaybeArray<ExprValue>;
+export type ExprVarArgs = ExprValue | readonly ExprValue[];
 
 /**
  * String-typed expression value.
