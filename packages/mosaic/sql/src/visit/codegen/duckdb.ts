@@ -6,6 +6,7 @@ import type {
   CreateQuery,
   CreateSchemaQuery,
   ExprNode,
+  IntervalNode,
   LambdaNode,
   LambdaVarNode,
   NamedArgNode,
@@ -77,6 +78,13 @@ export class DuckDBCodeGenerator extends SQLDialectCodeGenerator {
     return 'CREATE SCHEMA '
       + (strict ? '' : 'IF NOT EXISTS ')
       + this.toString(name);
+  }
+
+  visitInterval(node: IntervalNode): string {
+    const { steps, name } = node;
+    // DuckDB rejects unquoted negative steps and truncates unquoted
+    // fractional steps to an integer for units coarser than a second
+    return `INTERVAL '${steps} ${name}'`;
   }
 
   visitLambda(node: LambdaNode): string {
