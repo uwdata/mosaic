@@ -1,7 +1,7 @@
 import type { ExprNode, ExprValue } from '@uwdata/mosaic-sql';
 import { asNode, isInDistinct, literal, tuple } from '@uwdata/mosaic-sql';
 import { isMosaicClient, type MosaicClient } from '../MosaicClient.js';
-import type { ClauseMetadata, ClauseSource, SelectionClause } from './SelectionClause.js';
+import type { ClauseMetadata, ClauseSource, Primitive, SelectionClause } from './SelectionClause.js';
 
 /**
  * Selection clause metadata indicating selection of one or more discrete
@@ -41,7 +41,7 @@ export interface PointOptions {
  */
 export function clausePoint(
   field: ExprValue,
-  value: unknown, {
+  value: Primitive, {
     source,
     clients = isMosaicClient(source) ? new Set([source]) : undefined
   }: PointOptions
@@ -74,19 +74,19 @@ export function clausePoint(
  */
 export function clausePoints(
   fields: ExprValue[],
-  value: unknown[][] | null | undefined,
+  value: Primitive[][] | null | undefined,
   {
     source,
     clients = isMosaicClient(source) ? new Set([source]) : undefined
   }: PointOptions
 ): SelectionClause {
-  fields = fields.map(f => asNode(f));
+  const fieldsNodes = fields.map(f => asNode(f));
   let predicate: ExprNode | null = null;
   if (value != null) {
-    predicate = fields.length === 1
-      ? isInDistinct(fields[0], value.map(v => literal(v[0])))
+    predicate = fieldsNodes.length === 1
+      ? isInDistinct(fieldsNodes[0], value.map(v => literal(v[0])))
       : isInDistinct(
-          tuple(fields as ExprNode[]),
+          tuple(fieldsNodes),
           value.map(v => tuple(v.map(x => literal(x))))
         );
   }
@@ -94,7 +94,7 @@ export function clausePoints(
     meta: { type: 'point' },
     source,
     clients,
-    fields: fields as ExprNode[],
+    fields: fieldsNodes,
     value,
     predicate
   };

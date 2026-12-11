@@ -1,4 +1,4 @@
-import type { ExprNode, ExprValue, ScaleDomain, ScaleOptions } from '@uwdata/mosaic-sql';
+import type { ExprValue, ScaleDomain, ScaleOptions } from '@uwdata/mosaic-sql';
 import { and, asNode, isBetween } from '@uwdata/mosaic-sql';
 import { isMosaicClient, type MosaicClient } from '../MosaicClient.js';
 import type { ClauseMetadata, ClauseSource, SelectionClause } from './SelectionClause.js';
@@ -130,9 +130,9 @@ export function clauseIntervals(
     pixelSize = 1
   }: IntervalOptions & { scales?: ScaleOptions[] }
 ): SelectionClause {
-  fields = fields.map(f => asNode(f));
+  const fieldsNodes = fields.map(f => asNode(f));
   const predicate = value != null
-    ? and(fields.map((f, i) => isBetween(f, value[i])))
+    ? and(fieldsNodes.map((f, i) => isBetween(f, value[i])))
     : null;
   const meta: IntervalMetadata = {
     type: 'interval',
@@ -144,7 +144,7 @@ export function clauseIntervals(
     meta,
     source,
     clients,
-    fields: fields as ExprNode[],
+    fields: fieldsNodes,
     value,
     predicate
   };

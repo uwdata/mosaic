@@ -1,9 +1,9 @@
-import type { ExprNode, ExprValue, ScaleDomain } from '@uwdata/mosaic-sql';
+import type { ExprValue, ScaleDomain } from '@uwdata/mosaic-sql';
 import { and, asNode, isBetween, isInDistinct, literal } from '@uwdata/mosaic-sql';
 import { isMosaicClient, type MosaicClient } from '../MosaicClient.js';
 import type { IntervalBinning, IntervalDimension } from './IntervalClause.js';
 import type { PointMetadata } from './PointClause.js';
-import type { ClauseMetadata, ClauseSource, SelectionClause } from './SelectionClause.js';
+import type { ClauseMetadata, ClauseSource, Primitive, SelectionClause } from './SelectionClause.js';
 
 /**
  * Metadata for a single dimension of a composite selection clause.
@@ -42,7 +42,7 @@ export interface CompositePointDimension extends PointMetadata {
   /** The table column or expression to select. */
   field: ExprValue;
   /** The selected point values, or null for no filter. */
-  value?: unknown[] | null;
+  value?: Primitive[] | null;
 }
 
 /** A dimension input for a composite selection clause. */
@@ -118,7 +118,7 @@ export function clauseComposite(
     meta,
     source,
     clients,
-    fields: fields as ExprNode[],
+    fields: fields,
     value: preds.length ? dims.map(d => d.value ?? null) : null,
     predicate: preds.length === 0 ? null
       : preds.length === 1 ? preds[0]

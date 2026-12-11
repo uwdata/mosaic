@@ -97,20 +97,20 @@ export function clauseMatchAny(
     caseSensitive = false
   }: MatchOptions
 ): SelectionClause {
-  fields = fields.map(f => asNode(f));
+  const fieldsNodes = fields.map(f => asNode(f));
   value = value || null;
   const fn = MATCH_METHODS[method];
   const transform = caseSensitive ? identity : lower;
   const query = transform(literal(value));
   const predicate = value
-    ? or(fields.flatMap(field => value ? fn(transform(field), query) : []))
+    ? or(fieldsNodes.flatMap(field => value ? fn(transform(field), query) : []))
     : null;
   const meta: MatchMetadata = { type: 'match', method };
   return {
     meta,
     source,
     clients,
-    fields: fields as ExprNode[],
+    fields: fieldsNodes,
     value,
     predicate
   };
