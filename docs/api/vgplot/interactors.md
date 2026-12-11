@@ -195,6 +195,7 @@ The supported _options_ are listed above.
 Highlight individual visualized data points based on a [Selection](../core/selection).
 Selected values keep their normal appearance.
 Unselected values are deemphasized.
+A mark that aggregates its data is highlighted if any of the rows it summarizes satisfies the selection.
 
 - _by_: The [Selection](../core/selection) driving the highlighting.
 - _channels_: An optional object of channel/value mappings that defines what CSS styles to apply to deemphasized items. The default value is to set the `opacity` channel to `0.2`.
@@ -389,6 +390,7 @@ The supported _options_ are listed above.
 Highlight individual visualized data points based on a [Selection](../core/selection).
 Selected values keep their normal appearance.
 Unselected values are deemphasized.
+A mark that aggregates its data is highlighted if any of the rows it summarizes satisfies the selection.
 
 - _by_: The [Selection](../core/selection) driving the highlighting.
 - _channels_: An optional object of channel/value mappings that defines what CSS styles to apply to deemphasized items. The default value is to set the `opacity` channel to `0.2`.
