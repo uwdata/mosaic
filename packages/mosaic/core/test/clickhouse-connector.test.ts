@@ -30,6 +30,13 @@ function preaggFetch(found: Record<string, unknown>) {
   });
 }
 
+function missingFetch(body: string, tables: Record<string, number>) {
+  return vi.fn<typeof fetch>(async (_, init) => {
+    const name = /system\.tables .* name = '(\w+)'/.exec(String(init!.body))?.[1];
+    return name ? new Response(JSON.stringify({ found: tables[name] })) : new Response(body, { status: 404 });
+  });
+}
+
 const request = { type: 'arrow', sql: 'SELECT 1' } as const;
 
 describe('ClickHouseConnector', () => {
@@ -99,6 +106,35 @@ describe('ClickHouseConnector', () => {
     expect(sentSQL(fetchMock).slice(2)).toEqual([
       'CREATE OR REPLACE TABLE "mosaic"."preagg_0123456789abcdef" ENGINE = MergeTree ORDER BY tuple() AS SELECT 1'
     ]);
+  });
+
+  it.each([
+    ['table', 'Code: 60. DB::Exception: Unknown table expression identifier.'],
+    ['database', 'Code: 81. DB::Exception: Database mosaic does not exist. (UNKNOWN_DATABASE)']
+  ])('reports a missing pre-aggregated %s as table_not_found', async (_, body) => {
+    const fetchMock = missingFetch(body, { preagg_aaaaaaaaaaaaaaaa: 1, preagg_bbbbbbbbbbbbbbbb: 0 });
+    const connector = new ClickHouseConnector({ fetch: fetchMock });
+
+    const sql = 'SELECT * FROM "mosaic"."preagg_aaaaaaaaaaaaaaaa" JOIN "mosaic"."preagg_bbbbbbbbbbbbbbbb" USING ("x")';
+    await expect(connector.query({ type: 'arrow', sql })).rejects.toMatchObject({
+      code: 'table_not_found',
+      status: 404,
+      reference: ['mosaic', 'preagg_bbbbbbbbbbbbbbbb']
+    });
+  });
+
+  it.each([
+    ['its pre-aggregated table exists', 'Code: 60. DB::Exception: Unknown table.', '"mosaic"."preagg_aaaaaaaaaaaaaaaa"', 2],
+    ['it reads no pre-aggregated table', 'Code: 60. DB::Exception: Unknown table.', '"other"."preagg_bbbbbbbbbbbbbbbb"', 1],
+    ['the missing table is not the first error', 'Code: 395. DB::Exception: upstream: Code: 60.', '"mosaic"."preagg_bbbbbbbbbbbbbbbb"', 1]
+  ])('keeps the plain error of a failed query when %s', async (_, body, table, requests) => {
+    const fetchMock = missingFetch(body, { preagg_aaaaaaaaaaaaaaaa: 1, preagg_bbbbbbbbbbbbbbbb: 0 });
+    const connector = new ClickHouseConnector({ fetch: fetchMock });
+
+    const error = await connector.query({ type: 'arrow', sql: `SELECT "x" FROM ${table}` }).catch(error => error);
+    expect(error.message).toContain(body);
+    expect(error.code).toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledTimes(requests);
   });
 
   it('runs exec queries without an output format', async () => {

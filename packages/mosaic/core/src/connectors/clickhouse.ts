@@ -8,6 +8,7 @@ import type {
   PreaggResponse
 } from './Connector.js';
 import { clickHouseCodeGenerator, TableRefNode } from '@uwdata/mosaic-sql';
+import { ConnectorError, ConnectorErrorCode } from './errors.js';
 import { type HeadersOption, resolveHeaders, withParams } from '../util/http.js';
 
 interface ClickHouseOptions {
@@ -56,7 +57,7 @@ export class ClickHouseConnector implements Connector {
   async query(query: PreaggRequest, options?: ConnectorQueryOptions): Promise<PreaggResponse>;
   async query({ type, sql }: ConnectorQueryRequest, { signal }: ConnectorQueryOptions = {}): Promise<unknown> {
     if (type === 'preagg') return this.preagg(sql, signal);
-    const res = await this.post(sql, signal, type === 'arrow' ? 'ArrowStream' : undefined);
+    const res = await this.post(sql, signal, type === 'arrow' ? 'ArrowStream' : undefined, type === 'arrow');
     if (type === 'exec') {
       await res.text();
       return;
@@ -64,7 +65,7 @@ export class ClickHouseConnector implements Connector {
     return res.arrayBuffer();
   }
 
-  private async post(sql: string, signal?: AbortSignal, format?: string): Promise<Response> {
+  private async post(sql: string, signal?: AbortSignal, format?: string, managed = false): Promise<Response> {
     const headers = await resolveHeaders(this._headers, signal);
     if (this._user != null) headers.set('X-ClickHouse-User', this._user);
     if (this._password != null) headers.set('X-ClickHouse-Key', this._password);
@@ -89,9 +90,32 @@ export class ClickHouseConnector implements Connector {
       signal
     });
     if (!res.ok) {
-      throw new Error(`ClickHouse query failed with HTTP status ${res.status}: ${await res.text()}`);
+      const body = await res.text();
+      const message = `ClickHouse query failed with HTTP status ${res.status}: ${body}`;
+      // UNKNOWN_TABLE and UNKNOWN_DATABASE
+      const reference = managed && /^Code: (60|81)\./.test(body)
+        ? await this.missingTable(sql, signal).catch(() => undefined)
+        : undefined;
+      throw reference
+        ? new ConnectorError(message, { code: ConnectorErrorCode.TableNotFound, status: res.status, reference })
+        : new Error(message);
     }
     return res;
+  }
+
+  // The error text varies by version and may not name the table, and the
+  // query may read other tables, so ask the server which table is gone.
+  private async missingTable(sql: string, signal?: AbortSignal): Promise<string[] | undefined> {
+    const database = this._preaggDatabase;
+    const names = new Set(Array.from(sql.matchAll(/preagg_[0-9a-f]{16}/g), match => match[0]));
+    for (const name of names) {
+      if (!sql.includes(quoted([database, name]))) continue;
+      const { found } = await this.row<{ found: unknown }>(
+        `SELECT count() AS found FROM system.tables WHERE database = ${clickHouseCodeGenerator.literalToSQL(database)} AND name = '${name}'`,
+        signal
+      );
+      if (!Number(found)) return [database, name];
+    }
   }
 
   private async row<T>(sql: string, signal?: AbortSignal): Promise<T> {

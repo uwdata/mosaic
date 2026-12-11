@@ -143,6 +143,24 @@ describe.skipIf(!enabled)('gallery examples on ClickHouse', () => {
       expect(sent.at(-2)).toContain('FROM "mosaic"."preagg_');
       expect(rows).toEqual(expected);
     });
+
+    it.each([
+      ['table', table => `DROP TABLE mosaic.${table}`],
+      ['database', () => 'DROP DATABASE mosaic']
+    ])('rebuilds a table after its %s is dropped', async (_, drop) => {
+      const { coordinator, client, sent, update } = await connect();
+      const source = {};
+      await update(clausePoint('dim', 1, { source }));
+      const info = /** @type {any} */ (coordinator.preaggregator.entries.get(client));
+
+      await server.query(drop(info.table.table[1]));
+      sent.length = 0;
+      const { rows, expected } = await update(clausePoint('dim', 2, { source }));
+
+      expect(sent.filter(sql => sql.startsWith('CREATE OR REPLACE TABLE'))).toHaveLength(1);
+      expect(sent.at(-2)).toContain('FROM "mosaic"."preagg_');
+      expect(rows).toEqual(expected);
+    });
   });
 });
 

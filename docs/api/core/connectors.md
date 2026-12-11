@@ -81,7 +81,7 @@ The supported options are:
 
 ClickHouse accepts one statement per HTTP request, so `exec` arrays are not supported. Queries set `output_format_arrow_compression_method=none`, which users with `readonly=1` cannot change; use `readonly=2` instead. `DateTime` columns arrive as integer seconds; use `DateTime64` for date-time values. Cross-origin requests with credentials or custom headers require configuring CORS preflight responses on the server.
 
-For a `"preagg"` request, the connector creates a `MergeTree` table in the _preaggDatabase_ and returns `[preaggDatabase, table]`. The table name is a hash of the query and the current database, and an existing table is reused. The user needs the `CREATE TABLE`, `DROP TABLE`, and `INSERT` privileges on that database, and `CREATE DATABASE` if it does not exist yet. Without them, builds fail and the coordinator uses standard queries.
+For a `"preagg"` request, the connector creates a `MergeTree` table in the _preaggDatabase_ and returns `[preaggDatabase, table]`. The table name is a hash of the query and the current database, and an existing table is reused. The user needs the `CREATE TABLE`, `DROP TABLE`, and `INSERT` privileges on that database, and `CREATE DATABASE` if it does not exist yet. Without them, builds fail and the coordinator uses standard queries. An `"arrow"` query that reads a pre-aggregated table that no longer exists rejects with a `table_not_found` [`ConnectorError`](#connectorerror). For a selection update, the coordinator then tries to rebuild the table.
 
 ## ConnectorError
 
