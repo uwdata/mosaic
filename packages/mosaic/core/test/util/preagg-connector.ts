@@ -1,6 +1,5 @@
 import { count, Query } from '@uwdata/mosaic-sql';
 import type { Connector, ConnectorRequest, PreaggResponse } from '../../src/connectors/Connector.js';
-import { ConnectorError } from '../../src/connectors/errors.js';
 import { Coordinator, type MosaicClient, Selection } from '../../src/index.js';
 import { fnv_hash } from '../../src/util/hash.js';
 import { TestClient } from './test-client.js';
@@ -25,17 +24,13 @@ export class MockPreaggConnector implements Connector {
   readonly requests: ConnectorRequest[] = [];
   readonly open: PendingRequest[] = [];
   handler: (request: ConnectorRequest) => unknown;
-  supportsPreagg: boolean;
 
   constructor({
-    handler = () => [],
-    supportsPreagg = true
+    handler = () => []
   }: {
     handler?: (request: ConnectorRequest) => unknown;
-    supportsPreagg?: boolean;
   } = {}) {
     this.handler = handler;
-    this.supportsPreagg = supportsPreagg;
   }
 
   get preaggRequests() {
@@ -51,9 +46,6 @@ export class MockPreaggConnector implements Connector {
     this.requests.push(request);
     if (request.type !== 'preagg') {
       return Promise.resolve(this.handler(request));
-    }
-    if (!this.supportsPreagg) {
-      return Promise.reject(new ConnectorError('Unsupported command: preagg', { code: 'unsupported_command' }));
     }
     return new Promise((resolve, reject) => {
       const item: PendingRequest = { request, resolve, reject };

@@ -7,12 +7,14 @@ import type {
   PreaggRequest,
   PreaggResponse
 } from './Connector.js';
-import { ConnectorError } from './errors.js';
+import { clickHouseCodeGenerator, TableRefNode } from '@uwdata/mosaic-sql';
+import { ConnectorError, ConnectorErrorCode } from './errors.js';
 import { type HeadersOption, resolveHeaders, withParams } from '../util/http.js';
 
 interface ClickHouseOptions {
   uri?: string;
   database?: string;
+  preaggDatabase?: string;
   user?: string;
   password?: string;
   headers?: HeadersOption;
@@ -23,6 +25,7 @@ interface ClickHouseOptions {
 export class ClickHouseConnector implements Connector {
   private _uri: string;
   private _database?: string;
+  private _preaggDatabase: string;
   private _user?: string;
   private _password?: string;
   private _headers: ClickHouseOptions['headers'];
@@ -32,6 +35,7 @@ export class ClickHouseConnector implements Connector {
   constructor({
     uri = 'http://localhost:8123/',
     database,
+    preaggDatabase = 'mosaic',
     user,
     password,
     headers,
@@ -40,6 +44,7 @@ export class ClickHouseConnector implements Connector {
   }: ClickHouseOptions = {}) {
     this._uri = uri;
     this._database = database;
+    this._preaggDatabase = preaggDatabase;
     this._user = user;
     this._password = password;
     this._headers = headers;
@@ -51,9 +56,16 @@ export class ClickHouseConnector implements Connector {
   async query(query: ExecQueryRequest, options?: ConnectorQueryOptions): Promise<void>;
   async query(query: PreaggRequest, options?: ConnectorQueryOptions): Promise<PreaggResponse>;
   async query({ type, sql }: ConnectorQueryRequest, { signal }: ConnectorQueryOptions = {}): Promise<unknown> {
-    if (type === 'preagg') {
-      throw new ConnectorError('ClickHouseConnector does not support preagg requests.');
+    if (type === 'preagg') return this.preagg(sql, signal);
+    const res = await this.post(sql, signal, type === 'arrow' ? 'ArrowStream' : undefined, type === 'arrow');
+    if (type === 'exec') {
+      await res.text();
+      return;
     }
+    return res.arrayBuffer();
+  }
+
+  private async post(sql: string, signal?: AbortSignal, format?: string, managed = false): Promise<Response> {
     const headers = await resolveHeaders(this._headers, signal);
     if (this._user != null) headers.set('X-ClickHouse-User', this._user);
     if (this._password != null) headers.set('X-ClickHouse-Key', this._password);
@@ -63,7 +75,7 @@ export class ClickHouseConnector implements Connector {
       wait_end_of_query: '1',
       output_format_arrow_compression_method: 'none'
     });
-    if (type === 'arrow') params.set('default_format', 'ArrowStream');
+    if (format) params.set('default_format', format);
     for (const [key, value] of Object.entries(this._settings)) {
       params.set(key, String(value));
     }
@@ -78,12 +90,67 @@ export class ClickHouseConnector implements Connector {
       signal
     });
     if (!res.ok) {
-      throw new Error(`ClickHouse query failed with HTTP status ${res.status}: ${await res.text()}`);
+      const body = await res.text();
+      const message = `ClickHouse query failed with HTTP status ${res.status}: ${body}`;
+      // UNKNOWN_TABLE and UNKNOWN_DATABASE
+      const reference = managed && /^Code: (60|81)\./.test(body)
+        ? await this.missingTable(sql, signal).catch(() => undefined)
+        : undefined;
+      throw reference
+        ? new ConnectorError(message, { code: ConnectorErrorCode.TableNotFound, status: res.status, reference })
+        : new Error(message);
     }
-    if (type === 'exec') {
-      await res.text();
-      return;
-    }
-    return res.arrayBuffer();
+    return res;
   }
+
+  // The error text varies by version and may not name the table, and the
+  // query may read other tables, so ask the server which table is gone.
+  private async missingTable(sql: string, signal?: AbortSignal): Promise<string[] | undefined> {
+    const database = this._preaggDatabase;
+    const names = new Set(Array.from(sql.matchAll(/preagg_[0-9a-f]{16}/g), match => match[0]));
+    for (const name of names) {
+      if (!sql.includes(quoted([database, name]))) continue;
+      const { found } = await this.row<{ found: unknown }>(
+        `SELECT count() AS found FROM system.tables WHERE database = ${clickHouseCodeGenerator.literalToSQL(database)} AND name = '${name}'`,
+        signal
+      );
+      if (!Number(found)) return [database, name];
+    }
+  }
+
+  private async row<T>(sql: string, signal?: AbortSignal): Promise<T> {
+    return JSON.parse(await (await this.post(sql, signal, 'JSONEachRow')).text());
+  }
+
+  private async preagg(sql: string, signal?: AbortSignal): Promise<PreaggResponse> {
+    // the same SELECT reads other tables under another default database
+    const { hash } = await this.row<{ hash: string }>(
+      `SELECT lower(hex(SHA256(concat(currentDatabase(), char(0), ${clickHouseCodeGenerator.literalToSQL(sql)})))) AS hash`,
+      signal
+    );
+    const database = this._preaggDatabase;
+    const table = `preagg_${hash.slice(0, 16)}`;
+    const name = clickHouseCodeGenerator.literalToSQL(database);
+    const found = await this.row<{ has_database: unknown, has_table: unknown }>(
+      `SELECT (SELECT count() FROM system.databases WHERE name = ${name}) AS has_database, `
+        + `(SELECT count() FROM system.tables WHERE database = ${name} AND name = '${table}') AS has_table`,
+      signal
+    );
+    if (!Number(found.has_table)) {
+      if (!Number(found.has_database)) {
+        await this.post(`CREATE DATABASE IF NOT EXISTS ${quoted([database])}`, signal);
+      }
+      // CREATE TABLE ... AS SELECT exposes the table while it is filled and
+      // keeps a partial one on failure; OR REPLACE swaps in the filled table
+      await this.post(
+        `CREATE OR REPLACE TABLE ${quoted([database, table])} ENGINE = MergeTree ORDER BY tuple() AS ${sql}`,
+        signal
+      );
+    }
+    return { reference: [database, table] };
+  }
+}
+
+function quoted(name: string[]): string {
+  return new TableRefNode(name).toString(clickHouseCodeGenerator);
 }

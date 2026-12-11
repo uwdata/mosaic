@@ -127,7 +127,7 @@ export class Coordinator {
     }
     if (cache) {
       this.manager.invalidate();
-      this.preaggregator?.reset();
+      this.preaggregator.reset();
     }
   }
 
@@ -141,7 +141,7 @@ export class Coordinator {
   databaseConnector(db: Connector): Connector;
   databaseConnector(db?: Connector): Connector | null {
     if (!db) return this.manager.connector();
-    if (this.manager.connector() !== db) this.preaggregator?.reset();
+    if (this.manager.connector() !== db) this.preaggregator.reset();
     return this.manager.connector(db);
   }
 
