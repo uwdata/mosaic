@@ -3,6 +3,7 @@ import { clickHouseCodeGenerator, count, Query, sum, TableRefNode } from '@uwdat
 import { clausePoint, Coordinator, Selection } from '../src/index.js';
 import { ConnectorError } from '../src/connectors/errors.js';
 import { PreAggregateInfo } from '../src/preagg/PreAggregator.js';
+import { voidLogger } from '../src/util/void-logger.js';
 import { aggregateClient, flush, MockPreaggConnector, preaggCoordinator, settled } from './util/preagg-connector.js';
 import { TestClient } from './util/test-client.js';
 
@@ -65,6 +66,31 @@ describe('PreAggregator preagg requests', () => {
     connector.complete();
     await settled(client);
     expect(connector.sql().at(-1)).toMatch(/^SELECT sumOrNull\(/);
+  });
+
+  it('falls back when the SQL dialect cannot write the build query', async () => {
+    const connector = new MockPreaggConnector();
+    const warn = vi.fn();
+    const mc = new Coordinator(connector, {
+      logger: { ...voidLogger(), warn },
+      cache: false,
+      consolidate: false,
+      sqlCodegen: clickHouseCodeGenerator,
+      preagg: { useSketches: true }
+    });
+    const sel = Selection.single({ cross: true });
+    const client = new TestClient(Query.from('testData').select({ measure: count('x').distinct() }), sel);
+    mc.connect(client);
+    await client.pending;
+
+    const source = {};
+    for (const value of ['a', 'b']) {
+      sel.update(clausePoint('dim', value, { source }));
+      await settled(client);
+      expect(connector.sql().at(-1)).toContain(`WHERE ("dim" IN ('${value}'))`);
+    }
+    expect(connector.preaggRequests).toHaveLength(0);
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 
   it('serves updates from the preagg table with default cache and consolidation', async () => {
