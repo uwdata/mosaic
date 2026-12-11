@@ -69,6 +69,21 @@ describe('ClickHouseConnector', () => {
     expect(sentURL(fetchMock, 3).searchParams.get('database')).toBe('demo');
   });
 
+  it('builds a pre-aggregated table in the configured database', async () => {
+    const fetchMock = preaggFetch({ has_database: 0, has_table: 0 });
+    const connector = new ClickHouseConnector({ preaggDatabase: 'app-cache', fetch: fetchMock });
+
+    const response = await connector.query({ type: 'preagg', sql: 'SELECT 1' });
+
+    expect(response).toEqual({ reference: ['app-cache', 'preagg_0123456789abcdef'] });
+    expect(sentSQL(fetchMock).slice(1)).toEqual([
+      "SELECT (SELECT count() FROM system.databases WHERE name = 'app-cache') AS has_database, "
+        + "(SELECT count() FROM system.tables WHERE database = 'app-cache' AND name = 'preagg_0123456789abcdef') AS has_table",
+      'CREATE DATABASE IF NOT EXISTS "app-cache"',
+      'CREATE OR REPLACE TABLE "app-cache"."preagg_0123456789abcdef" ENGINE = MergeTree ORDER BY tuple() AS SELECT 1'
+    ]);
+  });
+
   it('reuses a pre-aggregated table that exists', async () => {
     const fetchMock = preaggFetch({ has_database: '1', has_table: '1' });
     const response = await new ClickHouseConnector({ fetch: fetchMock }).query({ type: 'preagg', sql: 'SELECT 1' });

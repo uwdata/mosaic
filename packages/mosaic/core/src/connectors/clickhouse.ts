@@ -7,14 +7,13 @@ import type {
   PreaggRequest,
   PreaggResponse
 } from './Connector.js';
-import { clickHouseCodeGenerator } from '@uwdata/mosaic-sql';
+import { clickHouseCodeGenerator, TableRefNode } from '@uwdata/mosaic-sql';
 import { type HeadersOption, resolveHeaders, withParams } from '../util/http.js';
-
-const PREAGG_DATABASE = 'mosaic';
 
 interface ClickHouseOptions {
   uri?: string;
   database?: string;
+  preaggDatabase?: string;
   user?: string;
   password?: string;
   headers?: HeadersOption;
@@ -25,6 +24,7 @@ interface ClickHouseOptions {
 export class ClickHouseConnector implements Connector {
   private _uri: string;
   private _database?: string;
+  private _preaggDatabase: string;
   private _user?: string;
   private _password?: string;
   private _headers: ClickHouseOptions['headers'];
@@ -34,6 +34,7 @@ export class ClickHouseConnector implements Connector {
   constructor({
     uri = 'http://localhost:8123/',
     database,
+    preaggDatabase = 'mosaic',
     user,
     password,
     headers,
@@ -42,6 +43,7 @@ export class ClickHouseConnector implements Connector {
   }: ClickHouseOptions = {}) {
     this._uri = uri;
     this._database = database;
+    this._preaggDatabase = preaggDatabase;
     this._user = user;
     this._password = password;
     this._headers = headers;
@@ -102,23 +104,29 @@ export class ClickHouseConnector implements Connector {
       `SELECT lower(hex(SHA256(concat(currentDatabase(), char(0), ${clickHouseCodeGenerator.literalToSQL(sql)})))) AS hash`,
       signal
     );
+    const database = this._preaggDatabase;
     const table = `preagg_${hash.slice(0, 16)}`;
+    const name = clickHouseCodeGenerator.literalToSQL(database);
     const found = await this.row<{ has_database: unknown, has_table: unknown }>(
-      `SELECT (SELECT count() FROM system.databases WHERE name = '${PREAGG_DATABASE}') AS has_database, `
-        + `(SELECT count() FROM system.tables WHERE database = '${PREAGG_DATABASE}' AND name = '${table}') AS has_table`,
+      `SELECT (SELECT count() FROM system.databases WHERE name = ${name}) AS has_database, `
+        + `(SELECT count() FROM system.tables WHERE database = ${name} AND name = '${table}') AS has_table`,
       signal
     );
     if (!Number(found.has_table)) {
       if (!Number(found.has_database)) {
-        await this.post(`CREATE DATABASE IF NOT EXISTS "${PREAGG_DATABASE}"`, signal);
+        await this.post(`CREATE DATABASE IF NOT EXISTS ${quoted([database])}`, signal);
       }
       // CREATE TABLE ... AS SELECT exposes the table while it is filled and
       // keeps a partial one on failure; OR REPLACE swaps in the filled table
       await this.post(
-        `CREATE OR REPLACE TABLE "${PREAGG_DATABASE}"."${table}" ENGINE = MergeTree ORDER BY tuple() AS ${sql}`,
+        `CREATE OR REPLACE TABLE ${quoted([database, table])} ENGINE = MergeTree ORDER BY tuple() AS ${sql}`,
         signal
       );
     }
-    return { reference: [PREAGG_DATABASE, table] };
+    return { reference: [database, table] };
   }
+}
+
+function quoted(name: string[]): string {
+  return new TableRefNode(name).toString(clickHouseCodeGenerator);
 }

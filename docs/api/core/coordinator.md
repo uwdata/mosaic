@@ -28,7 +28,7 @@ Create a new Mosaic Coordinator to manage all database communication for clients
 
   To build a pre-aggregated table, the coordinator sends a `preagg` request, and the [connector](./connectors) or its server creates and names the table. If a build fails, selection updates use standard queries, and the same query is not rebuilt for 60 seconds. If the server later reports the materialized table as missing, the coordinator rebuilds it and retries once before it falls back to the base query. While a build exceeds the coordinator _timeout_, selection updates use a standard query; the client does not cancel the build and uses the table once it finishes.
 
-  A table is named by a hash of its query and reused while it exists, so it is not refreshed when the underlying base tables change. To rebuild after a data update, drop the tables (for example `DROP SCHEMA mosaic CASCADE` with the built-in DuckDB connectors and servers, or `DROP DATABASE mosaic` on ClickHouse) and call `coordinator.clear({ clients: false })`. The data servers and the Jupyter widget each have a setting for the schema in which they build these tables.
+  A table is named by a hash of its query and reused while it exists, so it is not refreshed when the underlying base tables change. To rebuild after a data update, drop the tables (for example `DROP SCHEMA mosaic CASCADE` with the built-in DuckDB connectors and servers, or `DROP DATABASE mosaic` on ClickHouse) and call `coordinator.clear({ clients: false })`. The data servers, the Jupyter widget, and `ClickHouseConnector` each have a setting for where they build these tables.
 
 ### Sketch aggregates
 

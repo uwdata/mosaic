@@ -13,7 +13,7 @@ The optional _options_ argument is an object with a _signal_ property: an [`Abor
 
 For the `"arrow"` type, a connector returns the raw Arrow IPC bytes as an `ArrowIPCBytes` value, which is an `ArrayBuffer`, a `Uint8Array`, or an array of `Uint8Array` chunks; the coordinator decodes them to an Arrow table.
 
-A `"preagg"` request asks the connector to materialize the given SELECT query and resolves to `{ reference }`, where `reference` lists the table's name parts, outermost first (for example `["memory", "mosaic", "preagg_c92f"]` or `["analytics", "preagg_c92f"]`); servers may include additional properties. The coordinator queries `TableRefNode(reference)` and caches results by SQL text, so a connector must never return a reference to a table built from a different SELECT. `restConnector` forwards these requests to its data server. `wasmConnector` and `NodeConnector` create the table in the `mosaic` schema of the current database, and [`ClickHouseConnector`](#clickhouseconnector) creates it in a `mosaic` database on the server. A persistent database keeps these tables across sessions.
+A `"preagg"` request asks the connector to materialize the given SELECT query and resolves to `{ reference }`, where `reference` lists the table's name parts, outermost first (for example `["memory", "mosaic", "preagg_c92f"]` or `["analytics", "preagg_c92f"]`); servers may include additional properties. The coordinator queries `TableRefNode(reference)` and caches results by SQL text, so a connector must never return a reference to a table built from a different SELECT. `restConnector` forwards these requests to its data server. `wasmConnector` and `NodeConnector` create the table in the `mosaic` schema of the current database, and [`ClickHouseConnector`](#clickhouseconnector) creates it in a database on the server, `mosaic` by default. A persistent database keeps these tables across sessions.
 
 Once instantiated, register a connector with the coordinator using the [`coordinator.databaseConnector()`](coordinator#databaseconnector) method.
 
@@ -73,6 +73,7 @@ The supported options are:
 
 - _uri_: The URI of the HTTP interface (default `"http://localhost:8123/"`).
 - _database_: The database to query (default: the server's default database).
+- _preaggDatabase_: The database in which to build pre-aggregated tables (default `"mosaic"`).
 - _user_, _password_: Credentials, sent in the `X-ClickHouse-User` and `X-ClickHouse-Key` headers.
 - _headers_: Additional request headers, or a function that returns them before each request.
 - _settings_: [ClickHouse settings](https://clickhouse.com/docs/operations/settings/settings) to send with every query, such as `{ max_threads: 4 }`.
@@ -80,7 +81,7 @@ The supported options are:
 
 ClickHouse accepts one statement per HTTP request, so `exec` arrays are not supported. Queries set `output_format_arrow_compression_method=none`, which users with `readonly=1` cannot change; use `readonly=2` instead. `DateTime` columns arrive as integer seconds; use `DateTime64` for date-time values. Cross-origin requests with credentials or custom headers require configuring CORS preflight responses on the server.
 
-For a `"preagg"` request, the connector creates a `MergeTree` table in a database named `mosaic` and returns `["mosaic", table]`. The table name is a hash of the query and the current database, and an existing table is reused. The user needs the `CREATE TABLE`, `DROP TABLE`, and `INSERT` privileges on `mosaic.*`, and `CREATE DATABASE` if the database does not exist yet. Without them, builds fail and the coordinator uses standard queries.
+For a `"preagg"` request, the connector creates a `MergeTree` table in the _preaggDatabase_ and returns `[preaggDatabase, table]`. The table name is a hash of the query and the current database, and an existing table is reused. The user needs the `CREATE TABLE`, `DROP TABLE`, and `INSERT` privileges on that database, and `CREATE DATABASE` if it does not exist yet. Without them, builds fail and the coordinator uses standard queries.
 
 ## ConnectorError
 
