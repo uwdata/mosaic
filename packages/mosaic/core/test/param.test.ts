@@ -7,7 +7,7 @@ describe('Param', () => {
    *
    * - [x] regular value
    * - [x] undefined
-   * - [ ] null
+   * - [x] null
    * - [ ] array (values)
    * - [ ] array (params)
    * - [ ] array (mixed)
@@ -143,5 +143,31 @@ describe('Param', () => {
     param.update([5, 6, 7]);
     // @ts-expect-error '{ force: boolean; }' is not assignable to parameter of type 'number'.
     param.update({ force: true });
+  });
+
+  it('handles null', () => {
+    // This would be a requirement for https://github.com/uwdata/mosaic/blob/ee70097806b414dc3e8e0682ed2c706654d9a166/specs/esm/density-groups.js#L10
+    const $offset = Param.value(null);
+    const value: string = 'normalize';
+    //@ts-expect-error 'string' is not assignable to parameter of type 'null'.
+    $offset.update(value);
+
+    /*
+     * We initialize with `null`, update with a `string` and now the value can only be `null | undefined`.
+     * All 3 branches below do not match the runtime behavior
+     */
+    const got = $offset.value;
+    if (typeof got === 'string') {
+      // @ts-expect-error Property 'toUpperCase' does not exist on type 'never'.
+      got.toUpperCase();
+    } else if (got === null) {
+      // @ts-expect-error null persists with this param forever
+      expectTypeOf(got).toBeNever();
+    } else {
+      // @ts-expect-error `undefined` should not be possible
+      expectTypeOf(got).toBeNever();
+      // @ts-expect-error Since we didn't start with it and cannot update with it
+      $offset.update(undefined);
+    }
   });
 });
