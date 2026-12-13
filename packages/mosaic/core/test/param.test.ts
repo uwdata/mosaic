@@ -3,7 +3,7 @@ import { describe, it, assert, expectTypeOf } from 'vitest';
 import { Param } from '../src/index.js';
 
 describe('Param', () => {
-  /** Demonstrate the weirdness of `param.value`
+  /* Demonstrate the weirdness of `param.value`
    *
    * - [x] regular value
    * - [ ] undefined
@@ -79,7 +79,7 @@ describe('Param', () => {
     // And with one more ignore ...
     // @ts-expect-error 'undefined' is not assignable to parameter of type 'boolean'
     param.update(undefined);
-    const value = param.value;
+    const { value } = param;
 
     // We can now produce runtime errors that the compiler cannot see
     assert.throws(() => value.valueOf());
