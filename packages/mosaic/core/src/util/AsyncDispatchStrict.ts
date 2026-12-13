@@ -1,6 +1,5 @@
 /** An attempt at defining `AysncDispatch` and friends without any type errors or unsound assertions. */
 export type Callback<T> = (value: T) => Promise<void> | void;
-export type Predicate<T> = (value: T) => boolean;
 
 export interface Entry<E> {
   callbacks: Set<Callback<E>>;
@@ -45,7 +44,7 @@ export class DispatchQueue<T> {
   }
 
   /** Add a new value to the queue, and filter the current queue content in response. */
-  enqueueFilter(value: T, predicate: Predicate<T>): void {
+  enqueueFilter(value: T, predicate: (value: T) => boolean): void {
     if (!this.next) {
       this.next = new Node(value);
       return;
@@ -69,10 +68,20 @@ export abstract class AsyncDispatch<Type extends string, Value, Event> {
   /** Initialize a default entry for `type` and return it. */
   protected abstract initEntry<K extends Type>(type: K): Entry<Value | Event>;
   protected abstract willEmit<K extends Type>(type: K, value: Value | Event): Event;
-  protected abstract emitQueueFilter<U extends Value | Event>(
-    type: Type,
-    value: U,
-  ): Predicate<U> | false;
+
+  /**
+   * Lifecycle method for updating the queue of unemitted event values prior to enqueueing a new
+   * value.
+   *
+   * The default implementation simply adds `value` to `queue`.
+   */
+  protected emitQueue<K extends Type>(
+    type: K,
+    value: Value | Event,
+    queue: DispatchQueue<Value | Event>,
+  ): void {
+    return queue.enqueue(value);
+  }
 
   public addEventListener<K extends Type>(type: K, callback: Callback<Value | Event>): void {
     (this.getEntry(type) ?? this.initEntry(type)).callbacks.add(callback);
@@ -91,8 +100,7 @@ export abstract class AsyncDispatch<Type extends string, Value, Event> {
       return;
     }
     if (entry.pending) {
-      const predicate = this.emitQueueFilter(type, value);
-      return predicate ? entry.queue.enqueueFilter(value, predicate) : entry.queue.enqueue(value);
+      return this.emitQueue(type, value, entry.queue);
     } else {
       const event = this.willEmit(type, value);
       if (entry.callbacks.size) {
