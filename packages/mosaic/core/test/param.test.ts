@@ -6,7 +6,7 @@ describe('Param', () => {
   /* Demonstrate the weirdness of `param.value`
    *
    * - [x] regular value
-   * - [ ] undefined
+   * - [x] undefined
    * - [ ] null
    * - [ ] array (values)
    * - [ ] array (params)
@@ -83,5 +83,65 @@ describe('Param', () => {
 
     // We can now produce runtime errors that the compiler cannot see
     assert.throws(() => value.valueOf());
+  });
+
+  it('handles undefined unknown', () => {
+    const param = new Param();
+    const initUndefined = param.value;
+    assert.isUndefined(initUndefined);
+    param.update(10);
+    // Since this is `unknown`, we can't do anything useful with the result
+    const late = param.value;
+
+    // @ts-expect-error 'late' is of type 'unknown'
+    const result = 5 + late;
+    assert.isNumber(result);
+    assert.strictEqual(result, 15);
+
+    // Some should warn but we have `Param<unknown>`
+    param.update(initUndefined);
+    param.update('i could be anything');
+    param.update(param);
+    param.update(null);
+    param.update(undefined);
+    param.update(false);
+    param.update(123n);
+    param.update([5, 6, 7]);
+    param.update({ force: true });
+  });
+
+  it('handles undefined known', () => {
+    const param = new Param<number>();
+    const initUndefined = param.value;
+    // Can't update with the value already there?
+    // @ts-expect-error 'number | undefined' is not assignable to parameter of type 'number'.
+    param.update(initUndefined);
+    assert.isUndefined(initUndefined);
+    param.update(10);
+    const late = param.value;
+
+    // NOTE: Errors === bad
+    // @ts-expect-error 'late' is possibly 'undefined'
+    const result = 5 + late;
+    assert.isNumber(result);
+    assert.strictEqual(result, 15);
+
+    // NOTE: Errors === good
+    // @ts-expect-error 'string' is not assignable to parameter of type 'number'
+    param.update('i could be anything');
+    // @ts-expect-error 'Param<number>' is not assignable to parameter of type 'number'
+    param.update(param);
+    // @ts-expect-error 'null' is not assignable to parameter of type 'number'
+    param.update(null);
+    // @ts-expect-error 'undefined' is not assignable to parameter of type 'number'
+    param.update(undefined);
+    // @ts-expect-error 'boolean' is not assignable to parameter of type 'number'
+    param.update(false);
+    // @ts-expect-error 'bigint' is not assignable to parameter of type 'number'
+    param.update(123n);
+    // @ts-expect-error 'number[]' is not assignable to parameter of type 'number'
+    param.update([5, 6, 7]);
+    // @ts-expect-error '{ force: boolean; }' is not assignable to parameter of type 'number'.
+    param.update({ force: true });
   });
 });
