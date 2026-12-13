@@ -65,7 +65,9 @@ export class DispatchQueue<T> {
 
 export abstract class AsyncDispatch<Type extends string, Value, Event> {
   protected abstract getEntry<K extends Type>(type: K): Entry<Value | Event> | undefined;
-  protected abstract setDefaultEntry<K extends Type>(type: K): Entry<Value | Event>;
+
+  /** Initialize a default entry for `type` and return it. */
+  protected abstract initEntry<K extends Type>(type: K): Entry<Value | Event>;
   protected abstract willEmit<K extends Type>(type: K, value: Value | Event): Event;
   protected abstract emitQueueFilter<U extends Value | Event>(
     type: Type,
@@ -73,7 +75,7 @@ export abstract class AsyncDispatch<Type extends string, Value, Event> {
   ): Predicate<U> | false;
 
   public addEventListener<K extends Type>(type: K, callback: Callback<Value | Event>): void {
-    (this.getEntry(type) ?? this.setDefaultEntry(type)).callbacks.add(callback);
+    (this.getEntry(type) ?? this.initEntry(type)).callbacks.add(callback);
   }
   public removeEventListener<K extends Type>(type: K, callback: Callback<Value | Event>): void {
     this.getEntry(type)?.callbacks.delete(callback);
@@ -81,9 +83,6 @@ export abstract class AsyncDispatch<Type extends string, Value, Event> {
   protected cancel(type: Type): void {
     this.getEntry(type)?.queue.clear();
   }
-
-  /* Not needed according the current usage. 
-  async pending(type: Type): Promise<void> {}*/
 
   protected emit<K extends Type>(type: K, value: Value | Event): void {
     const entry = this.getEntry(type);
