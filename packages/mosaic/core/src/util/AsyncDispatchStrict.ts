@@ -1,4 +1,6 @@
 /** An attempt at defining `AysncDispatch` and friends without any type errors or unsound assertions. */
+import { distinct, distinctArray } from './distinct.js';
+
 export type Callback<T> = (value: T) => Promise<void> | void;
 
 export interface Entry<E> {
@@ -114,5 +116,91 @@ export abstract class AsyncDispatch<Type extends string, Value, Event> {
         });
       }
     }
+  }
+}
+
+export class Param<T> extends AsyncDispatch<'value', T, T> {
+  /** `Param` doesn't need a map as the only type supported is `'value'`. */
+  private callbackEntry: Entry<T> | undefined = undefined;
+
+  /**
+   * TODO dangotbanned: Try to express complicated `_value: undefined`.
+   *
+   * - If `_value` is provided _and_ it is not `undefined`, then `param.value` cannot be `undefined`.
+   * - `NonNullable` doesn't help as `null` is considered valid, but behaves like `undefined`
+   */
+  constructor(private _value: T | undefined = undefined) {
+    super();
+  }
+
+  /** Create a new Param instance with the given initial value. */
+  static value<V>(value: V): Param<V> {
+    return new Param(value);
+  }
+
+  /**
+   * Create a new Param instance over an array of initial values, which may contain nested Params.
+   *
+   * There are 0 tests/examples using `Selection` and didn't find anything on [github search][1]
+   * either.
+   *
+   * It should therefore be fine to continue using `v instanceof Param` and then later add
+   * `Selection` in if that's a feature someone wants. I feel like that could be a performance
+   * footgun though.
+   *
+   * [1]: https://github.com/search?q=%22vg.Param.array%22+AND+NOT+%28path%3Aspecs%2Fesm%2F*.js+OR+path%3Apackages%2Fvgplot%2F**%2Fspecs%2F**%29&type=code
+   */
+  // oxlint-disable-next-line typescript/explicit-module-boundary-types typescript/explicit-function-return-type
+  static array<V>(values: (V | Param<V>)[]) {
+    if (values.some((v) => v instanceof Param)) {
+      const p = new Param();
+      function update(): void {
+        p.update(values.map((v) => (v instanceof Param ? v.value : v)));
+      }
+
+      update();
+      for (const v of values) {
+        if (v instanceof Param) {
+          v.addEventListener('value', update);
+        }
+      }
+      // This branch never assigns to `p._value`?
+      return p;
+    }
+    return new Param(values);
+  }
+
+  /** The current value of the Param. */
+  get value(): T | undefined {
+    return this._value;
+  }
+
+  /**
+   * Update the Param value.
+   *
+   * @param value The new value of the Param.
+   * @param options The update options.
+   * @param options.force If the Param should emit a 'value' event even if the internal value is
+   *   unchanged.
+   */
+  public update(value: T, { force = false }: { force?: boolean } = {}): this {
+    const shouldEmit = distinct(this._value, value) || force;
+    if (shouldEmit) {
+      this.emit('value', value);
+    } else {
+      this.cancel('value');
+    }
+    return this;
+  }
+
+  protected getEntry(_type: 'value'): Entry<T> | undefined {
+    return this.callbackEntry;
+  }
+  protected initEntry(_type: 'value'): Entry<T> {
+    this.callbackEntry ??= { callbacks: new Set(), pending: false, queue: new DispatchQueue() };
+    return this.callbackEntry;
+  }
+  protected willEmit(type: 'value', value: T): T {
+    return ((this._value = value), value);
   }
 }
