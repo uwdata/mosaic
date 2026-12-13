@@ -1,4 +1,10 @@
 /** An attempt at defining `AysncDispatch` and friends without any type errors or unsound assertions. */
+
+import type { ExprNode } from '@uwdata/mosaic-sql';
+
+import type { ClauseSource, SelectionClause } from '../clause/SelectionClause.js';
+import type { MosaicClient } from '../MosaicClient.js';
+import type { SelectionResolverOptions } from '../Selection.js';
 import { distinct, distinctArray } from './distinct.js';
 
 export type Callback<T> = (value: T) => Promise<void> | void;
@@ -202,5 +208,222 @@ export class Param<T> extends AsyncDispatch<'value', T, T> {
   }
   protected willEmit(type: 'value', value: T): T {
     return ((this._value = value), value);
+  }
+}
+
+type SelectionType = 'value' | 'activate';
+type SelectionClauseArray = SelectionClause[] & { active?: SelectionClause };
+type SelectionValueEvent = SelectionClauseArray | SelectionClause;
+
+function todo(method: string): never {
+  throw new Error(`TODO: ${method}() is not yet implemented`);
+}
+
+class SelectionResolver {
+  union: boolean;
+  cross: boolean;
+  single: boolean;
+  empty: boolean;
+
+  constructor({
+    union = false,
+    cross = false,
+    single = false,
+    empty = false,
+  }: SelectionResolverOptions = {}) {
+    this.union = union;
+    this.cross = cross;
+    this.single = single;
+    this.empty = empty;
+  }
+  resolve(
+    clauseList: SelectionClause[],
+    clause: SelectionClause,
+    reset: boolean = false,
+  ): SelectionClause[] {
+    const { source, predicate } = clause;
+    const filtered = clauseList.filter((c) => source !== c.source);
+    const clauses = this.single ? [] : filtered;
+    if (this.single && reset) {
+      for (const c of filtered) {
+        c.source?.reset?.();
+      }
+    }
+    if (predicate) {
+      clauses.push(clause);
+    }
+    return clauses;
+  }
+
+  skip(
+    _client: MosaicClient | null | undefined,
+    _clause: SelectionClause | null | undefined,
+  ): boolean {
+    todo('SelectionResolver.skip');
+  }
+
+  predicate(
+    _clauseList: SelectionClause[],
+    _active: SelectionClause | null | undefined,
+    _client: MosaicClient | null | undefined,
+  ): unknown {
+    todo('SelectionResolver.predicate');
+  }
+}
+
+export class Selection extends AsyncDispatch<SelectionType, SelectionClauseArray, SelectionClause> {
+  private _entries = new Map<SelectionType, Entry<SelectionValueEvent>>();
+  private _value: SelectionClauseArray = [];
+
+  /**
+   * **Urgently need to fix this.**
+   *
+   * - `_value` is aliased as `_resolved`, but both are deeply-mutable
+   * - `_resolved` is reassigned in too many places
+   * - `_value` is also aliased with the `clauses` getter, and that has 2 more dependent getters (the
+   *   second is `value`, which returns `_value.?active?.value``)
+   */
+  private _resolved: SelectionClauseArray;
+  private _relay = new Set<Selection>();
+
+  // TODO @dangotbanned: static constructors
+
+  constructor(
+    private _resolver = new SelectionResolver(),
+    include: readonly Selection[] = [],
+  ) {
+    super();
+    this._resolved = this._value;
+    for (const sel of include) {
+      sel._relay.add(this);
+    }
+  }
+  get resolver(): SelectionResolver {
+    return this._resolver;
+  }
+  get single(): boolean {
+    return this._resolver.single;
+  }
+
+  get clauses(): SelectionClauseArray {
+    return this._value;
+  }
+  get active(): SelectionClause | undefined {
+    return this.clauses.active;
+  }
+  get value(): SelectionClause['value'] | undefined {
+    return this.active?.value;
+  }
+
+  valueFor(source: ClauseSource): SelectionClause['value'] | undefined {
+    return this.clauses.find((c) => c.source === source)?.value;
+  }
+  // These are using `Set.forEach`
+  // oxlint-disable unicorn/no-array-for-each
+  activate(clause: SelectionClause): void {
+    this.emit('activate', clause);
+    this._relay.forEach((sel) => sel.activate(clause));
+  }
+
+  private updatedResolved(resolved: SelectionClauseArray): this {
+    if (distinctArray(this._value, resolved)) {
+      this.emit('value', resolved);
+    } else {
+      this.cancel('value');
+    }
+    return this;
+  }
+
+  update(clause: SelectionClause): this {
+    // We maintain an up-to-date list of all resolved clauses
+    // This ensures consistent clause state across unemitted event values
+    this._resolved = this._resolver.resolve(this._resolved, clause, true);
+    this._resolved.active = clause;
+    this._relay.forEach((sel) => sel.update(clause));
+    return this.updatedResolved(this._resolved);
+  }
+  // oxlint-enable unicorn/no-array-for-each
+
+  // NOTE: On `main` `clauses` is optional and it does in-place assignment.
+  // But I can't find any typed callers that omit the array
+  reset(clauses: SelectionClause[]): this {
+    for (const c of clauses) {
+      c.source?.reset?.();
+    }
+    this._resolved = this._resolved.filter((c) => !clauses.includes(c));
+    // oxlint-disable-next-line unicorn/no-array-for-each
+    this._relay.forEach((sel) => sel.reset(clauses));
+    return this.updatedResolved(this._resolved);
+  }
+
+  /**
+   * Feeling like this is a bug now.
+   *
+   * - The docs say that subclasses can transform `value`
+   * - The signature is invariant over `T` (`Value extends SelectionClauseArray`)
+   * - Here (`Event extends SelectionClause`) covers the passthrough case, but the transform over
+   *   `Value` is `SelectionClauseArray => SelectionClause['value']`
+   */
+  // @ts-expect-error The returned type is not consistent with `Entry.callbacks`
+  protected willEmit<K extends SelectionType>(
+    type: K,
+    value: SelectionClauseArray | SelectionClause,
+  ): SelectionClause | SelectionClause['value'] {
+    if (!Array.isArray(value)) {
+      return value;
+    }
+    if (type !== 'value') {
+      throw new TypeError(`'value' events only support 'SelectionClauseArray', got: ${value}`);
+    }
+    return ((this._value = value), value.active?.value);
+  }
+
+  protected getEntry<K extends SelectionType>(type: K): Entry<SelectionValueEvent> | undefined {
+    return this._entries.get(type);
+  }
+  protected initEntry<K extends SelectionType>(type: K): Entry<SelectionValueEvent> {
+    const entry: Entry<SelectionValueEvent> = {
+      callbacks: new Set(),
+      pending: false,
+      queue: new DispatchQueue(),
+    };
+    this._entries.set(type, entry);
+    return entry;
+  }
+
+  protected emitQueue<K extends SelectionType, U extends SelectionValueEvent>(
+    type: K,
+    value: U,
+    queue: DispatchQueue<U>,
+  ): void {
+    if (type === 'value' && Array.isArray(value) && this._resolver.cross) {
+      const source = value.active?.source;
+      // @ts-expect-error narrowing `value: U` didn't narrow `queue: DispatchQueue<U>`?
+      queue.enqueueFilter(value, (v) => v.active?.source !== source);
+    } else {
+      super.emitQueue(type, value, queue);
+    }
+  }
+
+  clone(): Selection {
+    todo('Selection.clone');
+  }
+  remove(_source: ClauseSource): Selection {
+    todo('Selection.remove');
+  }
+
+  // Change to `client: MosaicClient`?
+  skip(_client: MosaicClient | null | undefined, _clause: SelectionClause): boolean {
+    todo('Selection.skip');
+  }
+
+  // Think about splitting into 2 or 3 methods.
+  // `SelectionResolver.predicate` ends up with 3 arguments that may be either empty or nullish
+  // Returns `ResolvedPredicate`, which expands to another minefield
+  predicate(
+    _client: MosaicClient | null | undefined = undefined,
+    _noSkip: boolean = false,
+  ): (string | boolean | ExprNode | (string | boolean | ExprNode)[]) | undefined {
+    todo('Selection.predicate');
   }
 }
