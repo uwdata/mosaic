@@ -9,7 +9,7 @@ describe('Param', () => {
    * - [x] undefined
    * - [x] null
    * - [x] array (values)
-   * - [ ] array (params)
+   * - [x] array (params)
    * - [ ] array (mixed)
    * - [ ] objects (the guide says scalar, `distinct` only works for (SameValueZero, Date, Array (of SameValueZero)), but `T` is unbounded)
    * - [ ] `Param<Param>`
@@ -184,6 +184,30 @@ describe('Param', () => {
     assert.isDefined(anotherArray);
 
     // The intention here is to catch `Array` iteration and `number` operator on different lines, on a fail
+    let sum: number = 0;
+    for (const el of anotherArray) {
+      sum += el;
+    }
+    expect(sum).to.toStrictEqual(21);
+  });
+
+  it('handles array: param', () => {
+    const start = Param.value(5);
+    const end = Param.value(29);
+    const domain = Param.array([start, end]);
+    const array = domain.value;
+    assert.isDefined(array);
+
+    expect(array).to.have.length(2).and.to.deep.equal([5, 29]);
+
+    // @ts-expect-error Param<number>' is not assignable to type 'number'.
+    domain.update([start, end]);
+
+    domain.update([1, 2, 3, 4, 5, 6]);
+
+    const anotherArray = domain.value;
+    assert.isDefined(anotherArray);
+
     let sum: number = 0;
     for (const el of anotherArray) {
       sum += el;
