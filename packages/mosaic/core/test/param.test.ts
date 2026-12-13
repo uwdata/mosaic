@@ -1,4 +1,4 @@
-import { describe, it, assert, expectTypeOf } from 'vitest';
+import { describe, it, assert, expectTypeOf, expect } from 'vitest';
 
 import { Param } from '../src/index.js';
 
@@ -8,7 +8,7 @@ describe('Param', () => {
    * - [x] regular value
    * - [x] undefined
    * - [x] null
-   * - [ ] array (values)
+   * - [x] array (values)
    * - [ ] array (params)
    * - [ ] array (mixed)
    * - [ ] objects (the guide says scalar, `distinct` only works for (SameValueZero, Date, Array (of SameValueZero)), but `T` is unbounded)
@@ -169,5 +169,25 @@ describe('Param', () => {
       // @ts-expect-error Since we didn't start with it and cannot update with it
       $offset.update(undefined);
     }
+  });
+
+  it('handles array: scalar', () => {
+    const domain = Param.array([5, 29]);
+    const array = domain.value;
+    // `undefined` is a problem, but it is covered elsewhere
+    assert.isDefined(array);
+
+    expect(array).to.have.length(2).and.to.deep.equal([5, 29]);
+    domain.update([1, 2, 3, 4, 5, 6]);
+
+    const anotherArray = domain.value;
+    assert.isDefined(anotherArray);
+
+    // The intention here is to catch `Array` iteration and `number` operator on different lines, on a fail
+    let sum: number = 0;
+    for (const el of anotherArray) {
+      sum += el;
+    }
+    expect(sum).to.toStrictEqual(21);
   });
 });
