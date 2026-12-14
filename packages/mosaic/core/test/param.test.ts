@@ -1,6 +1,6 @@
 import { describe, it, assert, expectTypeOf, expect } from 'vitest';
 
-import { Param } from '../src/index.js';
+import { Param, Selection } from '../src/index.js';
 
 describe('Param', () => {
   /* Demonstrate the weirdness of `param.value`
@@ -13,7 +13,7 @@ describe('Param', () => {
    * - [x] array (mixed)
    * - [ ] objects (the guide says scalar, `distinct` only works for (SameValueZero, Date, Array (of SameValueZero)), but `T` is unbounded)
    * - [x] `Param<Param>`
-   * - [ ] `Param<Selection>`
+   * - [x] `Param<Selection>`
    */
   it('can update scalar', () => {
     const init = 1;
@@ -187,6 +187,22 @@ describe('Param', () => {
     });
   });
 
+  it('rejects Selection', { fails: true }, () => {
+    const inner = Selection.single();
+
+    assert.throws(() => {
+      const main = new Param(inner);
+      // @ts-expect-error constructor typing should make this `Param<unknown>`
+      expectTypeOf(main).not.toEqualTypeOf<Param<Selection>>();
+    });
+
+    assert.throws(() => {
+      const value = Param.value(inner);
+      // @ts-expect-error constructor typing should make this `Param<unknown>`
+      expectTypeOf(value).not.toEqualTypeOf<Param<Selection>>();
+    });
+  });
+
   describe('Array', () => {
     const [low, high] = [5, 29];
     // oxlint-disable no-unused-vars
@@ -253,5 +269,4 @@ describe('Param', () => {
   });
 
   it.todo('rejects object');
-  it.todo('rejects selection');
 });
