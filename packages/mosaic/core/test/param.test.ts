@@ -2,19 +2,10 @@ import { describe, it, assert, expectTypeOf, expect } from 'vitest';
 
 import { Param, Selection } from '../src/index.js';
 
+/** A visible marker for test failures. */
+const XFAIL = { fails: true } as const;
+
 describe('Param', () => {
-  /* Demonstrate the weirdness of `param.value`
-   *
-   * - [x] regular value
-   * - [x] undefined
-   * - [x] null
-   * - [x] array (values)
-   * - [x] array (params)
-   * - [x] array (mixed)
-   * - [ ] objects (the guide says scalar, `distinct` only works for (SameValueZero, Date, Array (of SameValueZero)), but `T` is unbounded)
-   * - [x] `Param<Param>`
-   * - [x] `Param<Selection>`
-   */
   it('can update scalar', () => {
     const init = 1;
     const updated = 2;
@@ -171,7 +162,7 @@ describe('Param', () => {
     }
   });
 
-  it('rejects Param', { fails: true }, () => {
+  it('rejects Param', XFAIL, () => {
     const inner = new Param(0);
 
     assert.throws(() => {
@@ -187,7 +178,7 @@ describe('Param', () => {
     });
   });
 
-  it('rejects Selection', { fails: true }, () => {
+  it('rejects Selection', XFAIL, () => {
     const inner = Selection.single();
 
     assert.throws(() => {
@@ -248,7 +239,7 @@ describe('Param', () => {
       });
     });
 
-    it('rejects objects', { fails: true }, () => {
+    it('rejects objects', XFAIL, () => {
       const start = { months: 3 };
       const end = { months: 3 };
 
@@ -266,7 +257,7 @@ describe('Param', () => {
       );
     });
     // oxlint-disable-next-line max-statements
-    it('rejects Selections', { fails: true }, () => {
+    it('rejects Selections', XFAIL, () => {
       const paramA = new Param<string>();
       const paramB = new Param<string>();
       const params = Param.array([paramA, paramB]);
