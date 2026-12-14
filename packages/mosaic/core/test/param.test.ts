@@ -194,6 +194,24 @@ describe('Param', () => {
     });
   });
 
+  it('rejects object', XFAIL, () => {
+    const styles = { display: 'flex', 'flex-wrap': 'wrap', 'margin-bottom': '1em' };
+    const param = new Param(styles);
+    // @ts-expect-error constructor typing should make this `Param<unknown>`
+    expectTypeOf(param).not.toEqualTypeOf<Param<typeof styles>>();
+
+    param.update({ ...styles });
+
+    assert.doesNotThrow(
+      () => {
+        assert.strictEqual(param.value, styles);
+      },
+      undefined,
+      undefined,
+      'Param does not implement deep equality for objects, so we cannot accurately track changes',
+    );
+  });
+
   describe('Array', () => {
     const [low, high] = [5, 29];
     // oxlint-disable no-unused-vars
@@ -317,6 +335,4 @@ describe('Param', () => {
       );
     });
   });
-
-  it.todo('rejects object');
 });
