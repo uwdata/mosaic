@@ -233,7 +233,7 @@ describe('Param', () => {
       expect(sum).toStrictEqual(expectedResult);
     });
 
-    it('rejects update params', () => {
+    it('rejects update Params', () => {
       const a = Param.value('a');
       const array = Param.array([a, Param.value('b')]);
 
@@ -265,7 +265,66 @@ describe('Param', () => {
         'Param does not implement deep equality for objects, so we cannot accurately track changes',
       );
     });
-    it.todo('rejects selections');
+    // oxlint-disable-next-line max-statements
+    it('rejects Selections', { fails: true }, () => {
+      const paramA = new Param<string>();
+      const paramB = new Param<string>();
+      const params = Param.array([paramA, paramB]);
+      assert.isDefined(params.value);
+
+      // The block after this one requires casting to `Param<unknown>` because of these errors:
+      const _s = new Selection();
+      // @ts-expect-error
+      _s satisfies Param<unknown>;
+      // @ts-expect-error
+      _s satisfies Param<any>;
+      // @ts-expect-error
+      _s satisfies Param<unknown[]>;
+      // @ts-expect-error
+      _s satisfies Param<any[]>;
+      // ^ were true errors, yet we can sidestep them with `Param.array`
+      Param.array([_s, _s]) satisfies Param<unknown[]>;
+
+      const selA = new Selection() as Param<unknown>; // See above
+      const selB = new Selection() as Param<unknown>; // See above
+      const selections = Param.array([selA, selB]);
+      assert.isDefined(selections.value);
+
+      const paramA0 = paramA.value;
+      const paramB0 = paramB.value;
+      const paramsValue = params.value;
+      assert.deepStrictEqual(paramsValue, [paramA0, paramB0]);
+
+      const selA0 = selA.value;
+      const selB0 = selB.value;
+      const selectionsValue = selections.value;
+      assert.deepStrictEqual(selectionsValue, [selA0, selB0]);
+      // All fine so far ...
+      assert.deepStrictEqual(selectionsValue, paramsValue);
+
+      paramA.update('howdy');
+      paramB.update('partner');
+      const paramA1 = paramA.value;
+      const paramB1 = paramB.value;
+      const paramValueUpdated = params.value;
+      assert.deepStrictEqual(paramValueUpdated, ['howdy', 'partner']);
+      assert.deepStrictEqual([paramA1, paramB1], ['howdy', 'partner']);
+
+      selA.update('howdy');
+      selB.update('partner');
+      const selA1 = selA.value;
+      const selB1 = selB.value;
+      const selValuesUpdated = selections.value;
+      assert.doesNotThrow(
+        () => {
+          assert.deepStrictEqual(selValuesUpdated, ['howdy', 'partner']);
+          assert.deepStrictEqual([selA1, selB1], ['howdy', 'partner']);
+        },
+        undefined,
+        undefined,
+        'A Selection cannot be used in-place of a Param',
+      );
+    });
   });
 
   it.todo('rejects object');
