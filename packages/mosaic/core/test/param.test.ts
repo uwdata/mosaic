@@ -12,7 +12,7 @@ describe('Param', () => {
    * - [x] array (params)
    * - [x] array (mixed)
    * - [ ] objects (the guide says scalar, `distinct` only works for (SameValueZero, Date, Array (of SameValueZero)), but `T` is unbounded)
-   * - [ ] `Param<Param>`
+   * - [x] `Param<Param>`
    * - [ ] `Param<Selection>`
    */
   it('can update scalar', () => {
@@ -171,6 +171,22 @@ describe('Param', () => {
     }
   });
 
+  it('rejects Param', { fails: true }, () => {
+    const inner = new Param(0);
+
+    assert.throws(() => {
+      const main = new Param(inner);
+      // @ts-expect-error constructor typing should make this `Param<unknown>`
+      expectTypeOf(main).not.toEqualTypeOf<Param<Param<number>>>();
+    });
+
+    assert.throws(() => {
+      const value = Param.value(inner);
+      // @ts-expect-error constructor typing should make this `Param<unknown>`
+      expectTypeOf(value).not.toEqualTypeOf<Param<Param<number>>>();
+    });
+  });
+
   describe('Array', () => {
     const [low, high] = [5, 29];
     // oxlint-disable no-unused-vars
@@ -237,6 +253,5 @@ describe('Param', () => {
   });
 
   it.todo('rejects object');
-  it.todo('rejects param');
   it.todo('rejects selection');
 });
