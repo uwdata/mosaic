@@ -171,69 +171,74 @@ describe('Param', () => {
     }
   });
 
-  it('handles array: scalar', () => {
-    const domain = Param.array([5, 29]);
-    const array = domain.value;
-    // `undefined` is a problem, but it is covered elsewhere
-    assert.isDefined(array);
+  describe('Array', () => {
+    it('handles scalars', () => {
+      const domain = Param.array([5, 29]);
+      const array = domain.value;
+      // `undefined` is a problem, but it is covered elsewhere
+      assert.isDefined(array);
 
-    expect(array).to.have.length(2).and.to.deep.equal([5, 29]);
-    domain.update([1, 2, 3, 4, 5, 6]);
+      expect(array).to.have.length(2).and.to.deep.equal([5, 29]);
+      domain.update([1, 2, 3, 4, 5, 6]);
 
-    const anotherArray = domain.value;
-    assert.isDefined(anotherArray);
+      const anotherArray = domain.value;
+      assert.isDefined(anotherArray);
 
-    // The intention here is to catch `Array` iteration and `number` operator on different lines, on a fail
-    let sum: number = 0;
-    for (const el of anotherArray) {
-      sum += el;
-    }
-    expect(sum).to.toStrictEqual(21);
+      // The intention here is to catch `Array` iteration and `number` operator on different lines, on a fail
+      let sum: number = 0;
+      for (const el of anotherArray) {
+        sum += el;
+      }
+      expect(sum).to.toStrictEqual(21);
+    });
+
+    it('handles params', () => {
+      const start = Param.value(5);
+      const end = Param.value(29);
+      const domain = Param.array([start, end]);
+      const array = domain.value;
+      assert.isDefined(array);
+
+      expect(array).to.have.length(2).and.to.deep.equal([5, 29]);
+
+      // @ts-expect-error Param<number>' is not assignable to type 'number'.
+      domain.update([start, end]);
+
+      domain.update([1, 2, 3, 4, 5, 6]);
+
+      const anotherArray = domain.value;
+      assert.isDefined(anotherArray);
+
+      let sum: number = 0;
+      for (const el of anotherArray) {
+        sum += el;
+      }
+      expect(sum).to.toStrictEqual(21);
+    });
+
+    it.todo('handles mixed scalars/params');
+
+    it('rejects objects', { fails: true }, () => {
+      const start = { months: 3 };
+      const end = { months: 3 };
+
+      assert.throws(
+        () => {
+          /* Ideally we'd enforce this **purely** via the types, so `[start, end]` would not compile.
+           * Throwing at construction time and/or during `update` is an option, but the overhead is avoidable.
+           */
+          const $rows = Param.array([start, end]);
+          $rows.update([{ months: 5 }]);
+        },
+        undefined,
+        undefined,
+        'Param does not implement deep equality for objects, so we cannot accurately track changes',
+      );
+    });
+    it.todo('rejects selections');
   });
 
-  it('handles array: param', () => {
-    const start = Param.value(5);
-    const end = Param.value(29);
-    const domain = Param.array([start, end]);
-    const array = domain.value;
-    assert.isDefined(array);
-
-    expect(array).to.have.length(2).and.to.deep.equal([5, 29]);
-
-    // @ts-expect-error Param<number>' is not assignable to type 'number'.
-    domain.update([start, end]);
-
-    domain.update([1, 2, 3, 4, 5, 6]);
-
-    const anotherArray = domain.value;
-    assert.isDefined(anotherArray);
-
-    let sum: number = 0;
-    for (const el of anotherArray) {
-      sum += el;
-    }
-    expect(sum).to.toStrictEqual(21);
-  });
-
-  it('rejects array: object', { fails: true }, () => {
-    const start = { months: 3 };
-    const end = { months: 3 };
-
-    assert.throws(
-      () => {
-        /* Ideally we'd enforce this **purely** via the types, so `[start, end]` would not compile.
-         * Throwing at construction time and/or during `update` is an option, but the overhead is avoidable.
-         */
-        const $rows = Param.array([start, end]);
-        $rows.update([{ months: 5 }]);
-      },
-      undefined,
-      undefined,
-      'Param does not implement deep equality for objects, so we cannot accurately track changes',
-    );
-  });
-  it.todo('handles array: mixed');
-  it.todo('handles array: selection');
-  it.todo('rejects objects');
-  it.todo('rejects param'); // Covers Selection too
+  it.todo('rejects object');
+  it.todo('rejects param');
+  it.todo('rejects selection');
 });
