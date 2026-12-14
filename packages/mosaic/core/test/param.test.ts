@@ -214,4 +214,26 @@ describe('Param', () => {
     }
     expect(sum).to.toStrictEqual(21);
   });
+
+  it('rejects array: object', { fails: true }, () => {
+    const start = { months: 3 };
+    const end = { months: 3 };
+
+    assert.throws(
+      () => {
+        /* Ideally we'd enforce this **purely** via the types, so `[start, end]` would not compile.
+         * Throwing at construction time and/or during `update` is an option, but the overhead is avoidable.
+         */
+        const $rows = Param.array([start, end]);
+        $rows.update([{ months: 5 }]);
+      },
+      undefined,
+      undefined,
+      'Param does not implement deep equality for objects, so we cannot accurately track changes',
+    );
+  });
+  it.todo('handles array: mixed');
+  it.todo('handles array: selection');
+  it.todo('rejects objects');
+  it.todo('rejects param'); // Covers Selection too
 });
