@@ -14,6 +14,11 @@ import { type HeadersOption, resolveHeaders, withParams } from '../util/http.js'
 interface ClickHouseOptions {
   uri?: string;
   database?: string;
+  /**
+   * The database in which to build pre-aggregated tables. The tables are
+   * shared between users and ignore row policies on the source tables, so
+   * grant access to this database only to users who can read all rows.
+   */
   preaggDatabase?: string;
   user?: string;
   password?: string;
