@@ -201,9 +201,6 @@ describe('Param', () => {
 
       expect(array).to.have.length(2).and.to.deep.equal([5, 29]);
 
-      // @ts-expect-error Param<number>' is not assignable to type 'number'.
-      domain.update([start, end]);
-
       domain.update([1, 2, 3, 4, 5, 6]);
 
       const anotherArray = domain.value;
@@ -217,6 +214,21 @@ describe('Param', () => {
     });
 
     it.todo('handles mixed scalars/params');
+
+    it('rejects update params', () => {
+      const a = Param.value('a');
+      const array = Param.array([a, Param.value('b')]);
+
+      // @ts-expect-error Param<string>' is not assignable to type 'string'.
+      array.update([a, Param.value('c')]);
+
+      const values = array.value;
+      assert.isDefined(values);
+
+      assert.throws(() => {
+        values[1].endsWith('c');
+      });
+    });
 
     it('rejects objects', { fails: true }, () => {
       const start = { months: 3 };
