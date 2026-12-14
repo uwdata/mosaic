@@ -33,7 +33,7 @@ const coordinator = new Coordinator(connector, {
 
 ## ClickHouse Limitations
 
-Queries use DuckDB function names. The ClickHouse generator rewrites the functions and types it knows and passes all others through unchanged. It is tested against ClickHouse 26.11.
+Queries use DuckDB function names. The ClickHouse generator rewrites the functions and types it knows and passes all others through unchanged.
 
 Not supported:
 

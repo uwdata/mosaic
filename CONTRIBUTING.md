@@ -47,7 +47,7 @@ pnpm --filter @uwdata/mosaic-sql test:clickhouse   # generated SQL, with `clickh
 pnpm --filter @uwdata/mosaic-spec test:clickhouse  # gallery examples, with a temporary server
 ```
 
-Set `CLICKHOUSE_BIN` to use a ClickHouse executable that is not on your path. CI runs both suites against the ClickHouse 26.11 release line.
+Set `CLICKHOUSE_BIN` to use a ClickHouse executable that is not on your path.
 
 ## Documentation
 
