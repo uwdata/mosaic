@@ -10,7 +10,7 @@ describe('Param', () => {
    * - [x] null
    * - [x] array (values)
    * - [x] array (params)
-   * - [ ] array (mixed)
+   * - [x] array (mixed)
    * - [ ] objects (the guide says scalar, `distinct` only works for (SameValueZero, Date, Array (of SameValueZero)), but `T` is unbounded)
    * - [ ] `Param<Param>`
    * - [ ] `Param<Selection>`
@@ -172,48 +172,34 @@ describe('Param', () => {
   });
 
   describe('Array', () => {
-    it('handles scalars', () => {
-      const domain = Param.array([5, 29]);
-      const array = domain.value;
+    const [low, high] = [5, 29];
+    // oxlint-disable no-unused-vars
+    it.for([
+      { name: 'scalars', param: Param.array([low, high]) },
+      { name: 'params', param: Param.array([new Param(low), new Param(high)]) },
+      { name: '[scalar, param]', param: Param.array([low, new Param(high)]) },
+      { name: '[param, scalar]', param: Param.array([new Param(low), high]) },
+      /* Leave `param` unannotated! Each spelling that is parametrized should be inferred with the same `T`.*/
+    ])('handles $name', ({ name, param }) => {
+      // oxlint-enable no-unused-vars
+      const array = param.value;
       // `undefined` is a problem, but it is covered elsewhere
       assert.isDefined(array);
+      expect(array).to.deep.equal([low, high]);
 
-      expect(array).to.have.length(2).and.to.deep.equal([5, 29]);
-      domain.update([1, 2, 3, 4, 5, 6]);
+      const updateValues = [1, 2, 3, 4, 5, 6];
+      param.update(updateValues);
+      const arrayUpdate = param.value;
+      assert.isDefined(arrayUpdate);
 
-      const anotherArray = domain.value;
-      assert.isDefined(anotherArray);
-
-      // The intention here is to catch `Array` iteration and `number` operator on different lines, on a fail
+      // The intention here is to catch `Array` iteration and the `number` operator on different lines
+      const expectedResult = updateValues.reduce((a, b) => a + b);
       let sum: number = 0;
-      for (const el of anotherArray) {
+      for (const el of arrayUpdate) {
         sum += el;
       }
-      expect(sum).to.toStrictEqual(21);
+      expect(sum).toStrictEqual(expectedResult);
     });
-
-    it('handles params', () => {
-      const start = Param.value(5);
-      const end = Param.value(29);
-      const domain = Param.array([start, end]);
-      const array = domain.value;
-      assert.isDefined(array);
-
-      expect(array).to.have.length(2).and.to.deep.equal([5, 29]);
-
-      domain.update([1, 2, 3, 4, 5, 6]);
-
-      const anotherArray = domain.value;
-      assert.isDefined(anotherArray);
-
-      let sum: number = 0;
-      for (const el of anotherArray) {
-        sum += el;
-      }
-      expect(sum).to.toStrictEqual(21);
-    });
-
-    it.todo('handles mixed scalars/params');
 
     it('rejects update params', () => {
       const a = Param.value('a');
