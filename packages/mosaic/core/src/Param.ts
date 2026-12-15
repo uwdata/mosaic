@@ -14,7 +14,10 @@ export function isParam<T>(x: unknown): x is Param<T> {
  * Represents a dynamic parameter that dispatches updates
  * upon parameter changes.
  */
-export class Param<T> extends AsyncDispatch<T> {
+export class Param<T> extends AsyncDispatch<T, T, T> {
+  emitQueueFilter(_type: string, _value: unknown): ((value: unknown) => boolean | null) | null {
+    return null;
+  }
   protected _value?: T;
 
   /**

@@ -2,6 +2,8 @@ import { type ExprNode, literal, MaybeArray, or } from '@uwdata/mosaic-sql';
 import { type MosaicClient } from './MosaicClient.js';
 import { ClauseSource, SelectionClause } from './clause/index.js';
 import { Param } from './Param.js';
+import { AsyncDispatch } from './util/AsyncDispatch.js';
+import { distinctArray } from './util/distinct.js';
 
 export interface SelectionOptions {
   /** Boolean flag indicating cross-filtered resolution. If true, selection clauses will not be applied to the clients they are associated with. */
@@ -36,13 +38,13 @@ function create(options: SelectionResolverOptions, include?: Selection | Selecti
 }
 
 type SelectionClauseArray = SelectionClause[] & { active?: SelectionClause };
-type ResolvedPredicate = MaybeArray<string | boolean | ExprNode> | undefined;
+type ResolvedPredicate = ExprNode | ExprNode[] | undefined;
 type SelectionClauseValue = SelectionClause['value'];
 
 /**
  * Represents a dynamic set of query filter predicates.
  */
-export class Selection extends Param<SelectionClauseArray> {
+export class Selection extends AsyncDispatch<SelectionClauseArray | SelectionClause['value'], SelectionClause, SelectionClause | SelectionClause['value']> {
   _resolved: SelectionClauseArray;
   _resolver: SelectionResolver;
   _relay: Set<Selection>;
@@ -97,8 +99,8 @@ export class Selection extends Param<SelectionClauseArray> {
    * to these upstream selections will be relayed to this selection.
    */
   constructor(resolver = new SelectionResolver(), include: Selection[] = []) {
-    super([]);
-    this._resolved = this._value;
+    super()
+    this._resolved = this._value = [];
     this._resolver = resolver;
     this._relay = new Set();
     if (Array.isArray(include)) {
@@ -152,7 +154,7 @@ export class Selection extends Param<SelectionClauseArray> {
    * The current array of selection clauses.
    */
   get clauses(): SelectionClauseArray | undefined {
-    return super.value;
+    return this._value;
   }
 
   /**
@@ -166,7 +168,6 @@ export class Selection extends Param<SelectionClauseArray> {
    * The value corresponding to the current active selection clause.
    * This method ensures compatibility where a normal Param is expected.
    */
-  // @ts-expect-error invalid override of `Param.value`
   get value(): SelectionClauseValue | undefined {
     return this.active?.value;
   }
@@ -182,7 +183,6 @@ export class Selection extends Param<SelectionClauseArray> {
   emit(type: string, value: SelectionClauseArray): void 
   emit(type: 'activate', value: SelectionClause): void
   emit(type: string, value: SelectionClauseArray | SelectionClause): void {
-    // @ts-expect-error invalid override of `AsyncDispatch.emit(value)`
     return super.emit(type, value)
   }
 
@@ -195,19 +195,27 @@ export class Selection extends Param<SelectionClauseArray> {
     this._relay.forEach(sel => sel.activate(clause));
   }
 
+  private updatedResolved(resolved: SelectionClauseArray): this {
+    if (distinctArray(this._value, resolved)) {
+      this.emit('value', resolved);
+    } else {
+      this.cancel('value');
+    }
+    return this;
+  }
+
   /**
    * Update the selection with a new selection clause.
    * @param clause The selection clause to add.
    * @returns This Selection instance.
    */
-  // @ts-expect-error invalid override of `Param.update(clause)`
   update(clause: SelectionClause): this {
     // we maintain an up-to-date list of all resolved clauses
     // this ensures consistent clause state across unemitted event values
     this._resolved = this._resolver.resolve(this._resolved, clause, true);
     this._resolved.active = clause;
     this._relay.forEach(sel => sel.update(clause));
-    return super.update(this._resolved);
+    return this.updatedResolved(this._resolved);
   }
 
   /**
@@ -223,7 +231,7 @@ export class Selection extends Param<SelectionClauseArray> {
     clauses.forEach(c => c.source?.reset?.());
     this._resolved = this._resolved.filter(c => !clauses.includes(c));
     this._relay.forEach(sel => sel.reset(clauses));
-    return super.update(this._resolved);
+    return this.updatedResolved(this._resolved);
   }
 
   /**
@@ -234,19 +242,14 @@ export class Selection extends Param<SelectionClauseArray> {
    * @returns For value-typed events, returns the active clause
    *  values. Otherwise returns the input event value as-is.
    */
-  // @ts-expect-error invalid override of `AsyncDispatch` and `Param`
-  willEmit(type: 'value', value: SelectionClauseArray): SelectionClauseValue
-  // @ts-expect-error invalid override of `AsyncDispatch` and `Param`
-  willEmit(type: 'activate', value: SelectionClause): SelectionClause
-  // @ts-expect-error invalid override of `AsyncDispatch` and `Param`
   willEmit(type: string, value: SelectionClauseArray | SelectionClause): SelectionClauseValue | SelectionClause {
-    if (type === 'value') {
-      //@ts-expect-error `value: SelectionClause`
-      this._value = value;
-      return this.value;
+    if (!Array.isArray(value)) {
+      return value;
     }
-    // @ts-expect-error invalid override of `AsyncDispatch` and `Param`
-    return value;
+    if (type !== 'value') {
+      throw new TypeError(`'value' events only support 'SelectionClauseArray', got: ${value}`);
+    }
+    return ((this._value = value), value.active?.value);
   }
 
   /**
@@ -257,10 +260,7 @@ export class Selection extends Param<SelectionClauseArray> {
    * @returns A dispatch queue filter function. For non-value events,
    *  returns a function that always returns null (no filtering).
    */
-  emitQueueFilter(
-    type: string,
-    value: SelectionClauseArray
-  ): ((value: SelectionClauseArray) => boolean) | null {
+  emitQueueFilter(type: string, value: SelectionClauseArray): ((value: SelectionClauseArray) => boolean) | null {
     return type === 'value'
       ? this._resolver.queueFilter(value)
       : null;
@@ -377,12 +377,12 @@ export class SelectionResolver {
 
     // remove client-specific predicates if cross-filtering
     const predicates = clauseList
-      .filter(clause => !this.skip(client, clause))
-      .map(clause => clause.predicate);
+      .filter(clause => clause.predicate && !this.skip(client, clause))
+      // `!` is safe as null was removed above
+      .map(clause => clause.predicate!);
 
     // return appropriate conjunction or disjunction
     // an array of predicates is implicitly conjunctive
-    // @ts-expect-error '(ExprNode | null)[]' is not assignable to type 'ResolvedPredicate'.
     return union && predicates.length > 1 ? or(predicates) : predicates;
   }
 

@@ -15,8 +15,8 @@ class QueueNode<T> {
  * callback returns a Promise, the dispatcher waits for all such Promises
  * to settle before dispatching future events of the same type.
  */
-export class AsyncDispatch<T> {
-  _callbacks = new Map<string, DispatchEntry<T>>();
+export abstract class AsyncDispatch<V, A, WillEmit extends V | A> {
+  _callbacks = new Map<string, DispatchEntry<V | A>>();
 
   /**
    * Add an event listener callback for the provided event type.
@@ -25,7 +25,7 @@ export class AsyncDispatch<T> {
    *  callback function to add. If the callback has already been
    *  added for the event type, this method has no effect.
    */
-  addEventListener(type: string, callback: EventCallback<T>): void {
+  addEventListener(type: string, callback: EventCallback<V | A>): void {
     let entry = this._callbacks.get(type);
     if (!entry) {
       entry = new DispatchEntry();
@@ -40,7 +40,7 @@ export class AsyncDispatch<T> {
    * @param callback The event handler
    *  callback function to remove.
    */
-  removeEventListener(type: string, callback: EventCallback<T>): void {
+  removeEventListener(type: string, callback: EventCallback<V | A>): void {
     this._callbacks.get(type)?.callbacks.delete(callback);
   }
 
@@ -53,9 +53,7 @@ export class AsyncDispatch<T> {
    * @param value The event value.
    * @returns The (possibly transformed) event value to emit.
    */
-  willEmit(type: string, value: T): T {
-    return value;
-  }
+  abstract willEmit(type: string, value: V | A): WillEmit;
 
   /**
    * Lifecycle method that returns a filter function for updating the
@@ -68,10 +66,7 @@ export class AsyncDispatch<T> {
    * @returns A dispatch queue filter
    *  function, or null if all unemitted event values should be filtered.
    */
-  emitQueueFilter(_type: string, _value: T): ((value: T) => boolean | null) | null {
-    // removes all pending items
-    return null;
-  }
+  abstract emitQueueFilter(_type: string, _value: any): ((value: any) => boolean | null) | null;
 
   /**
    * Cancel all unemitted event values for the given event type.
@@ -101,8 +96,8 @@ export class AsyncDispatch<T> {
    * @param type The event type.
    * @param value The event value.
    */
-  emit(type: string, value: T): void {
-    const entry = this._callbacks.get(type) ?? new DispatchEntry<T>();
+  emit(type: string, value: V | A): void {
+    const entry = this._callbacks.get(type) ?? new DispatchEntry<V | A>();
     if (entry.pending) {
       // an earlier emit is still processing
       // enqueue the current update, possibly filtering other pending updates
