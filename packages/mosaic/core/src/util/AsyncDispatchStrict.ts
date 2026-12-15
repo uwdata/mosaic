@@ -1,6 +1,6 @@
 /** An attempt at defining `AysncDispatch` and friends without any type errors or unsound assertions. */
 
-import type { ExprNode } from '@uwdata/mosaic-sql';
+import { literal, or, type ExprNode } from '@uwdata/mosaic-sql';
 
 import type { ClauseSource, SelectionClause } from '../clause/SelectionClause.js';
 import type { MosaicClient } from '../MosaicClient.js';
@@ -220,10 +220,6 @@ type SelectionType = 'value' | 'activate';
 type SelectionClauseArray = SelectionClause[] & { active?: SelectionClause };
 type SelectionValueEvent = SelectionClauseArray | SelectionClause['value'] | SelectionClause;
 
-function todo(method: string): never {
-  throw new Error(`TODO: ${method}() is not yet implemented`);
-}
-
 class SelectionResolver {
   union: boolean;
   cross: boolean;
@@ -260,19 +256,35 @@ class SelectionResolver {
     return clauses;
   }
 
-  skip(
-    _client: MosaicClient | null | undefined,
-    _clause: SelectionClause | null | undefined,
-  ): boolean {
-    todo('SelectionResolver.skip');
+  skip(client: MosaicClient, clause: SelectionClause): boolean {
+    return Boolean(this.cross && clause?.clients?.has(client));
   }
 
   predicate(
-    _clauseList: SelectionClause[],
-    _active: SelectionClause | null | undefined,
-    _client: MosaicClient | null | undefined,
-  ): unknown {
-    todo('SelectionResolver.predicate');
+    clauseList: SelectionClause[],
+    active: SelectionClause | undefined,
+    client: MosaicClient | undefined,
+  ): ExprNode | (ExprNode | null)[] | undefined {
+    const { empty, union, cross } = this;
+
+    if (cross && client && active?.clients?.has(client)) {
+      return undefined;
+    }
+
+    if (!clauseList.length) {
+      // `client.test.ts` checks for `undefined` and `[]` as different cases
+      // IIUC, they end up the same when passed to `MosaicClient.query(filter)`
+      return empty ? [literal(false)] : [];
+    }
+
+    // Remove client-specific predicates if cross-filtering
+    const predicates = clauseList
+      .filter((clause) => !client || !(cross && clause?.clients?.has(client)))
+      .map((clause) => clause.predicate);
+
+    // Return appropriate conjunction or disjunction
+    // An array of predicates is implicitly conjunctive
+    return union && predicates.length > 1 ? or(predicates) : predicates;
   }
 }
 
@@ -428,18 +440,24 @@ export class Selection extends AsyncDispatch<
     return s;
   }
 
-  // Change to `client: MosaicClient`?
-  skip(_client: MosaicClient | null | undefined, _clause: SelectionClause): boolean {
-    todo('Selection.skip');
+  skip(client: MosaicClient, clause: SelectionClause): boolean {
+    return this._resolver.skip(client, clause);
   }
 
-  // Think about splitting into 2 or 3 methods.
-  // `SelectionResolver.predicate` ends up with 3 arguments that may be either empty or nullish
-  // Returns `ResolvedPredicate`, which expands to another minefield
+  /**
+   * Return a selection query predicate for the given client.
+   *
+   * `client: undefined` is used exclusively by [widget][1].
+   *
+   * TODO dangotbanned: add an API for "return a predicate with all clauses."
+   *
+   * [1]: https://github.com/uwdata/mosaic/blob/521ae3f458194a4a8a3d70791491ed85158e6000/packages/vgplot/widget/src/index.ts#L71-L72
+   */
   predicate(
-    _client: MosaicClient | null | undefined = undefined,
-    _noSkip: boolean = false,
-  ): (string | boolean | ExprNode | (string | boolean | ExprNode)[]) | undefined {
-    todo('Selection.predicate');
+    client: MosaicClient | undefined,
+    noSkip: boolean = false,
+  ): ExprNode | (ExprNode | null)[] | undefined {
+    const { clauses } = this;
+    return this._resolver.predicate(clauses, noSkip ? undefined : clauses.active, client);
   }
 }
