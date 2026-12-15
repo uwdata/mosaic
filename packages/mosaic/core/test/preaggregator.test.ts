@@ -225,6 +225,22 @@ describe('PreAggregator', () => {
     expect(await run(queryNoGroup)).toStrictEqual([4, true]);
   });
 
+  it('does not support subqueries with aggregates read by other expressions', async () => {
+    const query = (predicate: FilterExpr = []) => {
+      const counts = Query.from('testData')
+        .select({ cat: 'cat', n: count() })
+        .groupby('cat')
+        .where(predicate);
+      return Query.from(counts).select({ measure: max('n') });
+    };
+    const clause = clauseInterval('x', [1, 4], {
+      source: {},
+      scale: { type: 'linear', domain: [0, 5], range: [0, 100] }
+    });
+    const { value, info } = await runQuery(query, clause);
+    expect([value, !!info]).toStrictEqual([2, false]);
+  });
+
   it('supports queries with column index references', async () => {
     const query = (predicate: FilterExpr = []) => {
       return Query.from('testData')
