@@ -277,7 +277,13 @@ export function isNotBetween(expr: ExprValue, extent?: ExprValue[] | null) {
  * @param values The included values.
  */
 export function isIn(expr: ExprValue, values: ExprValue[]) {
-  return new InOpNode(asNode(expr), new TupleNode(values.map(asNode)));
+  const nodes = values.map(asNode);
+  return new InOpNode(
+    asNode(expr),
+    nodes.length === 1 && nodes[0] instanceof ScalarSubqueryNode
+      ? nodes[0]
+      : new TupleNode(nodes)
+  );
 }
 
 function isNullLiteral(node: ExprNode) {
