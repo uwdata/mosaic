@@ -1,4 +1,4 @@
-import { asNode, collectAggregates, isAggregateExpression, isColumnRef, isSelectQuery, rewrite, sql } from '@uwdata/mosaic-sql';
+import { asNode, collectAggregates, isAggregateExpression, isColumnRef, isSelectQuery, rewrite, ScalarSubqueryNode, sql, walk, WindowNode } from '@uwdata/mosaic-sql';
 import type { AggregateNode, ColumnRefNode, ExprNode, TableRefNode } from '@uwdata/mosaic-sql';
 import type { MosaicClient } from '../MosaicClient.js';
 import { resolvePositional } from '../util/positional.js';
@@ -71,6 +71,8 @@ export function preaggColumns(
         // rewrite original select clause to use preaggregates
         output[alias] = result;
       } else {
+        // bail as DuckDB rejects window functions as group by dimensions
+        if (hasWindow(expr)) return null;
         // include non-aggregates in preagg table and update results
         preagg[alias] = expr;
         output[alias] = asNode(alias);
@@ -120,6 +122,15 @@ export function preaggColumns(
     // bail if unsupported aggregate was encountered
     return null;
   }
+}
+
+function hasWindow(expr: ExprNode): boolean {
+  let found = false;
+  walk(expr, node => {
+    if (node instanceof ScalarSubqueryNode) return 1;
+    if (node instanceof WindowNode) return (found = true, -1);
+  });
+  return found;
 }
 
 /**
