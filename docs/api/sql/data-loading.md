@@ -102,6 +102,7 @@ loadParquet("table1", "file.parquet", {
 `loadObjects(tableName, objects, options)`
 
 Generate a SQL query to create a table containing the values of the provided JavaScript _objects_.
+Array-valued properties become list columns and plain object properties become struct columns.
 
 The supported _options_ are:
 

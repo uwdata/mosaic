@@ -1,5 +1,6 @@
 import { type CreateTableOptions, Query } from '../ast/query.js';
 import { VerbatimNode } from '../ast/verbatim.js';
+import { literal } from '../functions/literal.js';
 import { createTable } from './create.js';
 import { sqlFrom } from './sql-from.js';
 
@@ -17,7 +18,7 @@ export function load(
 ) {
   const { select = ['*'], where, view, temp, replace, ...file } = options;
   const params = parameters({ ...defaults, ...file });
-  const read = `${method}('${fileName}'${params ? ', ' + params : ''})`;
+  const read = `${method}(${literal(fileName)}${params ? ', ' + params : ''})`;
   const query = Query
     .select(...select.map(expr => ({ '': new VerbatimNode(expr) })))
     .from(new VerbatimNode(read))
@@ -84,7 +85,7 @@ function toDuckDBValue(value: unknown): string {
     case 'boolean':
       return String(value);
     case 'string':
-      return `'${value}'`;
+      return String(literal(value));
     case 'undefined':
     case 'object':
       if (value == null) {
@@ -94,7 +95,7 @@ function toDuckDBValue(value: unknown): string {
       } else {
         return '{'
           + Object.entries(value)
-              .map(([k, v]) => `'${k}': ${toDuckDBValue(v)}`)
+              .map(([k, v]) => `${literal(k)}: ${toDuckDBValue(v)}`)
               .join(', ')
           + '}';
       }

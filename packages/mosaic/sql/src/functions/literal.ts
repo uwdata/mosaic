@@ -3,8 +3,9 @@ import { VerbatimNode } from '../ast/verbatim.js';
 
 /**
  * Return a SQL AST node for a literal value. The supported types are
- * null, string, number, boolean, Date, and RegExp. Otherwise, the
- * input value will be directly coerced to a string.
+ * null, string, number, boolean, Date, RegExp, arrays (as list values),
+ * and plain objects (as struct values). Otherwise, the input value will
+ * be directly coerced to a string.
  * @param value The literal value.
  */
 export function literal(value: unknown) {
