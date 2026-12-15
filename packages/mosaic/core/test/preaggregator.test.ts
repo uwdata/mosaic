@@ -441,6 +441,30 @@ describe('PreAggregator', () => {
     expect(await run(query)).toStrictEqual([20, true]);
   });
 
+  it('supports grouping column pushdown under shadowing aliases', async () => {
+    const shadow = (predicate: FilterExpr = []) => Query
+      .from(Query.from('testData').select({ dim: upper('dim'), x: 'x' }).where(predicate))
+      .select({ measure: sum('x') });
+    expect(await run(shadow)).toStrictEqual([7, true]);
+
+    const aggregate = (predicate: FilterExpr = []) => Query
+      .from(Query.from('testData').select({ dim: count(), x: sum('x') }).where(predicate).groupby('cat'))
+      .select({ measure: sum('x') });
+    expect(await run(aggregate)).toStrictEqual([7, true]);
+
+    const nested = (predicate: FilterExpr = []) => Query
+      .with({
+        r: Query.from('testData').select({ dim: upper('dim') }, 'x').where(predicate),
+        s: Query.unionAll([
+          Query.from('r').select({ dim: literal('z'), v: 'x' }),
+          Query.from('r').select('dim', 'x')
+        ])
+      })
+      .from('s')
+      .select({ measure: sum('v') });
+    expect(await run(nested)).toStrictEqual([14, true]);
+  });
+
   it('does not support grouping column pushdown into set operations with star inputs', async () => {
     const query = (predicate: FilterExpr = []) => {
       return Query
