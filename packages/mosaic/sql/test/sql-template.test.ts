@@ -1,6 +1,6 @@
 import { expect, describe, it } from 'vitest';
 import { stubParam } from './util/stub-param.js';
-import { column, isParamLike, sql } from '../src/index.js';
+import { Query, column, isParamLike, sql } from '../src/index.js';
 import { columns, params } from './util/columns.js';
 
 describe('sql expression', () => {
@@ -53,5 +53,45 @@ describe('sql expression', () => {
 
     param.update(5);
     await expect(expr).toBeValidExpr('"num1" * 5 + 1');
+  });
+});
+
+describe('sql expression with a line comment', () => {
+  it('keeps a following alias and FROM clause', async () => {
+    const query = Query
+      .from('t1')
+      .select({ y: sql`num1 -- a note`, d: 'txt2' });
+    await expect(query).toBeValidQuery(
+      `SELECT num1 -- a note
+ AS "y", "txt2" AS "d" FROM "t1"`
+    );
+  });
+
+  it('keeps a GROUP BY clause following a string filter', async () => {
+    const query = Query
+      .from('t1')
+      .select('num1')
+      .where('num1 > 5 -- keep positives')
+      .groupby('num1');
+    await expect(query).toBeValidQuery(
+      `SELECT "num1" FROM "t1" WHERE num1 > 5 -- keep positives
+ GROUP BY "num1"`
+    );
+  });
+
+  it('keeps an interpolated value inside a comment', async () => {
+    const query = Query
+      .from('t1')
+      .select({
+        y: sql`num1
+          -- + ${column('num2')}
+          + ${column('num3')} -- ${column('int1')}`
+      });
+    await expect(query).toBeValidQuery(
+      `SELECT num1
+          -- + "num2"
+          + "num3" -- "int1"
+ AS "y" FROM "t1"`
+    );
   });
 });
