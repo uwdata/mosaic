@@ -406,11 +406,26 @@ export class Selection extends AsyncDispatch<
     }
   }
 
+  /** Create a cloned copy of this Selection instance. */
   clone(): Selection {
-    todo('Selection.clone');
+    const s = new Selection(this._resolver);
+    s._value = s._resolved = this._value;
+    return s;
   }
-  remove(_source: ClauseSource): Selection {
-    todo('Selection.remove');
+
+  /** Create a clone of this Selection with clauses corresponding to the provided source removed. */
+  remove(source: ClauseSource): Selection {
+    const s = this.clone();
+    s._value = s._resolved = s._resolver.resolve(this._resolved, {
+      source,
+      value: undefined,
+      // oxlint-disable-next-line unicorn/no-null
+      predicate: null,
+      fields: [],
+    });
+    // oxlint-disable-next-line unicorn/no-null
+    s._value.active = { source, value: undefined, predicate: null, fields: [] };
+    return s;
   }
 
   // Change to `client: MosaicClient`?
