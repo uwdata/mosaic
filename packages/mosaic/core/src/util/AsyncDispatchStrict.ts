@@ -11,24 +11,24 @@ export type Callback<T> = (value: T) => Promise<void> | void;
 
 export interface Entry<E> {
   callbacks: Set<Callback<E>>;
-  pending: Promise<void> | false;
+  pending: Promise<void> | undefined;
   queue: DispatchQueue<E>;
 }
 
 class Node<T> {
   constructor(
     readonly value: T,
-    public next: Node<T> | false = false,
+    public next: Node<T> | undefined = undefined,
   ) {}
 }
 
 export class DispatchQueue<T> {
-  public next: Node<T> | false = false;
+  public next: Node<T> | undefined = undefined;
   clear(): void {
-    this.next = false;
+    this.next = undefined;
   }
   /** If non-empty, remove and return the next queued event value. */
-  dequeue(): T | false {
+  dequeue(): T | undefined {
     const { next } = this;
     if (next) {
       this.next = next.next;
@@ -38,7 +38,7 @@ export class DispatchQueue<T> {
   }
 
   /** If non-empty, remove the next queued event value and return the result of passing it to `op`. */
-  dequeueAndThen<R>(op: (value: T) => R): R | false {
+  dequeueAndThen<R>(op: (value: T) => R): R | undefined {
     const { next } = this;
     if (next) {
       this.next = next.next;
@@ -122,7 +122,7 @@ export abstract class AsyncDispatch<
         const { callbacks, queue } = entry;
         const callbackValues = Array.from(callbacks, (cb) => cb(event));
         entry.pending = Promise.allSettled(callbackValues).then(() => {
-          entry.pending = false;
+          entry.pending = undefined;
           queue.dequeueAndThen((next) => this.emit(type, next));
         });
       }
@@ -208,7 +208,7 @@ export class Param<T> extends AsyncDispatch<'value', T, T, T> {
     return this.callbackEntry;
   }
   protected initEntry(_type: 'value'): Entry<T> {
-    this.callbackEntry ??= { callbacks: new Set(), pending: false, queue: new DispatchQueue() };
+    this.callbackEntry ??= { callbacks: new Set(), pending: undefined, queue: new DispatchQueue() };
     return this.callbackEntry;
   }
   protected willEmit(type: 'value', value: T): T {
@@ -397,7 +397,7 @@ export class Selection extends AsyncDispatch<
   protected initEntry<K extends SelectionType>(type: K): Entry<SelectionValueEvent> {
     const entry: Entry<SelectionValueEvent> = {
       callbacks: new Set(),
-      pending: false,
+      pending: undefined,
       queue: new DispatchQueue(),
     };
     this._entries.set(type, entry);
