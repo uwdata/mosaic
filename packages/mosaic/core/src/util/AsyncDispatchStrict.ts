@@ -70,12 +70,17 @@ export class DispatchQueue<T> {
   }
 }
 
-export abstract class AsyncDispatch<Type extends string, Value, Event> {
+export abstract class AsyncDispatch<
+  Type extends string,
+  Value,
+  Event,
+  WillEmit extends Value | Event,
+> {
   protected abstract getEntry<K extends Type>(type: K): Entry<Value | Event> | undefined;
 
   /** Initialize a default entry for `type` and return it. */
   protected abstract initEntry<K extends Type>(type: K): Entry<Value | Event>;
-  protected abstract willEmit<K extends Type>(type: K, value: Value | Event): Event;
+  protected abstract willEmit<K extends Type>(type: K, value: Value | Event): WillEmit;
 
   /**
    * Lifecycle method for updating the queue of unemitted event values prior to enqueueing a new
@@ -125,7 +130,7 @@ export abstract class AsyncDispatch<Type extends string, Value, Event> {
   }
 }
 
-export class Param<T> extends AsyncDispatch<'value', T, T> {
+export class Param<T> extends AsyncDispatch<'value', T, T, T> {
   /** `Param` doesn't need a map as the only type supported is `'value'`. */
   private callbackEntry: Entry<T> | undefined = undefined;
 
@@ -213,7 +218,7 @@ export class Param<T> extends AsyncDispatch<'value', T, T> {
 
 type SelectionType = 'value' | 'activate';
 type SelectionClauseArray = SelectionClause[] & { active?: SelectionClause };
-type SelectionValueEvent = SelectionClauseArray | SelectionClause;
+type SelectionValueEvent = SelectionClauseArray | SelectionClause['value'] | SelectionClause;
 
 function todo(method: string): never {
   throw new Error(`TODO: ${method}() is not yet implemented`);
@@ -271,7 +276,12 @@ class SelectionResolver {
   }
 }
 
-export class Selection extends AsyncDispatch<SelectionType, SelectionClauseArray, SelectionClause> {
+export class Selection extends AsyncDispatch<
+  SelectionType,
+  SelectionClauseArray | SelectionClause['value'],
+  SelectionClause,
+  SelectionClause | SelectionClause['value']
+> {
   private _entries = new Map<SelectionType, Entry<SelectionValueEvent>>();
   private _value: SelectionClauseArray = [];
 
@@ -356,17 +366,8 @@ export class Selection extends AsyncDispatch<SelectionType, SelectionClauseArray
     return this.updatedResolved(this._resolved);
   }
 
-  /**
-   * Feeling like this is a bug now.
-   *
-   * - The docs say that subclasses can transform `value`
-   * - The signature is invariant over `T` (`Value extends SelectionClauseArray`)
-   * - Here (`Event extends SelectionClause`) covers the passthrough case, but the transform over
-   *   `Value` is `SelectionClauseArray => SelectionClause['value']`
-   */
-  // @ts-expect-error The returned type is not consistent with `Entry.callbacks`
-  protected willEmit<K extends SelectionType>(
-    type: K,
+  protected willEmit(
+    type: SelectionType,
     value: SelectionClauseArray | SelectionClause,
   ): SelectionClause | SelectionClause['value'] {
     if (!Array.isArray(value)) {
