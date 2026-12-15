@@ -68,12 +68,14 @@ export function filterPushdown(
     }
   });
 
-  // add filtered table as CTE node
+  // add filtered table as CTE node; if the table is itself a CTE, add it
+  // after that definition, as a CTE can not reference one defined later
   const cte = new WithClauseNode(
     filteredName,
     Query.select('*').from(tableRef).where(filter)
   );
-  clone._with = [cte, ...clone._with];
+  const index = 1 + clone._with.findIndex(w => w.name === tableRef.name);
+  clone._with = clone._with.toSpliced(index, 0, cte);
   return clone;
 }
 
