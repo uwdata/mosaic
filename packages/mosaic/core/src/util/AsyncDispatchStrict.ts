@@ -9,12 +9,6 @@ import { distinct, distinctArray } from './distinct.js';
 
 export type Callback<T> = (value: T) => Promise<void> | void;
 
-export interface Entry<E> {
-  callbacks: Set<Callback<E>>;
-  pending: Promise<void> | undefined;
-  queue: DispatchQueue<E>;
-}
-
 class Node<T> {
   constructor(
     readonly value: T,
@@ -68,6 +62,12 @@ export class DispatchQueue<T> {
     }
     current.next = new Node(value);
   }
+}
+
+class Entry<T> {
+  public callbacks = new Set<Callback<T>>();
+  public pending: Promise<void> | undefined = undefined;
+  public queue = new DispatchQueue<T>();
 }
 
 export abstract class AsyncDispatch<
@@ -208,8 +208,7 @@ export class Param<T> extends AsyncDispatch<'value', T, T, T> {
     return this.callbackEntry;
   }
   protected initEntry(_type: 'value'): Entry<T> {
-    this.callbackEntry ??= { callbacks: new Set(), pending: undefined, queue: new DispatchQueue() };
-    return this.callbackEntry;
+    return ((this.callbackEntry = new Entry()), this.callbackEntry);
   }
   protected willEmit(type: 'value', value: T): T {
     return ((this._value = value), value);
@@ -395,11 +394,7 @@ export class Selection extends AsyncDispatch<
     return this._entries.get(type);
   }
   protected initEntry<K extends SelectionType>(type: K): Entry<SelectionValueEvent> {
-    const entry: Entry<SelectionValueEvent> = {
-      callbacks: new Set(),
-      pending: undefined,
-      queue: new DispatchQueue(),
-    };
+    const entry = new Entry<SelectionValueEvent>();
     this._entries.set(type, entry);
     return entry;
   }
