@@ -392,12 +392,12 @@ export class Selection extends AsyncDispatch<
     return entry;
   }
 
-  protected emitQueue<K extends SelectionType, U extends SelectionValueEvent>(
-    type: K,
+  protected emitQueue<U extends SelectionClauseArray | SelectionClause>(
+    type: SelectionType,
     value: U,
     queue: DispatchQueue<U>,
   ): void {
-    if (type === 'value' && Array.isArray(value) && this._resolver.cross) {
+    if (this._resolver.cross && Array.isArray(value)) {
       const source = value.active?.source;
       // @ts-expect-error narrowing `value: U` didn't narrow `queue: DispatchQueue<U>`?
       queue.enqueueFilter(value, (v) => v.active?.source !== source);
