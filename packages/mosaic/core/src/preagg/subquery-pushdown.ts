@@ -1,5 +1,6 @@
-import { ColumnNameRefNode, FromClauseNode, JoinNode, SelectClauseNode, TableRefNode, isAggregateExpression, isPivotQuery, isSelectQuery, isSetOperation, literal, type ExprNode, type PivotQuery, type Query, type SelectQuery, type SQLNode, type SetOperation, isTableRef } from '@uwdata/mosaic-sql';
+import { ColumnNameRefNode, FromClauseNode, JoinNode, SelectClauseNode, TableRefNode, isPivotQuery, isSelectQuery, isSetOperation, literal, type ExprNode, type PivotQuery, type Query, type SelectQuery, type SQLNode, type SetOperation, isTableRef } from '@uwdata/mosaic-sql';
 import { isStar, isWildcard, nameEquals, queryScope, resolveRelation, starExpression, suffixEquals, tableEquals, type Scope } from './lineage.js';
+import { isAggregateQuery, reaggregableSubquery } from './reaggregate.js';
 
 /**
  * Push selected columns down to subqueries, ensuring they are included as
@@ -8,11 +9,13 @@ import { isStar, isWildcard, nameEquals, queryScope, resolveRelation, starExpres
  * @param query The query to push down to.
  * @param source The source relation (base table) containing the selected columns
  * @param cols The column names to push down.
- * @returns False if the columns could not be pushed down, in which case
- *  the query may be left in an invalid state.
+ * @returns False if the columns could not be pushed down, or if adding
+ *  them as group by dimensions of a subquery may change the query results.
+ *  In this case, the query may be left in an invalid state.
  */
 export function subqueryPushdown(query: Query, source: TableRefNode, cols: string[]): boolean {
   const memo = new Map<Query, boolean>();
+  const reaggregable = reaggregableSubquery(query);
   let supported = true;
 
   const visitQuery = (q: Query, outer: Scope, append?: string[]): boolean => {
@@ -75,7 +78,9 @@ export function subqueryPushdown(query: Query, source: TableRefNode, cols: strin
     }
     if (isAggregateQuery(q)) {
       const group = cols.map(ref).filter(c => !hasColumn(q._groupby, c));
-      if (ambiguous && group.length) supported = false;
+      if (group.length && (ambiguous || (q !== query && q !== reaggregable))) {
+        supported = false;
+      }
       q.groupby(group);
     }
     return true;
@@ -94,7 +99,9 @@ export function subqueryPushdown(query: Query, source: TableRefNode, cols: strin
     if (!visitRelation(q.source, scope)) return false;
     // a pivot without GROUP BY implicitly groups by all remaining columns
     if (q._groupby.length) {
-      q.groupby(cols.filter(c => !hasColumn(q._groupby, new ColumnNameRefNode(c))));
+      const group = cols.filter(c => !hasColumn(q._groupby, new ColumnNameRefNode(c)));
+      if (group.length && q !== query) supported = false;
+      q.groupby(group);
     }
     return true;
   };
@@ -133,16 +140,6 @@ export function subqueryPushdown(query: Query, source: TableRefNode, cols: strin
 interface Relation {
   path?: string[];
   source: boolean;
-}
-
-/**
- * Test if a query performs aggregation.
- * @param query Select query to test.
- * @returns True if query performs aggregation.
- */
-function isAggregateQuery(query: SelectQuery): boolean {
-  return query._groupby.length > 0
-    || query._select.some(node => isAggregateExpression(node));
 }
 
 /**
