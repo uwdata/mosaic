@@ -47,8 +47,8 @@ type SelectionClauseValue = SelectionClause['value'];
 export class Selection extends AsyncDispatch<SelectionClauseArray | SelectionClause['value'], SelectionClause, SelectionClause | SelectionClause['value']> {
   _resolved: SelectionClauseArray;
   _resolver: SelectionResolver;
-  _relay: Set<Selection>;
-  declare protected _value: SelectionClauseArray
+  _relay = new Set<Selection>();
+  protected _value: SelectionClauseArray = [];
 
   /**
    * Create a new Selection instance with an
@@ -100,9 +100,8 @@ export class Selection extends AsyncDispatch<SelectionClauseArray | SelectionCla
    */
   constructor(resolver = new SelectionResolver(), include: Selection[] = []) {
     super()
-    this._resolved = this._value = [];
+    this._resolved = this._value;
     this._resolver = resolver;
-    this._relay = new Set();
     if (Array.isArray(include)) {
       for (const sel of include) {
         sel._relay.add(this);
