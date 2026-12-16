@@ -1,0 +1,53 @@
+/**
+ * Scratch space for learning how `ts-json-schema-generator` works.
+ *
+ * Run with `pnpm collect-types`
+ */
+
+// oxlint-disable no-console
+import * as tsg from 'ts-json-schema-generator';
+
+const SPEC_DIR = '../spec';
+const SPEC_SPEC_DIR = `${SPEC_DIR}/src/spec`;
+const SPEC_MODULE = `${SPEC_SPEC_DIR}/Spec.ts`;
+const SPEC_TSCONFIG = `${SPEC_DIR}/tsconfig.json`;
+
+const ROOT_TYPE = 'Spec';
+
+const config: tsg.CompletedConfig = {
+  ...tsg.DEFAULT_CONFIG,
+  path: SPEC_MODULE,
+  tsconfig: SPEC_TSCONFIG,
+  type: ROOT_TYPE,
+  skipTypeCheck: true,
+  encodeRefs: false,
+  functions: 'hide',
+  expose: 'all',
+};
+
+/** Subclassing to get access to protected `getRootNodes`, which handles everything TSC-side. */
+class SchemaGenerator extends tsg.SchemaGenerator {
+  public collect(): void {
+    console.log('Getting root node');
+    const rootNodes = this.getRootNodes([ROOT_TYPE]);
+    if (rootNodes.length !== 1) {
+      throw new Error(`Expect 1 root node, but got ${rootNodes.length}}`);
+    }
+    const [rootTS] = rootNodes;
+    console.log('Parsing into `ts-json-schema-generator` representation');
+    const rootTSG = this.nodeParser.createType(rootTS, new tsg.Context());
+    console.log('Finished root node:\n', rootTSG);
+  }
+}
+
+export function run(): void {
+  using program = tsg.createProgram(config);
+  const parser = tsg.createParser(program, config);
+
+  /** There's some type transformation logic coupled in here IIUC */
+  const formatter = tsg.createFormatter(config);
+  const generator = new SchemaGenerator(program, parser, formatter, config);
+  generator.collect();
+}
+
+run();
