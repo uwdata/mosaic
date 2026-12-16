@@ -1,15 +1,18 @@
 import { scaleTransform } from '@uwdata/mosaic-sql';
+import type * as msql from '@uwdata/mosaic-sql';
+import type { Mark } from '../Mark.js';
+import type { TransformScaleName } from '../../types.js';
 
-export function channelScale(mark, channel) {
+export function channelScale<T>(mark: Mark, channel: TransformScaleName): msql.Scale<T> {
   const { plot } = mark;
 
-  let scaleType = plot.getAttribute(`${channel}Scale`);
+  let scaleType: msql.ScaleType | undefined = plot.getAttribute(`${channel}Scale`);
   if (!scaleType) {
     const { type } = mark.channelField(channel);
     scaleType = type === 'date' ? 'time' : 'linear';
   }
 
-  const options = { type: scaleType };
+  const options: msql.ScaleOptions = { type: scaleType };
   switch (scaleType) {
     case 'log':
       options.base = plot.getAttribute(`${channel}Base`) ?? 10;
@@ -22,5 +25,6 @@ export function channelScale(mark, channel) {
       break;
   }
 
-  return scaleTransform(options);
+  return scaleTransform<T>(options);
 }
+
