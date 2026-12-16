@@ -25,6 +25,17 @@ const config: tsg.CompletedConfig = {
   expose: 'all',
 };
 
+function assertType<T extends abstract new (...args: any) => any>(
+  value: unknown,
+  type: T,
+  message?: string,
+): asserts value is InstanceType<T> {
+  if (!(value instanceof type)) {
+    const msg = message ?? `Expected an instance of '${type.name}', but got '${value}'`;
+    throw new TypeError(msg);
+  }
+}
+
 /** Subclassing to get access to protected `getRootNodes`, which handles everything TSC-side. */
 class SchemaGenerator extends tsg.SchemaGenerator {
   public collect(): void {
@@ -36,7 +47,17 @@ class SchemaGenerator extends tsg.SchemaGenerator {
     const [rootTS] = rootNodes;
     console.log('Parsing into `ts-json-schema-generator` representation');
     const rootTSG = this.nodeParser.createType(rootTS, new tsg.Context());
+
     console.log('Finished root node:\n', rootTSG);
+
+    assertType(rootTSG, tsg.DefinitionType);
+    const annotatedType = rootTSG.getType();
+    assertType(annotatedType, tsg.AnnotatedType);
+    const aliasType = annotatedType.getType();
+    assertType(aliasType, tsg.AliasType);
+    const unionType = aliasType.getType();
+    assertType(unionType, tsg.UnionType);
+    console.log('Spec union:\n', unionType);
   }
 }
 
