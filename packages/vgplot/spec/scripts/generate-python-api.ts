@@ -253,13 +253,12 @@ function generateEncodings(defs) {
     out.join('\n').replace(/\n{3,}/g, '\n\n\n'),
   );
 
-  // Shared artifact for ast-to-python.js: the transform keys that have a
+  // Shared artifact for ast-to-python.ts: the transform keys that have a
   // Generated Python function, so the spec emitter needs no hand-kept list.
   writeFileSync(
-    path.join(SPEC_GEN_DIR, 'transform-keys.js'),
-    `// DO NOT EDIT. Generated from the Mosaic JSON schema by ${SCRIPT_FILE_NAME}.\n` +
-      `// Regenerate with: ${SCRIPT_PNPM_NAME}\n\n` +
-      '/** Transform keys with a generated vgplot Python API function. */\n' +
+    path.join(SPEC_GEN_DIR, 'transform-keys.ts'),
+    HEADER.replaceAll("# ", "// ") +
+      '\n/** Transform keys with a generated vgplot Python API function. */\n' +
       'export const TRANSFORM_KEYS = new Set([\n' +
       transforms.map(({ key }) => `  '${key}',`).join('\n') +
       '\n]);\n',

@@ -1,9 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { isTableRef } from '@uwdata/mosaic-sql';
-import { InputNode, PlotFromNode, TableRefNode, astToESM, parseSpec } from '../src/index.js';
+import { InputNode, InstantiateContext, PlotFromNode, TableRefNode, astToESM, parseSpec, type ASTNode, type VConcat } from '../src/index.js';
 
-/** @type {any} */
-const spec = {
+const spec: VConcat = {
   vconcat: [
     { input: 'menu', from: ['schema', 'table'], column: 'foo' },
     {
@@ -17,8 +16,14 @@ const spec = {
   ]
 };
 
-function find(node, test, seen = new Set()) {
-  if (!node || typeof node !== 'object' || seen.has(node)) return null;
+function find<T extends ASTNode<unknown, unknown>>(
+  node: object,
+  test: (child: unknown) => child is T,
+  seen = new Set<object>(),
+): T | null {
+  if (!node || typeof node !== 'object' || seen.has(node)) {
+    return null;
+  }
   seen.add(node);
   if (test(node)) return node;
   for (const key of Object.keys(node)) {
@@ -32,6 +37,7 @@ describe('schema-qualified table references', () => {
   const ast = parseSpec(spec);
   const markData = find(ast, n => n instanceof PlotFromNode);
   const input = find(ast, n => n instanceof InputNode);
+  const ctx = new InstantiateContext()
 
   it('parses array table names into table reference nodes', () => {
     expect(markData.table).toBeInstanceOf(TableRefNode);
@@ -50,11 +56,11 @@ describe('schema-qualified table references', () => {
   });
 
   it('instantiates a SQL table reference node', () => {
-    const table = markData.table.instantiate();
+    const table = markData.table.instantiate(ctx);
     expect(isTableRef(table)).toBe(true);
     expect(String(table)).toBe('"schema"."table"');
 
-    const { from } = input.options.instantiate({});
+    const { from } = input.options.instantiate(ctx);
     expect(isTableRef(from)).toBe(true);
     expect(String(from)).toBe('"schema"."table"');
   });
