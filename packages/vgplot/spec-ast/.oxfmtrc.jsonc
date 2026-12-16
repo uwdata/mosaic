@@ -1,0 +1,22 @@
+{
+    "ignorePatterns": [
+        "**/*.js",
+        "tsconfig.json",
+        "**/*.json",
+        "**/*.jsonc",
+        "**/*.css",
+        "**/*.toml",
+        "**/*.yaml",
+        "**/*.yml",
+        "**/*.md",
+        "**/*.cff",
+        "**/package.json",
+        "*.code-workspace"
+    ],
+    "jsdoc": true,
+    "objectWrap": "collapse",
+    "printWidth": 100,
+    "singleQuote": true,
+    "sortImports": true,
+    "sortPackageJson": false
+}
