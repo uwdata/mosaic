@@ -1,70 +1,85 @@
-import { WindowFrameNode as WindowFrame } from '@uwdata/mosaic-sql';
+// oxlint-disable unicorn/no-null
+import * as sql from '@uwdata/mosaic-sql';
+
+import type { InstantiateContext } from '../ast-to-dom.js';
+import type { CodegenContext } from '../ast-to-esm.js';
 import { WINDOW_FRAME } from '../constants.js';
-import { isObject, paramRef } from '../util.js';
+import type { ParseContext } from '../parse-spec.js';
+import type { WindowOptions } from '../spec/Transform.js';
+import { isArray, isObject, mapTuple } from '../util.js';
 import { ASTNode } from './ASTNode.js';
 import { LiteralNode } from './LiteralNode.js';
+import type { ParamRefNode } from './ParamRefNode.js';
+import type { TransformNode } from './TransformNode.js';
 import { parseTransform } from './TransformNode.js';
 
 /**
- * @param {import('../spec/Transform.js').WindowOptions} spec
- * @param {import('../parse-spec.js').ParseContext} ctx
+ * Excludes `BinTransformNode` as the inferred typing for `@uwdata/mosaic-plot/bin` suggests it is
+ * incompatible.
+ *
+ * Unclear if that is intentional
  */
-export function parseWindowFrame(spec, ctx) {
-  const type = spec.rows ? 'ROWS'
-    : spec.range ? 'RANGE'
-    : spec.groups ? 'GROUPS'
-    : null;
+type FrameValue = TransformNode | LiteralNode<number | null>;
+type FrameExtent = ParamRefNode | [FrameValue, FrameValue];
+type FrameExclude = WindowOptions['exclude'];
 
-  if (!type) return null;
-
-  /** @type {Lowercase<typeof type>}*/
-  // @ts-expect-error need to force lowercase for the next lookup to be inferred
-  const lower = type.toLowerCase()
-  const value = spec[lower];
-  const name = paramRef(value);
-  const extent = name
-    ? ctx.paramRef(name)
-    // @ts-expect-error condition doesn't narrow `Array | string`
-    : value.map(v => isObject(v)
-        ? parseTransform(v, ctx)
-        : new LiteralNode(v)
-      );
-
-  return new WindowFrameNode(type, extent, spec.exclude);
-}
-
-export class WindowFrameNode extends ASTNode {
-  constructor(type, extent, exclude) {
+export class WindowFrameNode extends ASTNode<
+  sql.WindowFrameNode,
+  Omit<WindowOptions, 'orderby' | 'partitionby'>
+> {
+  constructor(
+    readonly type: sql.FrameType,
+    readonly extent: FrameExtent,
+    readonly exclude?: FrameExclude,
+  ) {
     super(WINDOW_FRAME);
-    this.type = type;
-    this.extent = extent;
-    this.exclude = exclude?.toUpperCase();
   }
 
-  instantiate(ctx) {
+  instantiate(ctx: InstantiateContext): sql.WindowFrameNode {
     const { type, extent, exclude } = this;
-    const ex = Array.isArray(extent)
-      ? extent.map(v => v.instantiate(ctx))
-      : extent.instantiate(ctx);
-    return new WindowFrame(type, ex, exclude?.toUpperCase());
+    return new sql.WindowFrameNode(
+      type,
+      isArray(extent) ? mapTuple(extent, (v) => v.instantiate(ctx)) : extent.instantiate(ctx),
+      exclude?.toUpperCase() as sql.FrameExclude,
+    );
   }
 
-  codegen(ctx) {
+  codegen(ctx: CodegenContext): string {
     const { type, extent, exclude } = this;
     const fn = `frame${type[0].toUpperCase()}${type.slice(1).toLowerCase()}`;
-    const ex = Array.isArray(extent)
-      ? `[${extent.map(v => v.codegen(ctx)).join(', ')}]`
+    const ex = isArray(extent)
+      ? `[${extent.map((v) => v.codegen(ctx)).join(', ')}]`
       : extent.codegen(ctx);
     const cl = exclude ? `, '${exclude.toUpperCase()}'` : '';
     return `${ctx.ns()}${fn}(${ex}${cl})`;
   }
 
-  toJSON() {
+  toJSON(): Omit<WindowOptions, 'orderby' | 'partitionby'> {
     const { type, extent, exclude } = this;
     const key = type.toLowerCase();
-    const ex = Array.isArray(extent)
-      ? extent.map(v => v.toJSON())
-      : extent.toJSON();
+    const ex = isArray(extent) ? extent.map((v) => v.toJSON()) : extent.toJSON();
     return { [key]: ex, exclude };
   }
+}
+
+export function parseWindowFrame(spec: WindowOptions, ctx: ParseContext): WindowFrameNode | null {
+  // oxlint-disable-next-line no-nested-ternary
+  const type = spec.rows ? 'ROWS' : spec.range ? 'RANGE' : spec.groups ? 'GROUPS' : null;
+  if (!type) {
+    return null;
+  }
+
+  // Need to force lowercase for the next lookup to be inferred
+  // (`type` guarantees one of the `extent` values are present)
+  // oxlint-disable-next-line typescript/no-non-null-assertion
+  const value = spec[type.toLowerCase() as Lowercase<typeof type>]!;
+  if (typeof value === 'string') {
+    const name = value[0] === '$' ? value.slice(1) : ctx.error(`Invalid ParamRef ${value}`, spec);
+    return new WindowFrameNode(type, ctx.paramRef(name), spec.exclude);
+  }
+
+  const extent = mapTuple(value, (v) =>
+    isObject(v) ? (parseTransform(v, ctx, false) ?? LiteralNode.null()) : new LiteralNode(v),
+  );
+  return new WindowFrameNode(type, extent, spec.exclude);
 }
