@@ -1,4 +1,4 @@
-import { ExprNode, ScaleOptions, SelectQuery, Query, ExprValue, MaybeArray, FunctionNode, TableRefNode, SelectClauseNode, OrderByNode, and, asNode, ceil, collectColumns, float64, floor, isBetween, isInDistinct, int32, literal, mul, round, scaleTransform, sub, rewrite, deepClone } from '@uwdata/mosaic-sql';
+import { ColumnNameRefNode, ExprNode, ScaleOptions, SelectQuery, Query, ExprValue, MaybeArray, FunctionNode, TableRefNode, SelectClauseNode, OrderByNode, and, asNode, ceil, collectColumns, float64, floor, isBetween, isInDistinct, int32, literal, mul, round, scaleTransform, sub, rewrite, deepClone } from '@uwdata/mosaic-sql';
 import type { BinMethod, ClauseDimension, ClauseSource, CompositeMetadata, IntervalDimension, IntervalMetadata, SelectionClause } from '../clause/index.js';
 import type { Coordinator } from '../Coordinator.js';
 import type { MosaicClient } from '../MosaicClient.js';
@@ -494,12 +494,18 @@ function preaggregateInfo(
   const selectClauses = query._select;
 
   // top-level select and group by changes are overwritten below
-  const pushed = subqueryPushdown(
+  const names = subqueryPushdown(
     query,
     source,
     Object.values(columns).flatMap(c => collectColumns(c).map(c => c.column))
   );
-  if (!pushed) return null;
+  if (!names) return null;
+  const inputs = Object.fromEntries(Object.entries(columns).map(([key, expr]) => {
+    const renamed = collectColumns(expr)
+      .filter(c => names.get(c.column) !== c.column)
+      .map(c => [c, new ColumnNameRefNode(names.get(c.column)!)] as [ExprNode, ExprNode]);
+    return [key, renamed.length ? rewrite(expr, new Map(renamed))! : expr];
+  }));
 
   // build materialized view construction query
   const create = Query
@@ -507,7 +513,7 @@ function preaggregateInfo(
     .with(query._with)
     .sample(query._sample)
     .where(query._where)
-    .select({ ...preagg, ...columns })
+    .select({ ...preagg, ...inputs })
     .groupby(groupby, Object.keys(columns));
 
   // generate preaggregate select query from original query

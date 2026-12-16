@@ -66,7 +66,7 @@ describe('subqueryPushdown', () => {
       .select(star(null, { exclude: ['a'], rename: { b: 'b2' }, replace: { c: sql`c + 1` } }))
       .from('data');
     expect(pushdown(q, 'data', ['a', 'b', 'c', 'd'])).toBe(
-      'SELECT * EXCLUDE ("a") REPLACE (c + 1 AS "c") RENAME ("b" AS "b2"), "a", "b" FROM "data"'
+      'SELECT * EXCLUDE ("a") REPLACE (c + 1 AS "c") RENAME ("b" AS "b2"), "a", "b", "c" AS "__active_c" FROM "data"'
     );
   });
 
@@ -79,15 +79,15 @@ describe('subqueryPushdown', () => {
     const q = (sub: Query) => subqueryPushdown(
       Query.select('x').from(sub), new TableRefNode('data'), ['a']
     );
-    expect(q(Query.select(columns('^[xy]$')).from('data'))).toBe(false);
-    expect(q(Query.select(columns('^[xy]$'), 'A').from('data'))).toBe(true);
+    expect(q(Query.select(columns('^[xy]$')).from('data'))).toBeNull();
+    expect(q(Query.select(columns('^[xy]$'), 'A').from('data'))).not.toBeNull();
     expect(q(Query.unionAll(
       Query.select(columns('^[xy]$')).from('data'),
       Query.select('x', 'y').from('data')
-    ))).toBe(false);
+    ))).toBeNull();
     expect(subqueryPushdown(
       Query.select(columns('^[ab]$')).from('data'), new TableRefNode('data'), ['a']
-    )).toBe(true);
+    )).not.toBeNull();
   });
 
   it('leaves queries over other tables unchanged', () => {
@@ -249,15 +249,15 @@ describe('subqueryPushdown', () => {
     const excludeBoth = Query
       .select(star(null, { exclude: [column('a', 'x'), column('a', 't')] }))
       .from(selfJoin());
-    expect(push(excludeBoth)).toBe(false);
-    expect(push(Query.select({ n: count() }).from(selfJoin()))).toBe(false);
-    expect(push(Query.select('*', { n: count() }).from(selfJoin()).groupby('k'))).toBe(false);
+    expect(push(excludeBoth)).toBeNull();
+    expect(push(Query.select({ n: count() }).from(selfJoin()))).toBeNull();
+    expect(push(Query.select('*', { n: count() }).from(selfJoin()).groupby('k'))).toBeNull();
 
     const grouped = Query
       .select({ a: column('a', 'x'), n: count() })
       .from(selfJoin())
       .groupby(column('a', 'x'));
-    expect(push(grouped)).toBe(true);
+    expect(push(grouped)).not.toBeNull();
     expect(await columnNames(`${grouped}`)).toStrictEqual(['a', 'n']);
   });
 
@@ -302,11 +302,11 @@ describe('subqueryPushdown', () => {
     const q = (a: Query, b: Query) => subqueryPushdown(
       Query.unionAll(a, b), new TableRefNode('data'), ['a']
     );
-    expect(q(Query.select('x').from('data'), Query.select('*').from('data'))).toBe(false);
-    expect(q(Query.select('x').from('data'), Query.select('*').from('other'))).toBe(false);
-    expect(q(Query.select('x').from('other'), Query.select(star('data')).from('data'))).toBe(false);
-    expect(q(Query.select('*').from('data'), Query.select('*').from('data'))).toBe(true);
-    expect(q(Query.select('x').from('data'), Query.select('y').from('other'))).toBe(true);
+    expect(q(Query.select('x').from('data'), Query.select('*').from('data'))).toBeNull();
+    expect(q(Query.select('x').from('data'), Query.select('*').from('other'))).toBeNull();
+    expect(q(Query.select('x').from('other'), Query.select(star('data')).from('data'))).toBeNull();
+    expect(q(Query.select('*').from('data'), Query.select('*').from('data'))).not.toBeNull();
+    expect(q(Query.select('x').from('data'), Query.select('y').from('other'))).not.toBeNull();
   });
 
   it('aligns set operation inputs by position', () => {
@@ -317,6 +317,37 @@ describe('subqueryPushdown', () => {
     );
     expect(pushdown(q, 'data', ['a', 'y'])).toBe(
       'SELECT "a" AS "s", "x" AS "v", "a", "y" FROM "data" UNION ALL SELECT "b", "y", "a", "y" FROM "data" UNION ALL SELECT "c", "z", NULL AS "a", NULL AS "y" FROM "other"'
+    );
+  });
+
+  it('pushes columns shadowed by output aliases under fresh aliases', () => {
+    const sub = Query.select({ a: sql`a * 2` }).from('data');
+    const q = Query.select({ n: count() }).from(sub);
+    expect(subqueryPushdown(q, new TableRefNode('data'), ['a'])).toEqual(new Map([['a', '__active_a']]));
+    expect(`${q}`).toBe(
+      'SELECT count(*) AS "n", "__active_a" FROM (SELECT a * 2 AS "a", "a" AS "__active_a" FROM "data") GROUP BY "__active_a"'
+    );
+  });
+
+  it('avoids collisions with existing output aliases', () => {
+    const sub = Query.select({ a: sql`a * 2`, __active_a: 'b' }).from('data');
+    expect(pushdown(Query.select('x').from(sub), 'data', ['a'])).toBe(
+      'SELECT "x", "__active_a_1" FROM (SELECT a * 2 AS "a", "b" AS "__active_a", "a" AS "__active_a_1" FROM "data")'
+    );
+    const inner = Query.select({ a: sql`a * 2` }).from('data');
+    const outer = Query.select({ __active_a: sql`0` }).from(inner);
+    expect(pushdown(Query.select('x').from(outer), 'data', ['a'])).toBe(
+      'SELECT "x", "__active_a_1" FROM (SELECT 0 AS "__active_a", "__active_a" AS "__active_a_1" FROM (SELECT a * 2 AS "a", "a" AS "__active_a" FROM "data"))'
+    );
+  });
+
+  it('pushes columns shadowed in set operation inputs under fresh aliases', () => {
+    const q = Query.unionAll(
+      Query.select({ a: 'b' }).from('data'),
+      Query.select('a').from('data')
+    );
+    expect(pushdown(q, 'data', ['a'])).toBe(
+      'SELECT "b" AS "a", "a" AS "__active_a" FROM "data" UNION ALL SELECT "a", "a" AS "__active_a" FROM "data"'
     );
   });
 
