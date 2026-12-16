@@ -171,7 +171,7 @@ export class PreAggregator {
    * @returns Information and query generator
    * for pre-aggregated tables, or null if the client has unstable filters.
    */
-  request(client: MosaicClient, selection: Selection, activeClause: SelectionClause | null): PreAggregateInfo | typeof Skip | null {
+  request(client: MosaicClient, selection: Selection, activeClause: SelectionClause | null | undefined): PreAggregateInfo | typeof Skip | null {
     // if not enabled, do nothing
     if (!this.enabled || activeClause == null) return null;
 
@@ -348,8 +348,10 @@ function activeColumns(clause: SelectionClause, key: string): ActiveColumnsResul
       predicate = (clause?: SelectionClause) => {
         if (!clause?.predicate) return [];
         // clauseInterval values are a single [lo, hi] extent, not a list
-        const v = clause.value as unknown[];
+        const v = clause.value;
+        // @ts-expect-error 'v' is possibly 'null' or 'undefined'
         const values = meta.type === 'interval' && !Array.isArray(v[0]) ? [v] : v;
+        // @ts-expect-error 'values' is possibly 'null' or 'undefined'
         const preds = bindings.flatMap((b, i) => values[i] == null ? [] : b.predicate(values[i]));
         return preds.length === 1 ? preds[0] : and(preds);
       };
@@ -604,7 +606,7 @@ export class PreAggregateInfo {
    * @param clause The current selection clause.
    * @returns A materialized view query.
    */
-  query(clause: SelectionClause): SelectQuery {
+  query(clause: SelectionClause | undefined): SelectQuery {
     const filter = this.active.predicate?.(clause) ?? [];
     return this.select.clone().where(filter);
   }
