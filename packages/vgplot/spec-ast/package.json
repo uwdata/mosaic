@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@uwdata/mosaic-spec": "workspace:^",
-    "ts-json-schema-generator": "3.0.0-next.3"
+    "ts-json-schema-generator": "^3.0.0"
   },
   "devDependencies": {
     "oxfmt": "^0.83.0",
