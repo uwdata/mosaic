@@ -10,7 +10,8 @@
   "scripts": {
     "test": "tsc --build",
     "typecheck": "tsc",
-    "lint": "pnpm oxlint && pnpm oxfmt"
+    "lint": "pnpm oxlint && pnpm oxfmt",
+    "collect-types": "pnpm node src/collect-types.ts"
   },
   "dependencies": {
     "@uwdata/mosaic-spec": "workspace:^",
