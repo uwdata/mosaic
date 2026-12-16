@@ -180,11 +180,6 @@ export class Selection extends AsyncDispatch<SelectionClauseArray | SelectionCla
   valueFor(source: ClauseSource): SelectionClauseValue | undefined {
     return this.clauses?.find(c => c.source === source)?.value;
   }
-  emit(type: string, value: SelectionClauseArray): void 
-  emit(type: 'activate', value: SelectionClause): void
-  emit(type: string, value: SelectionClauseArray | SelectionClause): void {
-    return super.emit(type, value)
-  }
 
   /**
    * Emit an activate event with the given selection clause.
