@@ -131,7 +131,7 @@ export function run(): void {
   using program = tsg.createProgram(config);
   const parser = tsg.createParser(program, config);
   const formatter = tsg.createFormatter(config);
-  const generator = new SchemaGenerator(program, parser, formatter, config);
+  const generator = new SchemaGenerator(program, parser, formatter, config, true);
   generator.collect();
 }
 
