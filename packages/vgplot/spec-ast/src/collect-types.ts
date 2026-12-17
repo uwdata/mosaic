@@ -46,6 +46,34 @@ class SchemaGenerator extends tsg.SchemaGenerator {
     }
     const [rootTS] = rootNodes;
     console.log('Parsing into `ts-json-schema-generator` representation');
+
+    /**
+     * `Spec` traversal.
+     *
+     * ```ts
+     * rootTSG.type.type.type.types[8]
+     *   // Plot
+     *   .types[1].type.type
+     *   // Plot.plot
+     *   .properties[0].type.type.item
+     *   // PlotMark
+     *   .types[0].type.type.type
+     *   // Area
+     *   .types[0].type.type
+     *   // AreaOptions
+     *   .baseTypes[1].type.type
+     *   // MarkOptions
+     *   .baseTypes[0];
+     * ```
+     *
+     * ## Notes
+     *
+     * - `.type` -> `.getType()`
+     * - `.types` -> `UnionType.getTypes()` (most likely, but others share it)
+     * - `.properties` -> `ObjectType.getProperties()`
+     * - `.baseTypes` -> `ObjectType.getBaseTypes()`
+     * - `.item` -> `ArrayType.getItem()`
+     */
     const rootTSG = this.nodeParser.createType(rootTS, new tsg.Context());
 
     console.log('Finished root node:\n', rootTSG);
@@ -68,7 +96,7 @@ class SchemaGenerator extends tsg.SchemaGenerator {
     for (const type of unionType.getTypes()) {
       assertType(type, tsg.IntersectionType);
       for (const inner of type.getTypes()) {
-        // Generated `id` is something like 
+        // Generated `id` is something like
         // `{type}-{path_to_file.ts}-{line_no_start}-{line_no_end}-{path_to_file.ts}-0-{line_no_eof}`
         console.log(inner);
       }
@@ -76,11 +104,32 @@ class SchemaGenerator extends tsg.SchemaGenerator {
   }
 }
 
+/**
+ * Writing out the concepts in `ts-json-schema-generator`.
+ *
+ * - `BaseType`
+ *
+ *   - The IR for `ts-json-schema-generator`
+ * - `*NodeParser`
+ *
+ *   - Mostly 1 class per `BaseType`
+ *   - An instance of each is init during `createParser`
+ *   - `.supportsNode(node: ts.Node): node is TsNodeT`
+ *   - `createType(node: TsNodeT): BaseTypeT | SynthesizedTypeT`
+ *
+ *       - May perform some transformation from the source node (`SynthesizedTypeT`)
+ *       - May require inference (`CheckerTypeParser`), which depends on `this.typeChecker`
+ * - `TypeFormatter`
+ *
+ *   - Init for `createFormatter` is very similar to `createParser`, just using a different hierarchy
+ *   - Outputs the JSON Schema defs
+ *   - `ObjectTypeFormatter` is where the `extends` merging happens
+ */
+export const HOW_GEN_WORKS = '';
+
 export function run(): void {
   using program = tsg.createProgram(config);
   const parser = tsg.createParser(program, config);
-
-  /** There's some type transformation logic coupled in here IIUC */
   const formatter = tsg.createFormatter(config);
   const generator = new SchemaGenerator(program, parser, formatter, config);
   generator.collect();
