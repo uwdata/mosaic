@@ -29,9 +29,18 @@
                 "no-console": "off",
                 "unicorn/no-null": "off"
             }
+        },
+        {
+            "files": [
+                "src/collect-types.ts"
+            ],
+            "rules": {
+                "no-console": "off"
+            }
         }
     ],
     "rules": {
+        "capitalized-comments": "off",
         "class-methods-use-this": "off",
         "eslint/default-param-last": "error",
         "func-style": [
