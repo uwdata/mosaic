@@ -102,7 +102,6 @@ class SchemaGenerator extends tsg.SchemaGenerator {
   public genericTraverse(...rootNames: string[]): { node: tsg.ts.Node; type: tsg.BaseType }[] {
     console.log('Getting root node(s)');
     const rootNodes = this.getRootNodes(rootNames);
-    // `marks/index.ts` has 154
     console.log(`Found ${rootNodes.length} root node(s)`);
     console.log('Parsing into `ts-json-schema-generator` representation');
 
@@ -162,8 +161,14 @@ export function exploreSpec(): void {
   runTask('Spec.ts', (g) => g.exploreSpec());
 }
 
+/** 154 roots (everything exported) */
 export function exploreMarks(): void {
   runTask('marks/index.ts', (g) => g.genericTraverse());
 }
 
-exploreMarks();
+/** Single root, all `*Options` should be reachable via bases. */
+export function explorePlotMark(): void {
+  runTask('PlotMark.ts', (g) => g.genericTraverse('PlotMark'));
+}
+
+explorePlotMark();
