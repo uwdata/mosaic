@@ -6,6 +6,8 @@
 
 import * as tsg from 'ts-json-schema-generator';
 
+type Roots = { node: tsg.ts.Node; type: tsg.BaseType }[];
+
 const SPEC_DIR = '../spec';
 const SPEC_SPEC_DIR = `${SPEC_DIR}/src/spec`;
 export const SPEC_MODULE = `${SPEC_SPEC_DIR}/Spec.ts`;
@@ -99,7 +101,7 @@ class SchemaGenerator extends tsg.SchemaGenerator {
     }
   }
 
-  public genericTraverse(...rootNames: string[]): { node: tsg.ts.Node; type: tsg.BaseType }[] {
+  public parseRootNodes(...rootNames: string[]): { node: tsg.ts.Node; type: tsg.BaseType }[] {
     console.log('Getting root node(s)');
     const rootNodes = this.getRootNodes(rootNames);
     console.log(`Found ${rootNodes.length} root node(s)`);
@@ -139,11 +141,12 @@ class SchemaGenerator extends tsg.SchemaGenerator {
  */
 export const HOW_GEN_WORKS = '';
 
-export function runTask<R>(
+export function runTask<Collect, Transform>(
   specSubModule: 'Spec.ts' | 'marks/index.ts' | `${string}.ts`,
-  fn: (gen: SchemaGenerator) => R,
+  collect: (gen: SchemaGenerator) => Collect,
+  transform?: (collected: Collect) => Transform,
   expose: 'all' | 'export' = 'all',
-): R {
+): Collect | Transform {
   const p = `${SPEC_SPEC_DIR}/${specSubModule}`;
   console.log(`Generating from '${p}'`);
   const config: tsg.CompletedConfig = { ...BASE_CONFIG, path: p, expose };
@@ -153,8 +156,8 @@ export function runTask<R>(
   const parser = tsg.createParser(program, config);
   const formatter = tsg.createFormatter(config);
   const generator = new SchemaGenerator(program, parser, formatter, config, true);
-  const result = fn(generator);
-  return result;
+  const result = collect(generator);
+  return transform ? transform(result) : result;
 }
 
 export function exploreSpec(): void {
@@ -163,12 +166,42 @@ export function exploreSpec(): void {
 
 /** 154 roots (everything exported) */
 export function exploreMarks(): void {
-  runTask('marks/index.ts', (g) => g.genericTraverse());
+  runTask('marks/index.ts', (g) => g.parseRootNodes());
 }
 
-/** Single root, all `*Options` should be reachable via bases. */
+function flattenPlotMark(roots: Roots): void {
+  const [{ type: PlotMark }] = roots;
+  assertType(PlotMark, tsg.DefinitionType);
+
+  const PlotMarkAnn = PlotMark.getType();
+
+  assertType(PlotMarkAnn, tsg.AnnotatedType); //AnnotatedType (has a jsdoc in `.annotations.description`) -> AliasType -> UnionType
+  const PlotMarkAlias = PlotMarkAnn.getType();
+  assertType(PlotMarkAlias, tsg.AliasType);
+  const PlotMarkUnion = PlotMarkAlias.getType();
+  assertType(PlotMarkUnion, tsg.UnionType);
+  const members = PlotMarkUnion.getTypes();
+
+  /**
+   * 65 members.
+   *
+   * - 63 `DefinitionType` -> `AnnotatedType` -> `ObjectType`
+   * - 2 (density x/y) `DefinitionType` -> `AnnotatedType` -> `AliasType` -> `UnionType` -> ...
+   */
+  console.log(`Found ${members.length} members in ${PlotMark.getName()}`);
+
+  for (const [index, type] of members.entries()) {
+    console.log(`Member ${index}:\n`, type);
+  }
+}
+
+/**
+ * Single root, all `*Options` should be reachable via bases.
+ *
+ * TODO dangotbanned: flatten out and find bases
+ */
 export function explorePlotMark(): void {
-  runTask('PlotMark.ts', (g) => g.genericTraverse('PlotMark'));
+  runTask('PlotMark.ts', (g) => g.parseRootNodes('PlotMark'), flattenPlotMark);
 }
 
 explorePlotMark();
