@@ -8,6 +8,7 @@
   ],
   "type": "module",
   "scripts": {
+    "clean": "rimraf dist && mkdir dist",
     "test": "tsc --build",
     "typecheck": "tsc",
     "lint": "pnpm oxlint && pnpm oxfmt",
