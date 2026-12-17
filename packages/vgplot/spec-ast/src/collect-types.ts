@@ -38,11 +38,11 @@ function assertType<T extends abstract new (...args: any) => any>(
 
 /** Subclassing to get access to protected `getRootNodes`, which handles everything TSC-side. */
 class SchemaGenerator extends tsg.SchemaGenerator {
-  public collect(): void {
+  public exploreSpec(): void {
     console.log('Getting root node');
     const rootNodes = this.getRootNodes([ROOT_TYPE]);
     if (rootNodes.length !== 1) {
-      throw new Error(`Expect 1 root node, but got ${rootNodes.length}}`);
+      throw new Error(`Expected 1 root node, but got ${rootNodes.length}}`);
     }
     const [rootTS] = rootNodes;
     console.log('Parsing into `ts-json-schema-generator` representation');
@@ -132,7 +132,7 @@ export function run(): void {
   const parser = tsg.createParser(program, config);
   const formatter = tsg.createFormatter(config);
   const generator = new SchemaGenerator(program, parser, formatter, config, true);
-  generator.collect();
+  generator.exploreSpec();
 }
 
 run();
