@@ -98,20 +98,6 @@ class SchemaGenerator extends tsg.SchemaGenerator {
       }
     }
   }
-
-  static fromConfig(config: tsg.CompletedConfig): SchemaGenerator {
-    using program = tsg.createProgram(config);
-    const parser = tsg.createParser(program, config);
-    const formatter = tsg.createFormatter(config);
-    return new SchemaGenerator(program, parser, formatter, config, true);
-  }
-
-  static fromModule(
-    specSubModule: 'Spec.ts' | 'marks/index.ts' | `${string}.ts`,
-    expose: 'all' | 'export' = 'all',
-  ): SchemaGenerator {
-    return this.fromConfig({ ...BASE_CONFIG, path: `${SPEC_SPEC_DIR}/${specSubModule}`, expose });
-  }
 }
 
 /**
@@ -137,9 +123,22 @@ class SchemaGenerator extends tsg.SchemaGenerator {
  */
 export const HOW_GEN_WORKS = '';
 
-export function run(): void {
-  const generator = SchemaGenerator.fromModule('Spec.ts');
-  generator.exploreSpec();
+export function runTask<R>(
+  specSubModule: 'Spec.ts' | 'marks/index.ts' | `${string}.ts`,
+  fn: (gen: SchemaGenerator) => R,
+  expose: 'all' | 'export' = 'all',
+): R {
+  const p = `${SPEC_SPEC_DIR}/${specSubModule}`;
+  console.log(`Generating from '${p}'`);
+  const config: tsg.CompletedConfig = { ...BASE_CONFIG, path: p, expose };
+
+  // Disposed at end of scope
+  using program = tsg.createProgram(config);
+  const parser = tsg.createParser(program, config);
+  const formatter = tsg.createFormatter(config);
+  const generator = new SchemaGenerator(program, parser, formatter, config, true);
+  const result = fn(generator);
+  return result;
 }
 
-run();
+runTask('Spec.ts', (g) => g.exploreSpec());
