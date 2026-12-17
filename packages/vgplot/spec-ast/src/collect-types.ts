@@ -18,7 +18,6 @@ const config: tsg.CompletedConfig = {
   ...tsg.DEFAULT_CONFIG,
   path: SPEC_MODULE,
   tsconfig: SPEC_TSCONFIG,
-  type: ROOT_TYPE,
   skipTypeCheck: true,
   encodeRefs: false,
   functions: 'hide',
