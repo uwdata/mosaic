@@ -98,6 +98,23 @@ class SchemaGenerator extends tsg.SchemaGenerator {
       }
     }
   }
+
+  public genericTraverse(...rootNames: string[]): { node: tsg.ts.Node; type: tsg.BaseType }[] {
+    console.log('Getting root node(s)');
+    const rootNodes = this.getRootNodes(rootNames);
+    // `marks/index.ts` has 154
+    console.log(`Found ${rootNodes.length} root node(s)`);
+    console.log('Parsing into `ts-json-schema-generator` representation');
+
+    const parser = this.nodeParser;
+    const rootsTSG = rootNodes.map((node) => {
+      const result = { node, type: parser.createType(node, new tsg.Context()) };
+      console.log('Finished root node:\n', result.type);
+      return result;
+    });
+
+    return rootsTSG;
+  }
 }
 
 /**
@@ -141,4 +158,12 @@ export function runTask<R>(
   return result;
 }
 
-runTask('Spec.ts', (g) => g.exploreSpec());
+export function exploreSpec(): void {
+  runTask('Spec.ts', (g) => g.exploreSpec());
+}
+
+export function exploreMarks(): void {
+  runTask('marks/index.ts', (g) => g.genericTraverse());
+}
+
+exploreMarks();
