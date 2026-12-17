@@ -441,6 +441,9 @@ importers:
         specifier: ^7.1.1-rc
         version: 7.1.2
     devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
       oxfmt:
         specifier: ^0.83.0
         version: 0.83.0(svelte@5.62.0(@typescript-eslint/types@8.74.0))

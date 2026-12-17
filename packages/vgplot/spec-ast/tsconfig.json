@@ -3,6 +3,9 @@
     "outDir": "dist",
     "strict": true,
     "target": "esnext", // For `using` statements
+    "types": [
+      "node"
+    ]
   },
   "extends": "../../../tsconfig.base.json",
   "include": [
