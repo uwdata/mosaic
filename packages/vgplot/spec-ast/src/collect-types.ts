@@ -58,6 +58,21 @@ class SchemaGenerator extends tsg.SchemaGenerator {
     const unionType = aliasType.getType();
     assertType(unionType, tsg.UnionType);
     console.log('Spec union:\n', unionType);
+
+    /**
+     * ## Goals
+     *
+     * 1. Collecting `ObjectType.baseTypes` (especially types that are not exported like `*Options`)
+     * 2. Injecting lineage into `x-*` extension fields
+     */
+    for (const type of unionType.getTypes()) {
+      assertType(type, tsg.IntersectionType);
+      for (const inner of type.getTypes()) {
+        // Generated `id` is something like 
+        // `{type}-{path_to_file.ts}-{line_no_start}-{line_no_end}-{path_to_file.ts}-0-{line_no_eof}`
+        console.log(inner);
+      }
+    }
   }
 }
 
