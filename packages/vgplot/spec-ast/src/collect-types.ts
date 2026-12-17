@@ -4,24 +4,21 @@
  * Run with `pnpm collect-types`
  */
 
-// oxlint-disable no-console
 import * as tsg from 'ts-json-schema-generator';
 
 const SPEC_DIR = '../spec';
 const SPEC_SPEC_DIR = `${SPEC_DIR}/src/spec`;
-const SPEC_MODULE = `${SPEC_SPEC_DIR}/Spec.ts`;
+export const SPEC_MODULE = `${SPEC_SPEC_DIR}/Spec.ts`;
 const SPEC_TSCONFIG = `${SPEC_DIR}/tsconfig.json`;
 
 const ROOT_TYPE = 'Spec';
 
-const config: tsg.CompletedConfig = {
+const BASE_CONFIG: tsg.CompletedConfig = {
   ...tsg.DEFAULT_CONFIG,
-  path: SPEC_MODULE,
   tsconfig: SPEC_TSCONFIG,
   skipTypeCheck: true,
   encodeRefs: false,
   functions: 'hide',
-  expose: 'all',
 };
 
 function assertType<T extends abstract new (...args: any) => any>(
@@ -35,8 +32,8 @@ function assertType<T extends abstract new (...args: any) => any>(
   }
 }
 
-/** Subclassing to get access to protected `getRootNodes`, which handles everything TSC-side. */
 class SchemaGenerator extends tsg.SchemaGenerator {
+  /** Subclassing provides access to `getRootNodes`, which handles everything TSC-side. */
   public exploreSpec(): void {
     console.log('Getting root node');
     const rootNodes = this.getRootNodes([ROOT_TYPE]);
@@ -101,6 +98,20 @@ class SchemaGenerator extends tsg.SchemaGenerator {
       }
     }
   }
+
+  static fromConfig(config: tsg.CompletedConfig): SchemaGenerator {
+    using program = tsg.createProgram(config);
+    const parser = tsg.createParser(program, config);
+    const formatter = tsg.createFormatter(config);
+    return new SchemaGenerator(program, parser, formatter, config, true);
+  }
+
+  static fromModule(
+    specSubModule: 'Spec.ts' | 'marks/index.ts' | `${string}.ts`,
+    expose: 'all' | 'export' = 'all',
+  ): SchemaGenerator {
+    return this.fromConfig({ ...BASE_CONFIG, path: `${SPEC_SPEC_DIR}/${specSubModule}`, expose });
+  }
 }
 
 /**
@@ -127,10 +138,7 @@ class SchemaGenerator extends tsg.SchemaGenerator {
 export const HOW_GEN_WORKS = '';
 
 export function run(): void {
-  using program = tsg.createProgram(config);
-  const parser = tsg.createParser(program, config);
-  const formatter = tsg.createFormatter(config);
-  const generator = new SchemaGenerator(program, parser, formatter, config, true);
+  const generator = SchemaGenerator.fromModule('Spec.ts');
   generator.exploreSpec();
 }
 
