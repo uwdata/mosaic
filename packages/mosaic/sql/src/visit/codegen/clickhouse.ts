@@ -231,6 +231,7 @@ export class ClickHouseCodeGenerator extends SQLDialectCodeGenerator {
   }
 
   visitAggregate(node: AggregateNode): string {
+    unqualified(node);
     if (node.order.length) {
       throw new Error('Aggregate argument ordering is not supported.');
     }
@@ -341,6 +342,7 @@ export class ClickHouseCodeGenerator extends SQLDialectCodeGenerator {
   }
 
   visitFunction(node: FunctionNode): string {
+    unqualified(node);
     const { name, args } = node;
     if (name.toLowerCase().startsWith('datasketch_')) {
       throw new Error(`${name} is not supported.`);
@@ -470,6 +472,7 @@ export class ClickHouseCodeGenerator extends SQLDialectCodeGenerator {
   }
 
   visitWindowFunction(node: WindowFunctionNode): string {
+    unqualified(node);
     const { name, args, ignoreNulls, order } = node;
     if (order.length) {
       throw new Error('Window function argument ordering is not supported.');
@@ -654,3 +657,13 @@ function collectUnnests(exprs: ExprNode[]): UnnestNode[] {
 }
 
 export const clickHouseCodeGenerator = new ClickHouseCodeGenerator();
+
+/**
+ * Throw an error if a function name is qualified by a catalog or schema.
+ * ClickHouse functions have no qualified names.
+ */
+function unqualified(node: AggregateNode | FunctionNode | WindowFunctionNode) {
+  if (node.qualifier?.length) {
+    throw new Error(`Qualified function names are not supported: ${[...node.qualifier, node.name].join('.')}.`);
+  }
+}

@@ -132,8 +132,8 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
   }
 
   visitFunction(node: FunctionNode): string {
-    const { name, args } = node;
-    return `${this.functionName(name, args.length)}(${this.mapToString(args).join(', ')})`;
+    const { name, args, qualifier } = node;
+    return `${this.functionName(name, args.length, qualifier)}(${this.mapToString(args).join(', ')})`;
   }
 
   /**
@@ -141,9 +141,10 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
    * this method to quote names that can not be called as-is.
    * @param name The function name.
    * @param argCount The number of arguments of the call.
+   * @param qualifier The catalog and schema that qualify the name, if any.
    */
-  protected functionName(name: string, _argCount: number): string {
-    return name;
+  protected functionName(name: string, _argCount: number, qualifier: string[] = []): string {
+    return [...qualifier, name].join('.');
   }
 
   visitIn(node: InOpNode): string {

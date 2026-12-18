@@ -41,6 +41,32 @@ describe('function names', () => {
     expect(`${call('nullif', 'a')}`).toBe('"nullif"("a")');
   });
 
+  it('are written after a catalog and schema qualifier', async () => {
+    const q = (qualifier: string[], name = 'abs') =>
+      new FunctionNode(name, [column('num1')], qualifier);
+    await expect(q(['main'])).toBeValidExpr('main.abs("num1")');
+    await expect(q(['system', 'main'])).toBeValidExpr('system.main.abs("num1")');
+    expect(`${q(['my schema'], 'my macro')}`).toBe('"my schema"."my macro"("num1")');
+    expect(`${q(['left'], 'position')}`).toBe('"left"."position"("num1")');
+    // with a qualifier, the name is a single part
+    expect(`${q(['s'], 'a.b')}`).toBe('s."a.b"("num1")');
+    expect(q([]).qualifier).toStrictEqual([]);
+    expect(`${q([])}`).toBe('abs("num1")');
+
+    const agg = new AggregateNode('sum', [column('num1')], false, null, [], ['main']);
+    await expect(agg).toBeValidExpr('main.sum("num1")');
+    // derived aggregates keep the qualifier
+    expect(`${agg.distinct()}`).toBe('main.sum(DISTINCT "num1")');
+    expect(agg.where(column('num2')).qualifier).toStrictEqual(['main']);
+    expect(agg.argOrder('num2').qualifier).toStrictEqual(['main']);
+
+    const win = new WindowFunctionNode('row_number', [], false, [], ['main']);
+    expect(`${win}`).toBe('main.row_number()');
+
+    expect(() => clickHouseCodeGenerator.toString(q(['main']))).toThrow(/Qualified function names/);
+    expect(() => clickHouseCodeGenerator.toString(agg)).toThrow(/Qualified function names/);
+  });
+
   it('are read as qualified names when dotted', async () => {
     await expect(call('main.abs', 'num1')).toBeValidExpr('main.abs("num1")');
     await expect(call('system.main.abs', 'num1')).toBeValidExpr('system.main.abs("num1")');
