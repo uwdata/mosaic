@@ -73,7 +73,7 @@ export const recurse: Record<string, string[]> = {
   [FUNCTION]: ['args'],
   [GROUPING_SETS]: ['sets'],
   [IN_OPERATOR]: ['expr', 'values'],
-  [JOIN_CLAUSE]: ['left', 'right', 'condition', 'using', 'sample'],
+  [JOIN_CLAUSE]: ['left', 'right', 'condition', 'using', 'ranking', 'sample'],
   [LAMBDA]: ['body'],
   [LIST]: ['values'],
   [LOGICAL_OPERATOR]: ['clauses'],

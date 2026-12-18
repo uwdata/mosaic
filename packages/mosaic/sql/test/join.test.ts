@@ -1,5 +1,5 @@
 import { expect, describe, it } from 'vitest';
-import { asof_join, asTableRef, column, cross_join, eq, from, FromClauseNode, join, JoinNode, positional_join, walk } from '../src/index.js';
+import { abs, asof_join, asTableRef, clickHouseCodeGenerator, collectColumns, column, cross_join, deepClone, eq, from, FromClauseNode, join, JoinNode, nearest_join, positional_join, sub, walk } from '../src/index.js';
 import { FROM_CLAUSE, JOIN_CLAUSE, TABLE_REF } from '../src/constants.js';
 import { validateQuery } from './util/validate.js';
 
@@ -101,6 +101,39 @@ describe('Join functions', () => {
       new FromClauseNode(join('t1', 't2', { using }), 'j') as unknown as JoinNode,
       '("t1" JOIN "t2" USING ("num1")) AS "j"'
     );
+  });
+
+  it('include join types written BY (TYPE)', async () => {
+    const on = eq(column('num1', 't1'), column('num1', 't2'));
+    for (const type of ['MARK', 'SINGLE', 'RIGHT_SEMI', 'RIGHT_ANTI'] as const) {
+      await validateJoin(
+        join('t1', 't2', { type, on }),
+        `"t1" JOIN BY (TYPE ${type}) "t2" ON ("t1"."num1" = "t2"."num1")`
+      );
+    }
+    expect(() => clickHouseCodeGenerator.toString(join('t1', 't2', { type: 'MARK', on })))
+      .toThrow(/MARK joins/);
+  });
+
+  it('include nearest_join', async () => {
+    const dist = abs(sub(column('num1', 't1'), column('num1', 't2')));
+    const d = 'abs(("t1"."num1" - "t2"."num1"))';
+    await validateJoin(nearest_join('t1', 't2', dist), `"t1" JOIN "t2" NEAREST 1 BY DISTANCE ${d}`);
+    await validateJoin(
+      nearest_join('t1', 't2', dist, { type: 'LEFT', count: 3 }),
+      `"t1" LEFT JOIN "t2" NEAREST 3 BY DISTANCE ${d}`
+    );
+    await validateJoin(
+      nearest_join('t1', 't2', dist, { similarity: true, approximate: true, count: 2 }),
+      `"t1" JOIN "t2" APPROX NEAREST 2 BY SIMILARITY ${d}`
+    );
+    const node = nearest_join('t1', 't2', dist);
+    expect(node).toBeInstanceOf(JoinNode);
+    expect(node.joinVariant).toBe('NEAREST');
+    // the ranking expression is part of the tree
+    expect(collectColumns(node).map(c => `${c}`)).toStrictEqual(['"t1"."num1"', '"t2"."num1"']);
+    expect(`${deepClone(node)}`).toBe(`${node}`);
+    expect(() => clickHouseCodeGenerator.toString(node)).toThrow(/NEAREST joins/);
   });
 
   it('are walkable', () => {

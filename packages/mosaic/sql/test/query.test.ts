@@ -1,5 +1,5 @@
 import { expect, describe, it } from 'vitest';
-import { asTableRef, column, desc, gt, lt, max, min, sql, Query, sum, lead, over, cte, add, FromClauseNode, SampleClauseNode, frameRows, div, mul, unnest, list, deepClone, isDescribeQuery, isPivotQuery, isSelectQuery, isSetOperation } from '../src/index.js';
+import { asTableRef, clickHouseCodeGenerator, column, FunctionNode, literal, desc, gt, lt, max, min, sql, Query, sum, lead, over, cte, add, FromClauseNode, SampleClauseNode, frameRows, div, mul, unnest, list, deepClone, isDescribeQuery, isPivotQuery, isSelectQuery, isSetOperation } from '../src/index.js';
 import { validateQuery } from './util/validate.js';
 
 describe('Query', () => {
@@ -363,6 +363,20 @@ describe('Query', () => {
         .from('t1')
         .orderby(sql`"num2", "num3" DESC`)
     ).toBeValidQuery(query);
+  });
+
+  it('selects from a table function with ordinality', async () => {
+    const range = new FunctionNode('range', [literal(3)]);
+    await expect(
+      Query.select('*').from(new FromClauseNode(range, undefined, undefined, [], true))
+    ).toBeValidQuery('SELECT * FROM range(3) WITH ORDINALITY');
+
+    const named = new FromClauseNode(range, 'r', undefined, ['x', 'n'], true);
+    await expect(
+      Query.select('x', 'n').from(named)
+    ).toBeValidQuery('SELECT "x", "n" FROM range(3) WITH ORDINALITY AS "r"("x", "n")');
+    expect(named.as('s').withOrdinality).toBe(true);
+    expect(() => clickHouseCodeGenerator.toString(named)).toThrow(/WITH ORDINALITY/);
   });
 
   it('selects sampled rows', async () => {

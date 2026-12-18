@@ -1,5 +1,5 @@
 import { expect, describe, it } from 'vitest';
-import { AggregateNode, FunctionNode, WindowFunctionNode, clickHouseCodeGenerator, coalesce, column, literal, nullif, sum } from '../src/index.js';
+import { type ExprNode, AggregateNode, FunctionNode, WindowFunctionNode, clickHouseCodeGenerator, coalesce, column, literal, nullif, sum } from '../src/index.js';
 
 const call = (name: string, ...args: unknown[]) =>
   new FunctionNode(name, args.map(arg => typeof arg === 'string' ? column(arg) : literal(arg)));
@@ -65,6 +65,18 @@ describe('function names', () => {
 
     expect(() => clickHouseCodeGenerator.toString(q(['main']))).toThrow(/Qualified function names/);
     expect(() => clickHouseCodeGenerator.toString(agg)).toThrow(/Qualified function names/);
+  });
+
+  it('are followed by EXPORT_STATE for an aggregate state', async () => {
+    const state = (filter: ExprNode | null = null) =>
+      new AggregateNode('sum', [column('num1')], false, filter, [], [], true);
+    await expect(state()).toBeValidExpr('sum("num1") EXPORT_STATE');
+    await expect(state(column('flag1')))
+      .toBeValidExpr('sum("num1") FILTER (WHERE "flag1") EXPORT_STATE');
+    // derived aggregates keep the flag
+    expect(`${state().distinct()}`).toBe('sum(DISTINCT "num1") EXPORT_STATE');
+    expect(sum('num1').exportState).toBe(false);
+    expect(() => clickHouseCodeGenerator.toString(state())).toThrow(/EXPORT_STATE/);
   });
 
   it('are read as qualified names when dotted', async () => {
