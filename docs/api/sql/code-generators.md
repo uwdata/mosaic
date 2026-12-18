@@ -33,7 +33,9 @@ const coordinator = new Coordinator(connector, {
 
 ## Names
 
-AST nodes hold the names of functions, collations, and types as-is, without quotes. The DuckDB generator writes a name in double quotes when DuckDB can not read it otherwise: a name that is not a plain identifier, such as the operator function `"+"`, or a keyword that is not valid in that position, such as the function `"position"`. Type strings passed to `cast` are written to the query unchanged.
+AST nodes hold the names of functions, collations, and types as-is, without quotes. The DuckDB generator writes a name in double quotes when DuckDB can not read it otherwise: a name that is not a plain identifier, such as the operator function `"+"`, or a keyword that is not valid in that position, such as the function `"position"`. Dots in a function or collation name separate the parts of a qualified name, as in `main.my_macro`, and each part is quoted on its own. Type strings passed to `cast` are written to the query unchanged.
+
+A custom generator that extends `SQLCodeGenerator` must implement `visitField`, `visitType`, `visitTypeField`, and `visitArrayType` to support field access and type nodes.
 
 ## ClickHouse Limitations
 
@@ -44,4 +46,12 @@ Not supported:
 - `PIVOT`, `USING SAMPLE`, `VALUES`, positional joins, and lambdas. The generator throws an error for these and for other constructs it can not express.
 - The `first` and `last` aggregates. Use `arg_min` and `arg_max`.
 - Raw SQL strings, data loading helpers such as `loadParquet`, and spatial functions. These are not rewritten.
+- Fixed-size array types, as in `arrayType("Int32", 3)`. The generator throws an error.
 - Pre-aggregation ([#1452](https://github.com/uwdata/mosaic/issues/1452)).
+
+Type nodes, field access, and exact literals differ from DuckDB as follows:
+
+- The names of type nodes are written as given and are not quoted, so use ClickHouse type names: `dataType("Float64")`, not `dataType("DOUBLE")`. `arrayType` maps to `Array(T)` and `structType` maps to `Tuple(a T, ...)`.
+- `field` maps to `tupleElement(expression, 'name')`, which reads elements of named tuples only.
+- A `decimal` literal maps to a cast of its digits, as in `CAST('1.50' AS Decimal(3, 2))`, since ClickHouse reads a number with a decimal point as a `Float64`. A decimal of more than 76 digits is an error.
+- A bigint literal that does not fit in 64 bits maps to `toInt128`, `toInt256`, or `toUInt256`. A larger value is an error.

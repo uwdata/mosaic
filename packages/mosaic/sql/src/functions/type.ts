@@ -5,8 +5,17 @@ import { literal } from './literal.js';
 
 type TypeValue = string | DataTypeNode;
 
+const TYPE_NAME = /^\w+( \w+)*$/;
+
 function asType(value: TypeValue): DataTypeNode {
-  return typeof value === 'string' ? new TypeNode(value) : value;
+  if (typeof value !== 'string') return value;
+  if (!TYPE_NAME.test(value)) {
+    throw new Error(
+      `Not a type name: ${JSON.stringify(value)}. `
+      + 'Use dataType, arrayType or structType for other types.'
+    );
+  }
+  return new TypeNode(value);
 }
 
 /**
@@ -30,7 +39,9 @@ export function dataType(
 /**
  * Create a list type, as in INTEGER[], or with a size a fixed-size array
  * type, as in INTEGER[3].
- * @param element The type of the elements. A string is a type name.
+ * @param element The type of the elements. A string is a type name
+ *  such as 'INTEGER'; one that is more than a name, such as
+ *  'DECIMAL(10, 2)' or 'INTEGER[]', is an error.
  * @param size The number of elements of a fixed-size array.
  */
 export function arrayType(element: TypeValue, size?: number | ExprNode) {
@@ -43,7 +54,8 @@ export function arrayType(element: TypeValue, size?: number | ExprNode) {
 /**
  * Create a struct type, as in STRUCT(a INTEGER, b VARCHAR).
  * @param fields The fields of the struct: an object of field names
- *  and types. A string is a type name.
+ *  and types. A string is a type name such as 'INTEGER'; one that is
+ *  more than a name, such as 'DECIMAL(10, 2)' or 'INTEGER[]', is an error.
  */
 export function structType(fields: Record<string, TypeValue>) {
   return new TypeNode(

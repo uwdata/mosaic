@@ -131,8 +131,7 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
    * @param name The function name.
    * @param argCount The number of arguments of the call.
    */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  protected functionName(name: string, argCount?: number): string {
+  protected functionName(name: string, _argCount: number): string {
     return name;
   }
 

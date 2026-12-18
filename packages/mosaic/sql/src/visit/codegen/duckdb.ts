@@ -61,15 +61,13 @@ export class DuckDBCodeGenerator extends SQLDialectCodeGenerator {
   visitType(node: TypeNode): string {
     const { name, args } = node;
     const last = name.length - 1;
-    // a type that takes types or fields is syntax, not the name of a type:
-    // MAP(K, V), STRUCT(a T), UNION(a T), TUPLE(T, U)
-    const syntax = last === 0 && args.some(arg => TYPE_ARGUMENTS.has(arg.type));
+    // UNION(a T) and TUPLE(T, U) are syntax, though as names they need quotes
+    const syntax = last === 0
+      && NESTED_TYPES.has(name[0].toUpperCase())
+      && args.some(arg => TYPE_ARGUMENTS.has(arg.type));
     const names = name.map((part, i) => {
       return syntax || MULTI_WORD_TYPES.has(part.toUpperCase()) ? part
-        : quoteIfNeeded(part, i < last
-          // a catalog or schema
-          ? word => RESERVED_KEYWORDS.has(word) || TYPE_NAME_KEYWORDS.has(word)
-          : word => NON_TYPE_KEYWORDS.has(word));
+        : quoteIfNeeded(part, i < last ? isQualifierKeyword : word => NON_TYPE_KEYWORDS.has(word));
     });
     const type = names.join('.');
     return args.length ? `${type}(${this.mapToString(args).join(', ')})` : type;
@@ -97,10 +95,7 @@ export class DuckDBCodeGenerator extends SQLDialectCodeGenerator {
   visitCollate(node: CollateNode): string {
     const { expr, collation } = node;
     // a collation is one or more names joined by dots, as in NOCASE.NOACCENT
-    const names = collation.split('.').map(name => quoteIfNeeded(
-      name,
-      word => RESERVED_KEYWORDS.has(word) || TYPE_NAME_KEYWORDS.has(word)
-    ));
+    const names = collation.split('.').map(name => quoteIfNeeded(name, isQualifierKeyword));
     return `${this.toString(expr)} COLLATE ${names.join('.')}`;
   }
 
@@ -229,18 +224,23 @@ export class DuckDBCodeGenerator extends SQLDialectCodeGenerator {
    * Write the name of a function for a function call. A name that DuckDB
    * can not read unquoted is put in double quotes: one that is not a plain
    * identifier, such as an operator, or a keyword that can not begin a
-   * function call, such as "position".
+   * function call, such as "position". Dots separate the parts of a
+   * qualified name, as in main.my_macro.
    * @param name The function name.
    * @param argCount The number of arguments of the call.
    */
-  protected functionName(name: string, argCount: number = 1): string {
-    return quoteIfNeeded(name, word => {
+  protected functionName(name: string, argCount: number): string {
+    const parts = name.split('.');
+    // an operator such as "." or "..", not a qualified name
+    if (parts.includes('')) return quoteIdentifier(name);
+    const last = parts.length - 1;
+    return parts.map((part, i) => quoteIfNeeded(part, i < last ? isQualifierKeyword : word => {
       // SUBSTRING and the like are plain calls only given arguments
       const counts = CALLABLE_ARGUMENT_COUNTS.get(word);
       return counts
         ? argCount < counts[0] || argCount > counts[1]
         : UNCALLABLE_KEYWORDS.has(word);
-    });
+    })).join('.');
   }
 
   jsType(type: string): JSType {
@@ -300,8 +300,28 @@ export class DuckDBCodeGenerator extends SQLDialectCodeGenerator {
 
 const TYPE_ARGUMENTS = new Set([ARRAY_TYPE, TYPE, TYPE_FIELD]);
 
+const NESTED_TYPES = new Set(['MAP', 'STRUCT', 'TUPLE', 'UNION']);
+
 /** Type names of more than one word, which are written without quotes. */
-const MULTI_WORD_TYPES = new Set(['TIMESTAMP WITH TIME ZONE', 'TIME WITH TIME ZONE']);
+const MULTI_WORD_TYPES = new Set([
+  'BIT VARYING',
+  'CHAR VARYING',
+  'CHARACTER VARYING',
+  'DOUBLE PRECISION',
+  'NATIONAL CHAR',
+  'NATIONAL CHAR VARYING',
+  'NATIONAL CHARACTER',
+  'NATIONAL CHARACTER VARYING',
+  'TIME WITH TIME ZONE',
+  'TIME WITHOUT TIME ZONE',
+  'TIMESTAMP WITH TIME ZONE',
+  'TIMESTAMP WITHOUT TIME ZONE'
+]);
+
+/** Indicate if a keyword needs quotes to name a catalog, schema or collation. */
+function isQualifierKeyword(word: string) {
+  return RESERVED_KEYWORDS.has(word) || TYPE_NAME_KEYWORDS.has(word);
+}
 
 const SUBSCRIPTABLE = new Set([COLUMN_PARAM, COLUMN_REF, FIELD, FUNCTION, LAMBDA_VAR, LIST, POSITIONAL_REF, SLICE, SUBSCRIPT]);
 

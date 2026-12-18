@@ -3,6 +3,7 @@ import type {
   ExprNode,
   AggregateNode,
   AllNode,
+  ArrayTypeNode,
   BetweenOpNode,
   NotBetweenOpNode,
   BinaryOpNode,
@@ -16,12 +17,9 @@ import type {
   CreateQuery,
   CreateSchemaQuery,
   FragmentNode,
-  FromClauseNode,
   FieldNode,
+  FromClauseNode,
   FunctionNode,
-  ArrayTypeNode,
-  TypeFieldNode,
-  TypeNode,
   InOpNode,
   IntervalNode,
   JoinNode,
@@ -46,6 +44,8 @@ import type {
   SubscriptNode,
   TableRefNode,
   TupleNode,
+  TypeFieldNode,
+  TypeNode,
   UnaryOpNode,
   UnaryPostfixOpNode,
   UnnestNode,
@@ -63,10 +63,10 @@ import type { ColumnDescription, JSType } from '../../types.js';
 import {
   AGGREGATE,
   ALL,
+  ARRAY_TYPE,
   BETWEEN_OPERATOR,
   BINARY_OPERATOR,
   CASE,
-  ARRAY_TYPE,
   CAST,
   COLLATE,
   COLUMN_PARAM,
@@ -102,10 +102,10 @@ import {
   SET_OPERATION,
   SLICE,
   SUBSCRIPT,
-  TYPE,
-  TYPE_FIELD,
   TABLE_REF,
   TUPLE,
+  TYPE,
+  TYPE_FIELD,
   UNARY_OPERATOR,
   UNARY_POSTFIX_OPERATOR,
   UNNEST,
@@ -154,10 +154,10 @@ export abstract class SQLCodeGenerator {
     switch (nodeType) {
       case AGGREGATE: return this.visitAggregate;
       case ALL: return this.visitAll;
+      case ARRAY_TYPE: return this.visitArrayType;
       case BETWEEN_OPERATOR: return this.visitBetween;
       case BINARY_OPERATOR: return this.visitBinary;
       case CASE: return this.visitCase;
-      case ARRAY_TYPE: return this.visitArrayType;
       case CAST: return this.visitCast;
       case COLLATE: return this.visitCollate;
       case COLUMN_PARAM: return this.visitColumnParam;
@@ -193,10 +193,10 @@ export abstract class SQLCodeGenerator {
       case SET_OPERATION: return this.visitSetOperation;
       case SLICE: return this.visitSlice;
       case SUBSCRIPT: return this.visitSubscript;
-      case TYPE: return this.visitType;
-      case TYPE_FIELD: return this.visitTypeField;
       case TABLE_REF: return this.visitTableRef;
       case TUPLE: return this.visitTuple;
+      case TYPE: return this.visitType;
+      case TYPE_FIELD: return this.visitTypeField;
       case UNARY_OPERATOR: return this.visitUnary;
       case UNARY_POSTFIX_OPERATOR: return this.visitUnaryPostfix;
       case UNNEST: return this.visitUnnest;

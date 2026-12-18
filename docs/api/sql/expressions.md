@@ -24,7 +24,7 @@ Maps to `(expression)::type`. If the cast fails, the query raises an error; use 
 
 The `int32(expression)`, `float32(expression)`, and `float64(expression)` functions are shorthands for casts to `INTEGER`, `FLOAT`, and `DOUBLE`, respectively.
 
-The _type_ may instead be a type AST node, created by [`dataType`](#datatype), `arrayType`, or `structType`.
+The _type_ may instead be a type AST node, created by [`dataType`](#datatype), [`arrayType`](#arraytype), or [`structType`](#structtype).
 A type string is written to the query as-is, whereas a type node can be analyzed and has its names quoted as needed.
 
 ## dataType
@@ -35,9 +35,21 @@ Create a type AST node for use with [`cast`](#cast) and [`tryCast`](#trycast).
 The _name_ is a type name such as `"INTEGER"`, or an array of names for a qualified type such as `["my_schema", "my_type"]`. Names are quoted upon string coercion if needed.
 Any _args_ are the arguments of the type: non-node values are interpreted as literals, as in `dataType("DECIMAL", 10, 2)` or `dataType("ENUM", "a", "b")`, and type nodes are accepted for types that take types, as in `dataType("MAP", dataType("VARCHAR"), dataType("INTEGER"))`.
 
-`arrayType(element, size)` creates a list type such as `INTEGER[]` or, given a _size_, a fixed-size array type such as `INTEGER[3]`.
-`structType(fields)` creates a struct type from an object of field names and types, as in `structType({ a: "INTEGER", b: arrayType("VARCHAR") })`.
-For both, a string is interpreted as a type name.
+Multi-word names of built-in types, such as `"TIMESTAMP WITH TIME ZONE"` or `"DOUBLE PRECISION"`, are written without quotes.
+
+## arrayType
+
+`arrayType(element, size)`
+
+Create a type AST node for a list type such as `INTEGER[]` or, given a _size_, a fixed-size array type such as `INTEGER[3]`.
+The _element_ is a type node or a type name string. Unlike the type string of [`cast`](#cast), a string here must be a name only: `arrayType("INTEGER")` is valid, whereas `arrayType("DECIMAL(10, 2)")` is an error. Use `arrayType(dataType("DECIMAL", 10, 2))` instead.
+
+## structType
+
+`structType(fields)`
+
+Create a type AST node for a struct type from an object of field names and types, as in `structType({ a: "INTEGER", b: arrayType("VARCHAR") })`.
+Each field type is a type node or a type name string. As with [`arrayType`](#arraytype), a string must be a name only.
 
 ## column
 
