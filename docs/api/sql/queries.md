@@ -217,6 +217,7 @@ This method is additive: any previously defined filter criteria will still remai
 
 Update the query to additionally group by the provided _expressions_ and return this query instance.
 This method is additive: any previously defined group by criteria will still remain.
+The _expressions_ may include grouping sets created by `groupingSets`, `rollup`, or `cube`.
 
 ## having
 

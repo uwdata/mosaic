@@ -83,6 +83,62 @@ The resulting node can be passed as an argument to the `Query.with()` method.
 The string-valued _name_ and Query-valued _query_ arguments are required.
 The optional boolean-valued _materialized_ argument indicates if the CTE should be materialized during query execution; if unspecified, it is left to the backing database to decide.
 
+## recursive_cte
+
+`recursive_cte(name, query, options)`
+
+Create an AST node for a recursive Common Table Expression (CTE), whose _query_ may refer to the CTE by _name_.
+The _query_ should be a `UNION` or `UNION ALL` set operation of an initial query and a recursive query.
+A query that includes a recursive CTE is written with `WITH RECURSIVE`.
+The keyword applies to the full list of CTEs: DuckDB treats every CTE in the list whose query is a `UNION` as recursive.
+
+The supported _options_ are:
+
+- _materialized_: The materialization flag, as for `cte`.
+- _columnNames_: An array of column names for the CTE query.
+- _usingKey_: An array of entries for a `USING KEY` clause. The entries are key columns, optionally followed by aggregate expressions that combine the rows that share a key. Without aggregates, a row from a later iteration replaces the row with the same key. Not supported for ClickHouse.
+
+```js
+const count = recursive_cte('count', Query.unionAll(
+  Query.select({ n: 1 }),
+  Query.select({ n: add('n', 1) }).from('count').where(lt('n', 5))
+));
+// WITH RECURSIVE "count" AS (...) SELECT max("n") FROM "count"
+Query.with(count).select(max('n')).from('count');
+```
+
+## groupingSets
+
+`groupingSets(...sets)`
+
+Create an AST node for a `GROUPING SETS` entry of a `GROUP BY` clause, to pass to `groupby`.
+The query is grouped once for each set and the results are combined. A grouping expression that is not in a row's set is `NULL` in that row.
+Each of the _sets_ is an array of grouping expressions or a single expression. Strings are column names. An empty array groups all rows together.
+
+```js
+// GROUP BY GROUPING SETS (("region", "year"), ("region"), ())
+Query.from('sales')
+  .select('region', 'year', { total: sum('amount') })
+  .groupby(groupingSets(['region', 'year'], 'region', []));
+```
+
+The pre-aggregation of `mosaic-core` does not apply to a query with grouping sets.
+
+## rollup
+
+`rollup(...expressions)`
+
+Create the grouping sets for a `ROLLUP` of the grouping _expressions_: one set for each prefix of the list, from all of the expressions down to none.
+`rollup('a', 'b')` is the same as `groupingSets(['a', 'b'], ['a'], [])`.
+
+## cube
+
+`cube(...expressions)`
+
+Create the grouping sets for a `CUBE` of the grouping _expressions_: one set for each subset of the list.
+`cube('a', 'b')` is the same as `groupingSets(['a', 'b'], ['a'], ['b'], [])`.
+At most 12 expressions are accepted, as the number of sets doubles with each one.
+
 ## lambda
 
 `lambda(params, body)`

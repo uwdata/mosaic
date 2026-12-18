@@ -12,6 +12,7 @@ import type {
   FragmentNode,
   FromClauseNode,
   FunctionNode,
+  GroupingSetsNode,
   InOpNode,
   IntervalNode,
   JoinNode,
@@ -125,6 +126,11 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
     return `${from}${sample ? ` TABLESAMPLE ${this.toString(sample)}` : ''}`;
   }
 
+  visitGroupingSets(node: GroupingSetsNode): string {
+    const { sets } = node;
+    return `GROUPING SETS (${this.mapToString(sets).join(', ')})`;
+  }
+
   visitFunction(node: FunctionNode): string {
     const { name, args } = node;
     return `${this.functionName(name, args.length)}(${this.mapToString(args).join(', ')})`;
@@ -214,7 +220,9 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
 
     // WITH
     if (_with.length) {
-      sql.push(`WITH ${this.mapToString(_with).join(', ')}`);
+      // RECURSIVE applies to the full list of CTEs
+      const recursive = _with.some(w => w.recursive) ? 'RECURSIVE ' : '';
+      sql.push(`WITH ${recursive}${this.mapToString(_with).join(', ')}`);
     }
 
     // QUERY BODY
@@ -393,14 +401,17 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
   }
 
   visitWithClause(node: WithClauseNode): string {
-    const { name, query, materialized, columnNames } = node;
+    const { name, query, materialized, columnNames, usingKey } = node;
     const aliases = columnNames?.length
       ? `(${columnNames.map(quoteIdentifier).join(', ')})`
+      : '';
+    const key = usingKey?.length
+      ? ` USING KEY (${this.mapToString(usingKey).join(', ')})`
       : '';
     const mat = materialized === true ? 'MATERIALIZED '
       : materialized === false ? 'NOT MATERIALIZED '
       : '';
-    return `${quoteIdentifier(name)}${aliases} AS ${mat}(${this.toString(query)})`;
+    return `${quoteIdentifier(name)}${aliases}${key} AS ${mat}(${this.toString(query)})`;
   }
 
   literalToSQL(value: unknown): string {

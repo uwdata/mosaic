@@ -20,6 +20,7 @@ import type {
   FieldNode,
   FromClauseNode,
   FunctionNode,
+  GroupingSetsNode,
   InOpNode,
   IntervalNode,
   JoinNode,
@@ -80,6 +81,7 @@ import {
   FRAGMENT,
   FROM_CLAUSE,
   FUNCTION,
+  GROUPING_SETS,
   IN_OPERATOR,
   INTERVAL,
   JOIN_CLAUSE,
@@ -171,6 +173,7 @@ export abstract class SQLCodeGenerator {
       case FRAGMENT: return this.visitFragment;
       case FROM_CLAUSE: return this.visitFromClause;
       case FUNCTION: return this.visitFunction;
+      case GROUPING_SETS: return this.visitGroupingSets;
       case IN_OPERATOR: return this.visitIn;
       case INTERVAL: return this.visitInterval;
       case JOIN_CLAUSE: return this.visitJoinClause;
@@ -244,6 +247,7 @@ export abstract class SQLCodeGenerator {
   abstract visitFragment(node: FragmentNode): string;
   abstract visitFromClause(node: FromClauseNode): string;
   abstract visitFunction(node: FunctionNode): string;
+  abstract visitGroupingSets(node: GroupingSetsNode): string;
   abstract visitIn(node: InOpNode): string;
   abstract visitInterval(node: IntervalNode): string;
   abstract visitJoinClause(node: JoinNode): string;

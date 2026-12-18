@@ -6,7 +6,7 @@ export { cond } from './functions/case.js';
 export { cast, float32, float64, int32, tryCast } from './functions/cast.js';
 export { collate } from './functions/collate.js';
 export { column } from './functions/column.js';
-export { cte } from './functions/cte.js';
+export { cte, recursive_cte } from './functions/cte.js';
 export { dateBin, dateMonth, dateMonthDay, dateDay, epoch_ms, timezone } from './functions/datetime.js';
 export { from } from './functions/from.js';
 export { days, hours, interval, microseconds, minutes, milliseconds, months, seconds, years } from './functions/interval.js';
@@ -26,6 +26,7 @@ export { cpcEstimate, cpcSketch, cpcUnion, hllEstimate, hllSketch, hllUnion, kll
 export { regexp_matches, contains, prefix, suffix, lower, upper, length } from './functions/string.js';
 export { field, slice, subscript } from './functions/subscript.js';
 export { tableRef } from './functions/table-ref.js';
+export { cube, groupingSets, rollup } from './functions/grouping.js';
 export { arrayType, dataType, structType } from './functions/type.js';
 export { unnest } from './functions/unnest.js';
 export { coalesce, nullif } from './functions/util.js';
