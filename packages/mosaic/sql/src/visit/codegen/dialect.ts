@@ -43,6 +43,7 @@ import type {
 import { isNode } from '../../ast/node.js';
 import { SQLCodeGenerator } from './sql.js';
 import { COLUMN_PARAM, COLUMN_REF, COLUMNS, CURRENT_ROW, FOLLOWING, PIVOT_QUERY, PRECEDING, SELECT_QUERY, SET_OPERATION, TABLE_REF, UNBOUNDED, WINDOW_EXTENT_EXPR } from '../../constants.js';
+import { Decimal } from '../../util/decimal.js';
 import { quoteIdentifier } from '../../util/string.js';
 
 /**
@@ -121,7 +122,18 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
 
   visitFunction(node: FunctionNode): string {
     const { name, args } = node;
-    return `${name}(${this.mapToString(args).join(', ')})`;
+    return `${this.functionName(name, args.length)}(${this.mapToString(args).join(', ')})`;
+  }
+
+  /**
+   * Write the name of a function for a function call. Dialects override
+   * this method to quote names that can not be called as-is.
+   * @param name The function name.
+   * @param argCount The number of arguments of the call.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected functionName(name: string, argCount?: number): string {
+    return name;
   }
 
   visitIn(node: InOpNode): string {
@@ -393,6 +405,8 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
         return `'${value.replaceAll('\'', '\'\'')}'`;
       case 'boolean':
         return value ? 'TRUE' : 'FALSE';
+      case 'bigint':
+        return `${value}`;
       default:
         if (value == null) {
           return 'NULL';
@@ -405,6 +419,8 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
           return ts === Date.UTC(y, m, d)
             ? `DATE '${y}-${padZero(m+1)}-${padZero(d)}'`
             : this.dateTimeToSQL(ts);
+        } else if (value instanceof Decimal) {
+          return value.text;
         } else if (value instanceof RegExp) {
           return `'${value.source}'`;
         } else {

@@ -1,4 +1,5 @@
 import type { ExprValue } from '../types.js';
+import { FieldNode } from '../ast/field.js';
 import { SliceNode, SubscriptNode } from '../ast/subscript.js';
 import { asLiteral, asNode } from '../util/ast.js';
 
@@ -11,6 +12,17 @@ import { asLiteral, asNode } from '../util/ast.js';
  */
 export function subscript(expr: ExprValue, index: ExprValue) {
   return new SubscriptNode(asNode(expr), asLiteral(index));
+}
+
+/**
+ * Read a named field of a struct, map, JSON value or union, as in
+ * `(expr).name`.
+ * @param expr The expression to read the field from. String values
+ *  are interpreted as column references.
+ * @param name The field name.
+ */
+export function field(expr: ExprValue, name: string) {
+  return new FieldNode(asNode(expr), name);
 }
 
 /**

@@ -28,6 +28,10 @@ import {
   SliceNode,
   StarNode,
   SubscriptNode,
+  type ArrayTypeNode,
+  type FieldNode,
+  type TypeFieldNode,
+  type TypeNode,
   UnaryOpNode,
   UnnestNode,
   ValuesNode,
@@ -60,7 +64,8 @@ export class ClickHouseCodeGenerator extends SQLDialectCodeGenerator {
   }
 
   visitCast(node: CastNode): string {
-    const { expr, cast, isTry } = node;
+    const { expr, isTry } = node;
+    const cast = typeof node.cast === 'string' ? node.cast : this.toString(node.cast);
     if (isTry) return `accurateCastOrNull(${this.toString(expr)}, ${this.literalToSQL(cast)})`;
     const value = INTEGER_TYPE.test(cast.trim()) && !isWholeOrString(expr)
       ? `round(${this.toString(expr)})`
@@ -170,6 +175,29 @@ export class ClickHouseCodeGenerator extends SQLDialectCodeGenerator {
 
   visitSubscript(node: SubscriptNode): never {
     throw new Error(`${node.type} is not supported.`);
+  }
+
+  visitField(node: FieldNode): string {
+    const { expr, field } = node;
+    return `tupleElement(${this.toString(expr)}, ${this.literalToSQL(field)})`;
+  }
+
+  visitType(node: TypeNode): string {
+    // type names are written as given: the caller provides ClickHouse names
+    const { name, args } = node;
+    const type = name.join('.');
+    return args.length ? `${type}(${this.mapToString(args).join(', ')})` : type;
+  }
+
+  visitTypeField(node: TypeFieldNode): string {
+    const { name, dataType } = node;
+    return `${quoteIdentifier(name)} ${this.toString(dataType)}`;
+  }
+
+  visitArrayType(node: ArrayTypeNode): string {
+    // ClickHouse arrays have no fixed size
+    if (node.size) throw new Error('Fixed-size array types are not supported.');
+    return `Array(${this.toString(node.element)})`;
   }
 
   private unaryArgToString(node: AggregateNode): string {

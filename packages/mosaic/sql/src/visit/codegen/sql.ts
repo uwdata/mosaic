@@ -17,7 +17,11 @@ import type {
   CreateSchemaQuery,
   FragmentNode,
   FromClauseNode,
+  FieldNode,
   FunctionNode,
+  ArrayTypeNode,
+  TypeFieldNode,
+  TypeNode,
   InOpNode,
   IntervalNode,
   JoinNode,
@@ -62,6 +66,7 @@ import {
   BETWEEN_OPERATOR,
   BINARY_OPERATOR,
   CASE,
+  ARRAY_TYPE,
   CAST,
   COLLATE,
   COLUMN_PARAM,
@@ -71,6 +76,7 @@ import {
   CREATE_SCHEMA_QUERY,
   DESCRIBE_QUERY,
   EXPRESSION,
+  FIELD,
   FRAGMENT,
   FROM_CLAUSE,
   FUNCTION,
@@ -96,6 +102,8 @@ import {
   SET_OPERATION,
   SLICE,
   SUBSCRIPT,
+  TYPE,
+  TYPE_FIELD,
   TABLE_REF,
   TUPLE,
   UNARY_OPERATOR,
@@ -149,6 +157,7 @@ export abstract class SQLCodeGenerator {
       case BETWEEN_OPERATOR: return this.visitBetween;
       case BINARY_OPERATOR: return this.visitBinary;
       case CASE: return this.visitCase;
+      case ARRAY_TYPE: return this.visitArrayType;
       case CAST: return this.visitCast;
       case COLLATE: return this.visitCollate;
       case COLUMN_PARAM: return this.visitColumnParam;
@@ -158,6 +167,7 @@ export abstract class SQLCodeGenerator {
       case CREATE_SCHEMA_QUERY: return this.visitCreateSchemaQuery;
       case DESCRIBE_QUERY: return this.visitDescribeQuery;
       case EXPRESSION: return this.visitExpression;
+      case FIELD: return this.visitField;
       case FRAGMENT: return this.visitFragment;
       case FROM_CLAUSE: return this.visitFromClause;
       case FUNCTION: return this.visitFunction;
@@ -183,6 +193,8 @@ export abstract class SQLCodeGenerator {
       case SET_OPERATION: return this.visitSetOperation;
       case SLICE: return this.visitSlice;
       case SUBSCRIPT: return this.visitSubscript;
+      case TYPE: return this.visitType;
+      case TYPE_FIELD: return this.visitTypeField;
       case TABLE_REF: return this.visitTableRef;
       case TUPLE: return this.visitTuple;
       case UNARY_OPERATOR: return this.visitUnary;
@@ -215,6 +227,7 @@ export abstract class SQLCodeGenerator {
   // Abstract methods that must be implemented by concrete visitors
   abstract visitAggregate(node: AggregateNode): string;
   abstract visitAll(node: AllNode): string;
+  abstract visitArrayType(node: ArrayTypeNode): string;
   abstract visitBetween(node: BetweenOpNode): string;
   abstract visitBinary(node: BinaryOpNode): string;
   abstract visitCase(node: CaseNode): string;
@@ -227,6 +240,7 @@ export abstract class SQLCodeGenerator {
   abstract visitCreateSchemaQuery(node: CreateSchemaQuery): string;
   abstract visitDescribeQuery(node: DescribeQuery): string;
   abstract visitExpression(node: ExprNode): string;
+  abstract visitField(node: FieldNode): string;
   abstract visitFragment(node: FragmentNode): string;
   abstract visitFromClause(node: FromClauseNode): string;
   abstract visitFunction(node: FunctionNode): string;
@@ -254,6 +268,8 @@ export abstract class SQLCodeGenerator {
   abstract visitSubscript(node: SubscriptNode): string;
   abstract visitTableRef(node: TableRefNode): string;
   abstract visitTuple(node: TupleNode): string;
+  abstract visitType(node: TypeNode): string;
+  abstract visitTypeField(node: TypeFieldNode): string;
   abstract visitUnary(node: UnaryOpNode): string;
   abstract visitUnaryPostfix(node: UnaryPostfixOpNode): string;
   abstract visitUnnest(node: UnnestNode): string;

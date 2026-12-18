@@ -31,6 +31,10 @@ const coordinator = new Coordinator(connector, {
 });
 ```
 
+## Names
+
+AST nodes hold the names of functions, collations, and types as-is, without quotes. The DuckDB generator writes a name in double quotes when DuckDB can not read it otherwise: a name that is not a plain identifier, such as the operator function `"+"`, or a keyword that is not valid in that position, such as the function `"position"`. Type strings passed to `cast` are written to the query unchanged.
+
 ## ClickHouse Limitations
 
 Queries use DuckDB function names. The ClickHouse generator rewrites the functions and types it knows and passes all others through unchanged.

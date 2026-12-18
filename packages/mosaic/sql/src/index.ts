@@ -13,7 +13,7 @@ export { days, hours, interval, microseconds, minutes, milliseconds, months, sec
 export { asof_join, cross_join, join, positional_join } from './functions/join.js';
 export { lambda } from './functions/lambda.js';
 export { list, listContains, listHasAll, listHasAny } from './functions/list.js';
-export { literal, verbatim } from './functions/literal.js';
+export { decimal, literal, verbatim } from './functions/literal.js';
 export { namedArg } from './functions/named-arg.js';
 export { abs, ceil, exp, floor, greatest, isFinite, isInfinite, isNaN, least, ln, log, round, sign, sqrt, trunc } from './functions/numeric.js';
 export { and, or, not, isNull, isNotNull, bitNot, bitAnd, bitOr, bitLeft, bitRight, add, sub, mul, div, idiv, mod, pow, eq, neq, lt, gt, lte, gte, isDistinct, isNotDistinct, isBetween, isNotBetween, isIn, isInDistinct, compareAny, compareAll } from './functions/operators.js';
@@ -24,8 +24,9 @@ export { sql } from './functions/sql-template-tag.js';
 export { columns, star, type StarOptions } from './functions/star.js';
 export { cpcEstimate, cpcSketch, cpcUnion, hllEstimate, hllSketch, hllUnion, kllQuantile, kllSketch } from './functions/sketch.js';
 export { regexp_matches, contains, prefix, suffix, lower, upper, length } from './functions/string.js';
-export { slice, subscript } from './functions/subscript.js';
+export { field, slice, subscript } from './functions/subscript.js';
 export { tableRef } from './functions/table-ref.js';
+export { arrayType, dataType, structType } from './functions/type.js';
 export { unnest } from './functions/unnest.js';
 export { coalesce, nullif } from './functions/util.js';
 export { tuple, values } from './functions/values.js';
@@ -56,6 +57,7 @@ export { m4 } from './transforms/m4.js';
 export { scaleTransform, type Scale, type ScaleDomain, type ScaleOptions, type ScaleTransform, type ScaleType } from './transforms/scales.js';
 
 export { asFrom, asLiteral, asNode, asTableRef, asVerbatim, parseColumnRef, parseTableRef, over } from './util/ast.js';
+export { Decimal } from './util/decimal.js';
 export { isParamLike } from './util/type-check.js';
 
 export { binSpec, binStep, type BinOptions } from './transforms/util/bin-step.js';

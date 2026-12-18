@@ -24,6 +24,21 @@ Maps to `(expression)::type`. If the cast fails, the query raises an error; use 
 
 The `int32(expression)`, `float32(expression)`, and `float64(expression)` functions are shorthands for casts to `INTEGER`, `FLOAT`, and `DOUBLE`, respectively.
 
+The _type_ may instead be a type AST node, created by [`dataType`](#datatype), `arrayType`, or `structType`.
+A type string is written to the query as-is, whereas a type node can be analyzed and has its names quoted as needed.
+
+## dataType
+
+`dataType(name, ...args)`
+
+Create a type AST node for use with [`cast`](#cast) and [`tryCast`](#trycast).
+The _name_ is a type name such as `"INTEGER"`, or an array of names for a qualified type such as `["my_schema", "my_type"]`. Names are quoted upon string coercion if needed.
+Any _args_ are the arguments of the type: non-node values are interpreted as literals, as in `dataType("DECIMAL", 10, 2)` or `dataType("ENUM", "a", "b")`, and type nodes are accepted for types that take types, as in `dataType("MAP", dataType("VARCHAR"), dataType("INTEGER"))`.
+
+`arrayType(element, size)` creates a list type such as `INTEGER[]` or, given a _size_, a fixed-size array type such as `INTEGER[3]`.
+`structType(fields)` creates a struct type from an object of field names and types, as in `structType({ a: "INTEGER", b: arrayType("VARCHAR") })`.
+For both, a string is interpreted as a type name.
+
 ## column
 
 `column(name)`
@@ -80,7 +95,17 @@ The _body_ may instead be an expression that references parameters using `Lambda
 Create an expression AST node that references a literal _value_.
 Upon string coercion, an appropriate SQL value will be produced.
 For example, string literals will be properly quoted and JavaScript `Date` objects that match an exact UTC date will be converted to the SQL Date definitions.
-The supported primitive types are: boolean, null, number, string, regexp, and Date (maps to SQL Date or Timestamp depending on the value).
+The supported primitive types are: boolean, null, number, bigint, string, regexp, and Date (maps to SQL Date or Timestamp depending on the value).
+A `Decimal` value is also supported, see [`decimal`](#decimal).
+
+## decimal
+
+`decimal(text)`
+
+Create a literal AST node for an exact decimal number, given by its digits as a string: `decimal("1.50")`.
+Unlike a JavaScript number, the literal keeps every digit as written, including trailing zeros (which determine the scale of the SQL `DECIMAL` type) and digits beyond the precision of a double.
+The _text_ must consist of an optional sign, digits, and at most one decimal point; anything else is an error.
+The node is a standard literal whose value is a `Decimal` instance; `literal(new Decimal("1.50"))` is equivalent.
 
 ## namedArg
 
