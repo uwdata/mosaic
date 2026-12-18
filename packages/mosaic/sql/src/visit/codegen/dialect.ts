@@ -16,6 +16,7 @@ import type {
   InOpNode,
   IntervalNode,
   JoinNode,
+  NearestJoinNode,
   ListNode,
   LiteralNode,
   LogicalOpNode,
@@ -41,6 +42,7 @@ import type {
   WindowFrameNode,
   WithClauseNode
 } from '../../ast/index.js';
+import { isJoinByType } from '../../util/join.js';
 import { isNode } from '../../ast/node.js';
 import { SQLCodeGenerator } from './sql.js';
 import { COLUMN_PARAM, COLUMN_REF, COLUMNS, CURRENT_ROW, FOLLOWING, FROM_CLAUSE, JOIN_CLAUSE, PIVOT_QUERY, PRECEDING, SELECT_QUERY, SET_OPERATION, TABLE_REF, UNBOUNDED, VALUES, WINDOW_EXTENT_EXPR } from '../../constants.js';
@@ -105,13 +107,14 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
   }
 
   visitFromClause(node: FromClauseNode): string {
-    const { expr, alias, columnNames, sample } = node;
+    const { expr, alias, columnNames, sample, withOrdinality } = node;
     // VALUES needs parentheses too: a comma after it would add a row
     // so does a join given an alias or sample, which would go to its right table
-    const ref = isQuery(expr) || expr.type === VALUES
+    const source = isQuery(expr) || expr.type === VALUES
         || (expr.type === JOIN_CLAUSE && (alias || sample))
       ? `(${this.toString(expr)})`
       : `${this.toString(expr)}`;
+    const ref = withOrdinality ? `${source} WITH ORDINALITY` : source;
 
     let from: string;
     if (alias && (columnNames?.length || !(isTableRef(expr) && expr.name === alias))) {
@@ -159,20 +162,32 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
 
   visitJoinClause(node: JoinNode): string {
     const { left, right, joinVariant, joinType, condition, using, sample } = node;
-    const variant = joinVariant === 'REGULAR' ? '' : `${joinVariant} `;
+    const nearest = joinVariant === 'NEAREST';
+    const variant = joinVariant === 'REGULAR' || nearest ? '' : `${joinVariant} `;
     let type = '';
+    let by = '';
     let cond = '';
 
     if (joinVariant !== 'CROSS') {
-      type = joinType !== 'INNER' ? `${joinType} ` : '';
+      if (isJoinByType(joinType)) {
+        // a type with no keyword of its own
+        by = ` BY (TYPE ${joinType})`;
+      } else {
+        type = joinType !== 'INNER' ? `${joinType} ` : '';
+      }
       cond = condition ? ` ON ${this.toString(condition)}`
         : using ? ` USING (${this.mapToString(using).join(', ')})`
         : '';
     }
+    if (nearest) {
+      const { ranking, count, similarity, approximate } = node as NearestJoinNode;
+      cond = `${approximate ? ' APPROX' : ''} NEAREST ${count} BY `
+        + `${similarity ? 'SIMILARITY' : 'DISTANCE'} ${this.toString(ranking)}`;
+    }
     const samp = sample ? ` USING SAMPLE ${this.toString(sample)}` : '';
     // joins group to the left, so a join on the right needs parentheses
     const r = isBareJoin(right) ? `(${this.toString(right)})` : this.toString(right);
-    return `${this.toString(left)} ${variant}${type}JOIN ${r}${cond}${samp}`;
+    return `${this.toString(left)} ${variant}${type}JOIN${by} ${r}${cond}${samp}`;
   }
 
   visitList(node: ListNode): string {

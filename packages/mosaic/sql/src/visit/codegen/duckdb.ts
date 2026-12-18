@@ -38,7 +38,7 @@ export class DuckDBCodeGenerator extends SQLDialectCodeGenerator {
   }
 
   visitAggregate(node: AggregateNode): string {
-    const { name, args, isDistinct, filter, order, qualifier } = node;
+    const { name, args, isDistinct, filter, order, qualifier, exportState } = node;
     const arg = [
       isDistinct ? 'DISTINCT' : '',
       args?.length ? this.mapToString(args).join(', ')
@@ -47,7 +47,8 @@ export class DuckDBCodeGenerator extends SQLDialectCodeGenerator {
       order.length ? `ORDER BY ${this.mapToString(order).join(', ')}` : ''
     ].filter(x => x).join(' ');
     const filt = filter ? ` FILTER (WHERE ${this.toString(filter)})` : '';
-    return `${this.functionName(name, args?.length ?? 0, qualifier)}(${arg})${filt}`;
+    const state = exportState ? ' EXPORT_STATE' : '';
+    return `${this.functionName(name, args?.length ?? 0, qualifier)}(${arg})${filt}${state}`;
   }
 
   visitCast(node: CastNode): string {

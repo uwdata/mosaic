@@ -1,3 +1,4 @@
+import { isJoinByType } from '../../util/join.js';
 import {
   AggregateNode,
   type ArrayTypeNode,
@@ -11,6 +12,7 @@ import {
   CreateSchemaQuery,
   type ExprNode,
   type FieldNode,
+  FromClauseNode,
   FunctionNode,
   JoinNode,
   LambdaNode,
@@ -232,6 +234,9 @@ export class ClickHouseCodeGenerator extends SQLDialectCodeGenerator {
 
   visitAggregate(node: AggregateNode): string {
     unqualified(node);
+    if (node.exportState) {
+      throw new Error('EXPORT_STATE is not supported.');
+    }
     if (node.order.length) {
       throw new Error('Aggregate argument ordering is not supported.');
     }
@@ -444,9 +449,22 @@ export class ClickHouseCodeGenerator extends SQLDialectCodeGenerator {
     return `SELECT ${projections.join(', ')} FROM (${super.visitSelectQuery(inner)}${settings})`;
   }
 
+  visitFromClause(node: FromClauseNode): string {
+    if (node.withOrdinality) {
+      throw new Error('WITH ORDINALITY is not supported.');
+    }
+    return super.visitFromClause(node);
+  }
+
   visitJoinClause(node: JoinNode): string {
     if (node.joinVariant === 'POSITIONAL') {
       throw new Error('Positional joins are not supported.');
+    }
+    if (node.joinVariant === 'NEAREST') {
+      throw new Error('NEAREST joins are not supported.');
+    }
+    if (isJoinByType(node.joinType)) {
+      throw new Error(`${node.joinType} joins are not supported.`);
     }
     if (node.joinVariant === 'ASOF' && !['INNER', 'LEFT'].includes(node.joinType)) {
       throw new Error(`ASOF ${node.joinType} joins are not supported.`);
