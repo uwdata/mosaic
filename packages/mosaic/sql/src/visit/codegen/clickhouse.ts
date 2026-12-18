@@ -1,5 +1,6 @@
 import {
   AggregateNode,
+  type ArrayTypeNode,
   BinaryOpNode,
   CastNode,
   CollateNode,
@@ -9,6 +10,7 @@ import {
   CreateQuery,
   CreateSchemaQuery,
   type ExprNode,
+  type FieldNode,
   FunctionNode,
   JoinNode,
   LambdaNode,
@@ -28,8 +30,6 @@ import {
   SliceNode,
   StarNode,
   SubscriptNode,
-  type ArrayTypeNode,
-  type FieldNode,
   type TypeFieldNode,
   type TypeNode,
   UnaryOpNode,
@@ -41,6 +41,7 @@ import {
   isQuery,
 } from '../../ast/index.js';
 import { LITERAL } from '../../constants.js';
+import { Decimal } from '../../util/decimal.js';
 import { quoteIdentifier } from '../../util/string.js';
 import { sql } from '../../functions/sql-template-tag.js';
 import { rewrite } from '../rewrite.js';
@@ -59,6 +60,8 @@ export class ClickHouseCodeGenerator extends SQLDialectCodeGenerator {
 
   literalToSQL(value: unknown): string {
     if (value instanceof RegExp) value = value.source;
+    if (typeof value === 'bigint') return bigintToSQL(value);
+    if (value instanceof Decimal) return decimalToSQL(value);
     // CH string literals treat backslash as an escape character.
     return super.literalToSQL(typeof value === 'string' ? value.replaceAll('\\', '\\\\') : value);
   }
@@ -86,7 +89,7 @@ export class ClickHouseCodeGenerator extends SQLDialectCodeGenerator {
       const { expr } = node;
       if (expr.type === LITERAL) {
         const { value } = expr as LiteralNode;
-        if (!Number.isInteger(value)) {
+        if (typeof value !== 'bigint' && !Number.isInteger(value)) {
           throw new Error(
             `bitNot expects an integer operand in ClickHouse, got ${JSON.stringify(value)}`
           );
@@ -183,9 +186,8 @@ export class ClickHouseCodeGenerator extends SQLDialectCodeGenerator {
   }
 
   visitType(node: TypeNode): string {
-    // type names are written as given: the caller provides ClickHouse names
     const { name, args } = node;
-    const type = name.join('.');
+    const type = name.length === 1 && name[0].toUpperCase() === 'STRUCT' ? 'Tuple' : name.join('.');
     return args.length ? `${type}(${this.mapToString(args).join(', ')})` : type;
   }
 
@@ -195,7 +197,6 @@ export class ClickHouseCodeGenerator extends SQLDialectCodeGenerator {
   }
 
   visitArrayType(node: ArrayTypeNode): string {
-    // ClickHouse arrays have no fixed size
     if (node.size) throw new Error('Fixed-size array types are not supported.');
     return `Array(${this.toString(node.element)})`;
   }
@@ -534,6 +535,26 @@ export class ClickHouseCodeGenerator extends SQLDialectCodeGenerator {
       null: row.type.startsWith('Nullable(') ? 'YES' : 'NO'
     }));
   }
+}
+
+// An integer literal that does not fit in 64 bits is read as a Float64.
+function bigintToSQL(value: bigint): string {
+  if (value >= -(2n ** 63n) && value < 2n ** 64n) return `${value}`;
+  if (value >= -(2n ** 127n) && value < 2n ** 127n) return `toInt128('${value}')`;
+  if (value >= -(2n ** 255n) && value < 2n ** 255n) return `toInt256('${value}')`;
+  if (value >= 0n && value < 2n ** 256n) return `toUInt256('${value}')`;
+  throw new Error(`Integer is out of range for ClickHouse: ${value}`);
+}
+
+// A literal with a decimal point is read as a Float64, so parse the digits as a Decimal.
+function decimalToSQL(value: Decimal): string {
+  const [, sign, whole, fraction = ''] = value.text.match(/^([+-]?)0*(\d*)\.?(\d*)$/)!;
+  const precision = Math.max(1, whole.length + fraction.length);
+  if (precision > 76) {
+    throw new Error(`Decimal has more than 76 digits, the most ClickHouse supports: ${value}`);
+  }
+  const digits = `${sign === '-' ? '-' : ''}${whole || '0'}${fraction ? `.${fraction}` : ''}`;
+  return `CAST('${digits}' AS Decimal(${precision}, ${fraction.length}))`;
 }
 
 const INTEGER_TYPE = /^U?(INT(EGER|\d+)?|TINYINT|SMALLINT|BIGINT|HUGEINT)$/i;

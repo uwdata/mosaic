@@ -9,6 +9,12 @@ describe('dataType', () => {
       .toBeValidExpr('TRY_CAST("txt1" AS INTEGER)');
     await expect(cast('ts1', dataType('TIMESTAMP WITH TIME ZONE')))
       .toBeValidExpr('("ts1")::TIMESTAMP WITH TIME ZONE');
+    await expect(cast('ts1', dataType('TIMESTAMP WITHOUT TIME ZONE')))
+      .toBeValidExpr('("ts1")::TIMESTAMP WITHOUT TIME ZONE');
+    await expect(cast('num1', dataType('double precision')))
+      .toBeValidExpr('("num1")::double precision');
+    await expect(cast('txt1', dataType('CHARACTER VARYING', 10)))
+      .toBeValidExpr('("txt1")::CHARACTER VARYING(10)');
   });
 
   it('takes arguments', async () => {
@@ -29,6 +35,16 @@ describe('dataType', () => {
     expect(`${cast('a', dataType('union'))}`).toBe('("a")::"union"');
     expect(`${cast('a', dataType(['my schema', 'mood']))}`).toBe('("a")::"my schema".mood');
     expect(`${cast('a', dataType(['memory', 'main', 'mood']))}`).toBe('("a")::memory.main.mood');
+    expect(`${cast('a', dataType('my type', dataType('INTEGER')))}`)
+      .toBe('("a")::"my type"(INTEGER)');
+  });
+
+  it('accepts only a name as a type string', () => {
+    expect(`${cast('a', arrayType('my type'))}`).toBe('("a")::"my type"[]');
+    for (const type of ['DECIMAL(10, 2)', 'INTEGER[]', 'my_schema.my_type', '"my type"', '']) {
+      expect(() => arrayType(type), type).toThrow();
+      expect(() => structType({ a: type }), type).toThrow();
+    }
   });
 
   it('describes lists and arrays', async () => {
@@ -84,5 +100,9 @@ describe('dataType', () => {
     expect(cast('x', arrayType(dataType('Decimal', 10, 2))).toString(gen))
       .toBe('CAST("x" AS Array(Decimal(10, 2)))');
     expect(() => cast('x', arrayType('Int32', 3)).toString(gen)).toThrow();
+    expect(cast('x', structType({ a: 'Int32', 'b c': arrayType('String') })).toString(gen))
+      .toBe('CAST("x" AS Tuple("a" Int32, "b c" Array(String)))');
+    expect(tryCast('x', dataType('Map', dataType('String'), dataType('Int32'))).toString(gen))
+      .toBe('accurateCastOrNull("x", \'Map(String, Int32)\')');
   });
 });

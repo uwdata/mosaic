@@ -58,8 +58,8 @@ export const NON_TYPE_KEYWORDS = words(
  * name(a, b): the reserved keywords, and those that begin other syntax,
  * such as POSITION(x IN y), DECIMAL(10, 2) and COLUMNS(x). A function
  * with one of these names is called with the name in double quotes.
- * COALESCE(a, b) and GROUPING(a) are not listed: each is an operator that
- * stands for the function of that name.
+ * COALESCE(a, b), GROUPING(a), GROUPING_ID(a) and UNPACK(a) are not
+ * listed: each is an operator that stands for the function of that name.
  */
 export const UNCALLABLE_KEYWORDS = words(
   'all analyse analyze and anti any array as asc asymmetric between',

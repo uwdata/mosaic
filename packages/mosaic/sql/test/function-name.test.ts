@@ -41,6 +41,14 @@ describe('function names', () => {
     expect(`${call('nullif', 'a')}`).toBe('"nullif"("a")');
   });
 
+  it('are read as qualified names when dotted', async () => {
+    await expect(call('main.abs', 'num1')).toBeValidExpr('main.abs("num1")');
+    await expect(call('system.main.abs', 'num1')).toBeValidExpr('system.main.abs("num1")');
+    expect(`${call('my schema.my macro', 'a')}`).toBe('"my schema"."my macro"("a")');
+    expect(`${call('left.position', 'a')}`).toBe('"left"."position"("a")');
+    expect(`${call('..', 'a')}`).toBe('".."("a")');
+  });
+
   it('are quoted for aggregate and window functions', () => {
     expect(`${new AggregateNode('my agg', [column('a')])}`).toBe('"my agg"("a")');
     expect(`${new AggregateNode('all', [column('a')])}`).toBe('"all"("a")');
