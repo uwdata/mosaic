@@ -1,4 +1,3 @@
-// oxlint-disable max-statements
 /**
  * Scratch space for learning how `ts-json-schema-generator` works.
  *
@@ -24,6 +23,7 @@ const BASE_CONFIG: tsg.CompletedConfig = {
   functions: 'hide',
 };
 
+/** Throw if `value instanceof type` fails. */
 function assertType<T extends abstract new (...args: any) => any>(
   value: unknown,
   type: T,
@@ -33,6 +33,20 @@ function assertType<T extends abstract new (...args: any) => any>(
     const msg = message ?? `Expected an instance of '${type.name}', but got '${value}'`;
     throw new TypeError(msg);
   }
+}
+
+/**
+ * Throw if `value instanceof type` fails, returning the narrowed `value`.
+ *
+ * Like {@link assertType}, but supports chaining from the result.
+ */
+function ensureType<T extends abstract new (...args: any) => any>(
+  value: unknown,
+  type: T,
+  message?: string,
+): InstanceType<T> {
+  assertType(value, type, message);
+  return value;
 }
 
 class SchemaGenerator extends tsg.SchemaGenerator {
@@ -170,7 +184,118 @@ export function exploreMarks(): void {
   runTask('marks/index.ts', (g) => g.parseRootNodes());
 }
 
-const INTERSECTION_LENGTH = 2;
+class Interface {
+  constructor(
+    readonly name: string,
+    readonly type: tsg.ObjectType,
+    readonly jsdoc: string,
+  ) {}
+
+  /** Reconstruct the definition the interface came from, optionally replacing the interface type. */
+  intoDef(replacement?: tsg.ObjectType): tsg.DefinitionType {
+    const { name, type, jsdoc: description } = this;
+    const annotated = new tsg.AnnotatedType(replacement ?? type, { description }, false);
+    return new tsg.DefinitionType(name, annotated);
+  }
+
+  get bases(): readonly tsg.BaseType[] {
+    return this.type.getBaseTypes();
+  }
+  get properties(): readonly tsg.ObjectProperty[] {
+    return this.type.getProperties();
+  }
+
+  static fromIntersectionMember(type: tsg.BaseType, jsdoc: string): Interface {
+    const obj = ensureType(ensureType(type, tsg.DefinitionType).getType(), tsg.ObjectType);
+    return new Interface(type.getName(), obj, jsdoc);
+  }
+}
+
+/** An IR for either `DensityX` or `DensityY`. */
+class IntersectionsMark {
+  constructor(
+    readonly name: string,
+    /**
+     * The union of these intersections represents 1 mark.
+     *
+     * It has 4 elements, meaning that e.g. `DensityX` can be one of 4 anonymous interfaces.
+     */
+    readonly intersections: readonly [left: Interface, right: Interface][],
+    readonly jsdoc: string,
+  ) {}
+
+  static fromUnion(name: string, type: tsg.UnionType, jsdoc: string): IntersectionsMark {
+    const intersections = type.getTypes().map((member): [Interface, Interface] => {
+      const types = ensureType(member, tsg.IntersectionType)
+        .getTypes()
+        .map((t) => Interface.fromIntersectionMember(t, jsdoc));
+      // oxlint-disable-next-line no-magic-numbers
+      if (types.length !== 2) {
+        const got = types.map((o) => o.name).join(', ');
+        throw new TypeError(`Expected an intersection with 2 members, but got: ${got}`);
+      }
+      return [types[0], types[1]];
+    });
+    return new IntersectionsMark(name, intersections, jsdoc);
+  }
+}
+
+class MarksContext {
+  /** A union member that resolves to a single interface. */
+  readonly interfaces = new Map<string, Interface>();
+  /** A union member that expands an into intersection of anonymous interfaces. */
+  readonly intersections = new Map<string, IntersectionsMark>();
+  readonly logging: 'each-mark' | 'none';
+
+  constructor({ logging }: { logging: 'each-mark' | 'none' }) {
+    this.logging = logging;
+  }
+
+  private visitMarkDefinition(defn: tsg.BaseType): void {
+    assertType(defn, tsg.DefinitionType);
+    const name = defn.getName();
+    const maybeAnn = defn.getType();
+    let jsdoc: string = '';
+    /** `Image` special-case (https://github.com/uwdata/mosaic/pull/1484). */
+    let maybeInterface: tsg.BaseType = maybeAnn;
+    if (maybeAnn instanceof tsg.AnnotatedType) {
+      maybeInterface = maybeAnn.getType();
+      const annotations = maybeAnn.getAnnotations();
+      if (typeof annotations?.description === 'string') {
+        jsdoc = annotations.description;
+      }
+    }
+
+    if (maybeInterface instanceof tsg.ObjectType) {
+      this.interfaces.set(name, new Interface(name, maybeInterface, jsdoc));
+      return;
+    }
+    let maybeUnion: tsg.BaseType;
+    if (
+      maybeInterface instanceof tsg.AliasType &&
+      (maybeUnion = maybeInterface.getType()) instanceof tsg.UnionType
+    ) {
+      this.intersections.set(name, IntersectionsMark.fromUnion(name, maybeUnion, jsdoc));
+      return;
+    }
+    const got = maybeInterface.constructor.name;
+    throw new TypeError(`Expected '${name}' to be an interface or union, but got '${got}'`);
+  }
+
+  visitMarks(definitions: readonly tsg.BaseType[]): this {
+    if (this.logging === 'each-mark') {
+      for (const [index, defn] of definitions.entries()) {
+        console.log(`Definition ${index}:\n`, defn);
+        this.visitMarkDefinition(defn);
+      }
+    } else {
+      for (const defn of definitions) {
+        this.visitMarkDefinition(defn);
+      }
+    }
+    return this;
+  }
+}
 
 function flattenPlotMark(roots: Roots): void {
   const [{ type: PlotMark }] = roots;
@@ -178,69 +303,15 @@ function flattenPlotMark(roots: Roots): void {
 
   const PlotMarkAnn = PlotMark.getType();
 
-  assertType(PlotMarkAnn, tsg.AnnotatedType); //AnnotatedType (has a jsdoc in `.annotations.description`) -> AliasType -> UnionType
+  assertType(PlotMarkAnn, tsg.AnnotatedType);
   const PlotMarkAlias = PlotMarkAnn.getType();
   assertType(PlotMarkAlias, tsg.AliasType);
   const PlotMarkUnion = PlotMarkAlias.getType();
   assertType(PlotMarkUnion, tsg.UnionType);
   const members = PlotMarkUnion.getTypes();
-
-  /**
-   * 65 members.
-   *
-   * - 63 `DefinitionType` -> `AnnotatedType` -> `ObjectType`
-   * - 2 (density x/y) `DefinitionType` -> `AnnotatedType` -> `AliasType` -> `UnionType` ->
-   *   `IntersectionType` -> [`DefinitionType` -> `ObjectType`, `DefinitionType` -> `ObjectType`]
-   */
   console.log(`Found ${members.length} members in ${PlotMark.getName()}`);
-
-  /** A union member that resolves to a single interface. */
-  const objects = new Map<string, tsg.DefinitionType>();
-
-  /** A union member that expands an intersection of anonymous */
-  const intersections = new Map<string, tsg.DefinitionType>();
-
-  for (const [index, defn] of members.entries()) {
-    console.log(`Member ${index}:\n`, defn);
-    assertType(defn, tsg.DefinitionType);
-    const maybeAnn = defn.getType();
-    /** `Image` special-case (https://github.com/uwdata/mosaic/pull/1484). */
-    const maybeInterface = maybeAnn instanceof tsg.AnnotatedType ? maybeAnn.getType() : maybeAnn;
-    if (maybeInterface instanceof tsg.ObjectType) {
-      objects.set(defn.getName(), defn);
-    } else if (maybeInterface instanceof tsg.AliasType) {
-      /**
-       * `Density{X,Y}` are intersections distributed over a union with 4 members on the rhs.
-       *
-       * Therefore, they each contribute 4 anonymous `ObjectType`s, but are deeply nested in a
-       * complicated way compared to the other 63.
-       */
-      const union = maybeInterface.getType();
-      assertType(union, tsg.UnionType);
-      const subMembers = union.getTypes();
-      console.log(`Found ${subMembers.length} members in ${defn.getName()}`);
-      for (const [sIndex, sValue] of subMembers.entries()) {
-        assertType(sValue, tsg.IntersectionType);
-        const intersectionMembers = sValue.getTypes();
-        const memberNames = intersectionMembers.map((t) => {
-          assertType(t, tsg.DefinitionType);
-          return t.getName();
-        });
-        if (memberNames.length !== INTERSECTION_LENGTH) {
-          throw new TypeError(
-            `Expected an intersection with ${INTERSECTION_LENGTH} members, but got: ${memberNames}`,
-          );
-        }
-        console.log(`Sub-member ${sIndex} (${memberNames.join(' & ')}):\n`, sValue);
-      }
-
-      intersections.set(defn.getName(), defn);
-    } else {
-      throw new TypeError(
-        `Expected either an interface or union, but got '${maybeInterface.constructor.name}'`,
-      );
-    }
-  }
+  const collected = new MarksContext({ logging: 'each-mark' }).visitMarks(members);
+  console.log(`Finished collection:\n\n`, collected);
 }
 
 /**
