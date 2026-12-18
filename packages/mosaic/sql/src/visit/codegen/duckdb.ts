@@ -38,7 +38,7 @@ export class DuckDBCodeGenerator extends SQLDialectCodeGenerator {
   }
 
   visitAggregate(node: AggregateNode): string {
-    const { name, args, isDistinct, filter, order } = node;
+    const { name, args, isDistinct, filter, order, qualifier } = node;
     const arg = [
       isDistinct ? 'DISTINCT' : '',
       args?.length ? this.mapToString(args).join(', ')
@@ -47,7 +47,7 @@ export class DuckDBCodeGenerator extends SQLDialectCodeGenerator {
       order.length ? `ORDER BY ${this.mapToString(order).join(', ')}` : ''
     ].filter(x => x).join(' ');
     const filt = filter ? ` FILTER (WHERE ${this.toString(filter)})` : '';
-    return `${this.functionName(name, args?.length ?? 0)}(${arg})${filt}`;
+    return `${this.functionName(name, args?.length ?? 0, qualifier)}(${arg})${filt}`;
   }
 
   visitCast(node: CastNode): string {
@@ -211,28 +211,30 @@ export class DuckDBCodeGenerator extends SQLDialectCodeGenerator {
   }
 
   visitWindowFunction(node: WindowFunctionNode): string {
-    const { name, args, ignoreNulls, order } = node;
+    const { name, args, ignoreNulls, order, qualifier } = node;
     const arg = [
       this.mapToString(args).join(', '),
       order.length ? `ORDER BY ${this.mapToString(order).join(', ')}` : '',
       ignoreNulls ? 'IGNORE NULLS' : ''
     ].filter(x => x).join(' ');
-    return `${this.functionName(name, args.length)}(${arg})`;
+    return `${this.functionName(name, args.length, qualifier)}(${arg})`;
   }
 
   /**
    * Write the name of a function for a function call. A name that DuckDB
    * can not read unquoted is put in double quotes: one that is not a plain
    * identifier, such as an operator, or a keyword that can not begin a
-   * function call, such as "position". Dots separate the parts of a
-   * qualified name, as in main.my_macro.
+   * function call, such as "position". Given a qualifier, the name is one
+   * part and is written after the catalog and schema. Otherwise dots in
+   * the name separate the parts of a qualified name, as in main.my_macro.
    * @param name The function name.
    * @param argCount The number of arguments of the call.
+   * @param qualifier The catalog and schema that qualify the name, if any.
    */
-  protected functionName(name: string, argCount: number): string {
-    const parts = name.split('.');
+  protected functionName(name: string, argCount: number, qualifier: string[] = []): string {
+    const parts = qualifier.length ? [...qualifier, name] : name.split('.');
     // an operator such as "." or "..", not a qualified name
-    if (parts.includes('')) return quoteIdentifier(name);
+    if (!qualifier.length && parts.includes('')) return quoteIdentifier(name);
     const last = parts.length - 1;
     return parts.map((part, i) => quoteIfNeeded(part, i < last ? isQualifierKeyword : word => {
       // SUBSTRING and the like are plain calls only given arguments
