@@ -515,7 +515,7 @@ export class SelectQuery extends Query {
   sample(
     value?: number | SampleClauseNode | null,
     method?: SampleMethod,
-    seed?: number
+    seed?: number | bigint
   ): this {
     let clause;
     if (typeof value === 'number') {

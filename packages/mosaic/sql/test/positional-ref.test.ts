@@ -5,6 +5,8 @@ import { add, deepClone, PositionalRefNode, positionalRef, Query, subscript } fr
 describe('positionalRef', () => {
   it('generates positional references', async () => {
     await expect(positionalRef(1)).toBeValidExpr('#1');
+    // a position past 2^53 is given as a bigint
+    expect(`${positionalRef(18446744073709551615n)}`).toBe('#18446744073709551615');
     await expect(add(positionalRef(1), 1)).toBeValidExpr('(#1 + 1)');
     await expect(subscript(positionalRef(9), 1)).toBeValidExpr('#9[1]');
   });
