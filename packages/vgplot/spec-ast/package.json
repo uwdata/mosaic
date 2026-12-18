@@ -13,7 +13,7 @@
     "test": "tsc --build",
     "typecheck": "tsc",
     "lint": "pnpm oxlint && pnpm oxfmt",
-    "collect-types": "pnpm build && node dist/src/collect-types.js"
+    "collect-types": "pnpm build && node --enable-source-maps dist/src/collect-types.js"
   },
   "dependencies": {
     "@uwdata/mosaic-spec": "workspace:^",
