@@ -13,6 +13,9 @@ export const VALUES = 'VALUES';
 
 export const ORDER_BY = 'ORDER_BY';
 export const CAST = 'CAST';
+export const TYPE = 'TYPE';
+export const TYPE_FIELD = 'TYPE_FIELD';
+export const ARRAY_TYPE = 'ARRAY_TYPE';
 export const CASE = 'CASE';
 export const WHEN = 'WHEN';
 export const COLLATE = 'COLLATE';
@@ -20,6 +23,7 @@ export const LAMBDA = 'LAMBDA';
 export const LAMBDA_VAR = 'LAMBDA_VAR';
 export const NAMED_ARG = 'NAMED_ARG';
 export const SUBSCRIPT = 'SUBSCRIPT';
+export const FIELD = 'FIELD';
 export const SLICE = 'SLICE';
 
 export const UNARY_OPERATOR = 'UNARY';
