@@ -2,9 +2,9 @@
 import * as tsg from 'ts-json-schema-generator';
 
 import { InterfaceMark, IntersectionsMark } from '../ir/marks.js';
-import { assertType, ensureType } from '../narrow.js';
+import { assertType, assertTypes, ensureType } from '../narrow.js';
 
-export type Logging = 'each-mark' | 'none';
+export type Logging = 'each-mark' | 'collect' | 'all' | 'expand' | 'none';
 
 export class MarksContext {
   /** A union member that resolves to a single interface. */
@@ -49,7 +49,7 @@ export class MarksContext {
   }
 
   private visitMarks(definitions: readonly tsg.BaseType[]): this {
-    if (this.logging === 'each-mark') {
+    if (this.logging === 'each-mark' || this.logging === 'all') {
       for (const [index, defn] of definitions.entries()) {
         console.log(`Definition ${index}:\n`, defn);
         this.visitDef(defn);
@@ -78,7 +78,34 @@ export class MarksContext {
       tsg.UnionType,
     ).getTypes();
     console.log(`Found ${members.length} members in ${plotMark.getName()}`);
-    console.log(`Finished collection:\n\n`, this.visitMarks(members));
+    if (this.logging === 'collect' || this.logging === 'all') {
+      console.log(`Finished collection:\n\n`, this.visitMarks(members));
+      return this;
+    } else {
+      return this.visitMarks(members);
+    }
+  }
+
+  expand(): this {
+    const { interfaces } = this;
+    const shouldLog = this.logging === 'expand' || this.logging === 'all';
+    for (const mark of interfaces.values()) {
+      const { bases } = mark;
+      if (bases.length) {
+        if (shouldLog) {
+          console.log(`Bases for: ${mark.name}`);
+        }
+        for (const base of bases) {
+          if (shouldLog) {
+            console.log(' -', base);
+          }
+          assertType(base, tsg.DefinitionType);
+          const annOrObject = base.getType();
+          // TODO @dangotbanned: track what's been seen, wrap both in the same interface style, next layer is when type manipulation comes in?
+          assertTypes(annOrObject, [tsg.AnnotatedType, tsg.ObjectType]);
+        }
+      }
+    }
     return this;
   }
 }
