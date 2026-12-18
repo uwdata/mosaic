@@ -6,6 +6,39 @@ import { assertType, assertTypes, ensureType } from '../narrow.js';
 
 export type Logging = 'each-mark' | 'collect' | 'all' | 'expand' | 'none';
 
+interface TypeDoc {
+  type: tsg.BaseType;
+  jsdoc: string;
+}
+
+function unwrapAnnotatedType(type: tsg.AnnotatedType): TypeDoc {
+  const annotations = type.getAnnotations();
+  const jsdoc = typeof annotations?.description === 'string' ? annotations.description : '';
+  return { type: type.getType(), jsdoc };
+}
+
+/** Insert logging into each step of `getBaseTypes` iteration. */
+function* iterLogBases(
+  name: string,
+  type: tsg.ObjectType,
+  shouldLog: boolean,
+): Generator<tsg.BaseType> {
+  if (!shouldLog) {
+    yield* type.getBaseTypes();
+  } else {
+    const bases = type.getBaseTypes();
+    if (bases.length) {
+      console.log(`Bases for: ${name}`);
+      for (const base of bases) {
+        console.log(' -', base);
+        yield base;
+      }
+    } else {
+      console.log(`No bases: ${name}`);
+    }
+  }
+}
+
 export class MarksContext {
   /** A union member that resolves to a single interface. */
   readonly interfaces = new Map<string, InterfaceMark>();
@@ -25,11 +58,7 @@ export class MarksContext {
     /** `Image` special-case (https://github.com/uwdata/mosaic/pull/1484). */
     let maybeInterface: tsg.BaseType = maybeAnn;
     if (maybeAnn instanceof tsg.AnnotatedType) {
-      maybeInterface = maybeAnn.getType();
-      const annotations = maybeAnn.getAnnotations();
-      if (typeof annotations?.description === 'string') {
-        jsdoc = annotations.description;
-      }
+      ({ type: maybeInterface, jsdoc } = unwrapAnnotatedType(maybeAnn));
     }
 
     if (maybeInterface instanceof tsg.ObjectType) {
@@ -89,20 +118,46 @@ export class MarksContext {
   expand(): this {
     const { interfaces } = this;
     const shouldLog = this.logging === 'expand' || this.logging === 'all';
+
+    /** TODO @dangotbanned: decide which level of unwrapped defn goes here. */
+    const seen = new Map<string, unknown>();
     for (const mark of interfaces.values()) {
-      const { bases } = mark;
-      if (bases.length) {
-        if (shouldLog) {
-          console.log(`Bases for: ${mark.name}`);
-        }
-        for (const base of bases) {
-          if (shouldLog) {
-            console.log(' -', base);
-          }
-          assertType(base, tsg.DefinitionType);
+      for (const base of iterLogBases(mark.name, mark.type, shouldLog)) {
+        assertType(base, tsg.DefinitionType);
+        const baseName = base.getName();
+        if (!seen.has(baseName)) {
           const annOrObject = base.getType();
           // TODO @dangotbanned: track what's been seen, wrap both in the same interface style, next layer is when type manipulation comes in?
           assertTypes(annOrObject, [tsg.AnnotatedType, tsg.ObjectType]);
+          // oxlint-disable-next-line no-unused-vars
+          let obj, jsdoc;
+          if (annOrObject instanceof tsg.AnnotatedType) {
+            ({ type: obj, jsdoc } = unwrapAnnotatedType(annOrObject));
+            if (!(obj instanceof tsg.ObjectType)) {
+              assertType(obj, tsg.AliasType);
+              const inner = obj.getType();
+              /**
+               * TODO @dangotbanned: Am I missing something?
+               *
+               * `DefinitionType { name: 'Exclude<DotOptions,"symbol">', ...}`
+               *
+               * - Was expecting to see `Exclude` represented with a different `BaseType`
+               * - The only part indicating this isn't `DotOptions` itself is the name?
+               */
+              console.log(
+                ` ***** Special ('${baseName}') *****:\n`,
+                inner,
+                '\n    inner:',
+                (inner as tsg.DefinitionType).getType(),
+              );
+            }
+          } else {
+            // oxlint-disable-next-line no-useless-assignment
+            obj = annOrObject;
+            jsdoc = '';
+          }
+          // keep going from here
+          //obj.getBaseTypes;
         }
       }
     }
