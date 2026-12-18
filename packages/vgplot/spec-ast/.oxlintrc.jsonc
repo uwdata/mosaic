@@ -47,6 +47,7 @@
             "error",
             "declaration"
         ],
+        "init-declarations": "off", // This rule doesn't have enough type information to be useful
         "id-length": "off",
         "max-lines": "off",
         "max-params": "off",
