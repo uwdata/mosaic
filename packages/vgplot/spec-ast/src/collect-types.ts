@@ -204,7 +204,7 @@ function flattenPlotMark(roots: Roots): void {
     console.log(`Member ${index}:\n`, defn);
     assertType(defn, tsg.DefinitionType);
     const maybeAnn = defn.getType();
-    /** `Image` doesn't have a jsdoc, so it is not an `AnnotatedType`. */
+    /** `Image` special-case (https://github.com/uwdata/mosaic/pull/1484). */
     const maybeInterface = maybeAnn instanceof tsg.AnnotatedType ? maybeAnn.getType() : maybeAnn;
     if (maybeInterface instanceof tsg.ObjectType) {
       objects.set(defn.getName(), defn);
