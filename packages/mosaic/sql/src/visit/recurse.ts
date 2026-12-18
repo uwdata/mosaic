@@ -17,6 +17,7 @@ import {
   FRAGMENT,
   FROM_CLAUSE,
   FUNCTION,
+  GROUPING_SETS,
   IN_OPERATOR,
   JOIN_CLAUSE,
   LAMBDA,
@@ -70,6 +71,7 @@ export const recurse: Record<string, string[]> = {
   [FRAGMENT]: ['spans'],
   [FROM_CLAUSE]: ['expr'],
   [FUNCTION]: ['args'],
+  [GROUPING_SETS]: ['sets'],
   [IN_OPERATOR]: ['expr', 'values'],
   [JOIN_CLAUSE]: ['left', 'right', 'condition', 'using', 'sample'],
   [LAMBDA]: ['body'],
@@ -101,5 +103,5 @@ export const recurse: Record<string, string[]> = {
   [WINDOW_EXTENT_EXPR]: ['expr'],
   [WINDOW_FRAME]: ['extent'],
   [WINDOW_FUNCTION]: ['args'],
-  [WITH_CLAUSE]: ['query']
+  [WITH_CLAUSE]: ['usingKey', 'query']
 };

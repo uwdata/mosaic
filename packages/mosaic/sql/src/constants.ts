@@ -36,6 +36,7 @@ export const IN_OPERATOR = 'IN';
 export const QUANTIFIED_OPERATOR = 'QUANTIFIED';
 
 export const FUNCTION = 'FUNCTION';
+export const GROUPING_SETS = 'GROUPING_SETS';
 export const AGGREGATE = 'AGGREGATE';
 export const WINDOW = 'WINDOW';
 export const WINDOW_FUNCTION = 'WINDOW_FUNCTION';

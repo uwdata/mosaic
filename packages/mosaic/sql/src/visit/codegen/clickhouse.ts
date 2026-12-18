@@ -35,6 +35,7 @@ import {
   UnaryOpNode,
   UnnestNode,
   ValuesNode,
+  WithClauseNode,
   WindowFrameNode,
   WindowFunctionNode,
   isColumnRef,
@@ -449,6 +450,13 @@ export class ClickHouseCodeGenerator extends SQLDialectCodeGenerator {
       throw new Error(`ASOF ${node.joinType} joins are not supported.`);
     }
     return super.visitJoinClause(node);
+  }
+
+  visitWithClause(node: WithClauseNode): string {
+    if (node.usingKey?.length) {
+      throw new Error('USING KEY is not supported.');
+    }
+    return super.visitWithClause(node);
   }
 
   visitWindowFrame(node: WindowFrameNode): string {

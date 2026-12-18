@@ -12,6 +12,7 @@ export { FieldNode } from './field.js';
 export { FragmentNode } from './fragment.js';
 export { FromClauseNode } from './from.js';
 export { FunctionNode } from './function.js';
+export { GroupingSetsNode } from './grouping-sets.js';
 export { InOpNode } from './in-op.js';
 export { IntervalNode } from './interval.js';
 export { JoinNode, type JoinType, type JoinVariant } from './join.js';
