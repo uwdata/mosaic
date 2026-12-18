@@ -1,3 +1,4 @@
+// oxlint-disable max-statements
 /**
  * Scratch space for learning how `ts-json-schema-generator` works.
  *
@@ -169,6 +170,8 @@ export function exploreMarks(): void {
   runTask('marks/index.ts', (g) => g.parseRootNodes());
 }
 
+const INTERSECTION_LENGTH = 2;
+
 function flattenPlotMark(roots: Roots): void {
   const [{ type: PlotMark }] = roots;
   assertType(PlotMark, tsg.DefinitionType);
@@ -186,12 +189,57 @@ function flattenPlotMark(roots: Roots): void {
    * 65 members.
    *
    * - 63 `DefinitionType` -> `AnnotatedType` -> `ObjectType`
-   * - 2 (density x/y) `DefinitionType` -> `AnnotatedType` -> `AliasType` -> `UnionType` -> ...
+   * - 2 (density x/y) `DefinitionType` -> `AnnotatedType` -> `AliasType` -> `UnionType` ->
+   *   `IntersectionType` -> [`DefinitionType` -> `ObjectType`, `DefinitionType` -> `ObjectType`]
    */
   console.log(`Found ${members.length} members in ${PlotMark.getName()}`);
 
-  for (const [index, type] of members.entries()) {
-    console.log(`Member ${index}:\n`, type);
+  /** A union member that resolves to a single interface. */
+  const objects = new Map<string, tsg.DefinitionType>();
+
+  /** A union member that expands an intersection of anonymous */
+  const intersections = new Map<string, tsg.DefinitionType>();
+
+  for (const [index, defn] of members.entries()) {
+    console.log(`Member ${index}:\n`, defn);
+    assertType(defn, tsg.DefinitionType);
+    const maybeAnn = defn.getType();
+    /** `Image` doesn't have a jsdoc, so it is not an `AnnotatedType`. */
+    const maybeInterface = maybeAnn instanceof tsg.AnnotatedType ? maybeAnn.getType() : maybeAnn;
+    if (maybeInterface instanceof tsg.ObjectType) {
+      objects.set(defn.getName(), defn);
+    } else if (maybeInterface instanceof tsg.AliasType) {
+      /**
+       * `Density{X,Y}` are intersections distributed over a union with 4 members on the rhs.
+       *
+       * Therefore, they each contribute 4 anonymous `ObjectType`s, but are deeply nested in a
+       * complicated way compared to the other 63.
+       */
+      const union = maybeInterface.getType();
+      assertType(union, tsg.UnionType);
+      const subMembers = union.getTypes();
+      console.log(`Found ${subMembers.length} members in ${defn.getName()}`);
+      for (const [sIndex, sValue] of subMembers.entries()) {
+        assertType(sValue, tsg.IntersectionType);
+        const intersectionMembers = sValue.getTypes();
+        const memberNames = intersectionMembers.map((t) => {
+          assertType(t, tsg.DefinitionType);
+          return t.getName();
+        });
+        if (memberNames.length !== INTERSECTION_LENGTH) {
+          throw new TypeError(
+            `Expected an intersection with ${INTERSECTION_LENGTH} members, but got: ${memberNames}`,
+          );
+        }
+        console.log(`Sub-member ${sIndex} (${memberNames.join(' & ')}):\n`, sValue);
+      }
+
+      intersections.set(defn.getName(), defn);
+    } else {
+      throw new TypeError(
+        `Expected either an interface or union, but got '${maybeInterface.constructor.name}'`,
+      );
+    }
   }
 }
 
