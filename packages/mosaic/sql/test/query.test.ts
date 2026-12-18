@@ -394,6 +394,15 @@ describe('Query', () => {
         .sample(0.1, 'bernoulli', 12345)
     ).toBeValidQuery('SELECT * FROM "t1" USING SAMPLE bernoulli (10%) REPEATABLE (12345)');
 
+    // a seed or size past 2^53 is given as a bigint
+    await expect(
+      Query
+        .select('*')
+        .from('t1')
+        .sample(0.1, 'bernoulli', 9223372036854775807n)
+    ).toBeValidQuery('SELECT * FROM "t1" USING SAMPLE bernoulli (10%) REPEATABLE (9223372036854775807)');
+    expect(`${new SampleClauseNode(9007199254740993n)}`).toBe('(9007199254740993 ROWS)');
+
     // the sample is written after the other clauses of the SELECT
     await expect(
       Query
