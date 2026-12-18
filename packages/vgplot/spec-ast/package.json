@@ -9,10 +9,11 @@
   "type": "module",
   "scripts": {
     "clean": "rimraf dist && mkdir dist",
+    "build": "tsc --build",
     "test": "tsc --build",
     "typecheck": "tsc",
     "lint": "pnpm oxlint && pnpm oxfmt",
-    "collect-types": "pnpm node src/collect-types.ts"
+    "collect-types": "pnpm build && node dist/src/collect-types.js"
   },
   "dependencies": {
     "@uwdata/mosaic-spec": "workspace:^",
