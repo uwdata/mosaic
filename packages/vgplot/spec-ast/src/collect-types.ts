@@ -170,7 +170,7 @@ export function explorePlotMark(): void {
   runTask(
     'PlotMark.ts',
     (g) => g.parseRootNodes('PlotMark'),
-    (roots: Roots) => new MarksContext({ logging: 'none' }).collect(roots[0].type),
+    (roots: Roots) => new MarksContext({ logging: 'expand' }).collect(roots[0].type).expand(),
   );
 }
 
