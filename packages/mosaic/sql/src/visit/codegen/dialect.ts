@@ -42,7 +42,7 @@ import type {
 } from '../../ast/index.js';
 import { isNode } from '../../ast/node.js';
 import { SQLCodeGenerator } from './sql.js';
-import { COLUMN_PARAM, COLUMN_REF, COLUMNS, CURRENT_ROW, FOLLOWING, PIVOT_QUERY, PRECEDING, SELECT_QUERY, SET_OPERATION, TABLE_REF, UNBOUNDED, WINDOW_EXTENT_EXPR } from '../../constants.js';
+import { COLUMN_PARAM, COLUMN_REF, COLUMNS, CURRENT_ROW, FOLLOWING, FROM_CLAUSE, JOIN_CLAUSE, PIVOT_QUERY, PRECEDING, SELECT_QUERY, SET_OPERATION, TABLE_REF, UNBOUNDED, VALUES, WINDOW_EXTENT_EXPR } from '../../constants.js';
 import { Decimal } from '../../util/decimal.js';
 import { quoteIdentifier } from '../../util/string.js';
 
@@ -105,7 +105,12 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
 
   visitFromClause(node: FromClauseNode): string {
     const { expr, alias, columnNames, sample } = node;
-    const ref = isQuery(expr) ? `(${this.toString(expr)})` : `${this.toString(expr)}`;
+    // VALUES needs parentheses too: a comma after it would add a row
+    // so does a join given an alias or sample, which would go to its right table
+    const ref = isQuery(expr) || expr.type === VALUES
+        || (expr.type === JOIN_CLAUSE && (alias || sample))
+      ? `(${this.toString(expr)})`
+      : `${this.toString(expr)}`;
 
     let from: string;
     if (alias && (columnNames?.length || !(isTableRef(expr) && expr.name === alias))) {
@@ -158,7 +163,9 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
         : '';
     }
     const samp = sample ? ` USING SAMPLE ${this.toString(sample)}` : '';
-    return `${this.toString(left)} ${variant}${type}JOIN ${this.toString(right)}${cond}${samp}`;
+    // joins group to the left, so a join on the right needs parentheses
+    const r = isBareJoin(right) ? `(${this.toString(right)})` : this.toString(right);
+    return `${this.toString(left)} ${variant}${type}JOIN ${r}${cond}${samp}`;
   }
 
   visitList(node: ListNode): string {
@@ -266,11 +273,6 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
       sql.push(`FROM ${this.mapToString(_from).join(', ')}`);
     }
 
-    // SAMPLE
-    if (_sample) {
-      sql.push(`USING SAMPLE ${this.toString(_sample)}`);
-    }
-
     // WHERE
     if (_where.length) {
       const clauses = this.mapToString(_where).filter(x => x).join(' AND ');
@@ -297,6 +299,11 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
     if (_qualify.length) {
       const clauses = this.mapToString(_qualify).filter(x => x).join(' AND ');
       if (clauses) sql.push(`QUALIFY ${clauses}`);
+    }
+
+    // SAMPLE: written last, though it samples the FROM result before WHERE
+    if (_sample) {
+      sql.push(`USING SAMPLE ${this.toString(_sample)}`);
     }
 
     return this.visitQuery(node, sql);
@@ -509,4 +516,14 @@ function isCompoundQuery(query: Query) {
     || query._orderby.length > 0
     || query._limit != null
     || query._offset != null;
+}
+
+/**
+ * Test if a FROM entry prints as a join with no parentheses around it.
+ */
+function isBareJoin(node: SQLNode): boolean {
+  if (node.type === JOIN_CLAUSE) return true;
+  if (node.type !== FROM_CLAUSE) return false;
+  const { expr, alias, sample } = node as FromClauseNode;
+  return !alias && !sample && isBareJoin(expr);
 }
