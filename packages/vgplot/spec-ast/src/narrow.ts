@@ -1,12 +1,13 @@
 // oxlint-disable typescript/explicit-module-boundary-types
 /** Throw if `value instanceof type` fails. */
 export function assertType<T extends abstract new (...args: any) => any>(
-  value: unknown,
+  value: any,
   type: T,
   message?: string,
 ): asserts value is InstanceType<T> {
   if (!(value instanceof type)) {
-    const msg = message ?? `Expected an instance of '${type.name}', but got '${value}'`;
+    const msg =
+      message ?? `Expected an instance of '${type.name}', but got '${value.constructor.name}'`;
     throw new TypeError(msg);
   }
 }
