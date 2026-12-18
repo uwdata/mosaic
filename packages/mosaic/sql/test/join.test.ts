@@ -1,5 +1,5 @@
 import { expect, describe, it } from 'vitest';
-import { asof_join, column, cross_join, eq, from, join, JoinNode, positional_join, walk } from '../src/index.js';
+import { asof_join, asTableRef, column, cross_join, eq, from, FromClauseNode, join, JoinNode, positional_join, walk } from '../src/index.js';
 import { FROM_CLAUSE, JOIN_CLAUSE, TABLE_REF } from '../src/constants.js';
 import { validateQuery } from './util/validate.js';
 
@@ -73,6 +73,34 @@ describe('Join functions', () => {
 
     // throw on missing condition
     expect(() => asof_join('t1', 't2', { type: 'RIGHT' })).toThrow();
+  });
+
+  it('parenthesize a join on the right side of a join', async () => {
+    const on = eq(column('num1', 'a'), column('num1', 'b'));
+    const a = new FromClauseNode(asTableRef('t1')!, 'a');
+    const b = new FromClauseNode(asTableRef('t2')!, 'b');
+    const inner = '"t1" AS "a" FULL JOIN "t2" AS "b" ON ("a"."num1" = "b"."num1")';
+    await validateJoin(
+      cross_join('t1', join(a, b, { type: 'FULL', on })),
+      `"t1" CROSS JOIN (${inner})`
+    );
+    await validateJoin(
+      cross_join('t1', new FromClauseNode(join(a, b, { type: 'FULL', on }))),
+      `"t1" CROSS JOIN (${inner})`
+    );
+    // joins group to the left
+    await validateJoin(
+      cross_join(join(a, b, { type: 'FULL', on }), 't1'),
+      `${inner} CROSS JOIN "t1"`
+    );
+  });
+
+  it('parenthesize a join given an alias', async () => {
+    const using = ['num1'];
+    await validateJoin(
+      new FromClauseNode(join('t1', 't2', { using }), 'j') as unknown as JoinNode,
+      '("t1" JOIN "t2" USING ("num1")) AS "j"'
+    );
   });
 
   it('are walkable', () => {

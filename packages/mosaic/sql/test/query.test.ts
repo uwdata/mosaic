@@ -394,6 +394,26 @@ describe('Query', () => {
         .sample(0.1, 'bernoulli', 12345)
     ).toBeValidQuery('SELECT * FROM "t1" USING SAMPLE bernoulli (10%) REPEATABLE (12345)');
 
+    // the sample is written after the other clauses of the SELECT
+    await expect(
+      Query
+        .select('num1')
+        .from('t1')
+        .where(gt('num1', 0))
+        .sample(10)
+    ).toBeValidQuery('SELECT "num1" FROM "t1" WHERE ("num1" > 0) USING SAMPLE (10 ROWS)');
+
+    await expect(
+      Query
+        .select('num1', { total: sum('num2') })
+        .from('t1')
+        .groupby('num1')
+        .having(gt(sum('num2'), 0))
+        .sample(10)
+        .orderby('num1')
+        .limit(5)
+    ).toBeValidQuery('SELECT "num1", sum("num2") AS "total" FROM "t1" GROUP BY "num1" HAVING (sum("num2") > 0) USING SAMPLE (10 ROWS) ORDER BY "num1" LIMIT 5');
+
     await expect(
       Query
         .select('*')
