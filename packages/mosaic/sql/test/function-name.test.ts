@@ -79,12 +79,15 @@ describe('function names', () => {
     expect(() => clickHouseCodeGenerator.toString(state())).toThrow(/EXPORT_STATE/);
   });
 
-  it('are read as qualified names when dotted', async () => {
-    await expect(call('main.abs', 'num1')).toBeValidExpr('main.abs("num1")');
-    await expect(call('system.main.abs', 'num1')).toBeValidExpr('system.main.abs("num1")');
-    expect(`${call('my schema.my macro', 'a')}`).toBe('"my schema"."my macro"("a")');
-    expect(`${call('left.position', 'a')}`).toBe('"left"."position"("a")');
+  it('are one name, whatever dots they contain', () => {
+    // a qualified name takes a qualifier
+    expect(`${call('main.abs', 'num1')}`).toBe('"main.abs"("num1")');
     expect(`${call('..', 'a')}`).toBe('".."("a")');
+    expect(`${new AggregateNode('main.sum', [column('a')])}`).toBe('"main.sum"("a")');
+    expect(`${new FunctionNode('my macro', [column('a')], ['my schema'])}`)
+      .toBe('"my schema"."my macro"("a")');
+    expect(`${new FunctionNode('position', [column('a')], ['left'])}`)
+      .toBe('"left"."position"("a")');
   });
 
   it('are quoted for aggregate and window functions', () => {
