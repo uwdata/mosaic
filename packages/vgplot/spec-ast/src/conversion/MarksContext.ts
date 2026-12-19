@@ -1,4 +1,4 @@
-// oxlint-disable no-console unicorn/max-nested-calls
+// oxlint-disable no-console unicorn/max-nested-calls no-continue
 import * as tsg from 'ts-json-schema-generator';
 
 import { InterfaceMark, IntersectionsMark } from '../ir/marks.js';
@@ -135,21 +135,15 @@ export class MarksContext {
             ({ type: obj, jsdoc } = unwrapAnnotatedType(annOrObject));
             if (!(obj instanceof tsg.ObjectType)) {
               assertType(obj, tsg.AliasType);
-              const inner = obj.getType();
-              /**
-               * TODO @dangotbanned: Am I missing something?
-               *
-               * `DefinitionType { name: 'Exclude<DotOptions,"symbol">', ...}`
-               *
-               * - Was expecting to see `Exclude` represented with a different `BaseType`
-               * - The only part indicating this isn't `DotOptions` itself is the name?
+              /* See (https://github.com/uwdata/mosaic/pull/1486)
+               * - `Exclude<DotOptions,"symbol">`is equivalent to `DotOptions`
+               * - Need to handle (`Circle`,`Hexagon`) eventually
+               * - But this means we can assume `Exclude` will not appear in this position
                */
               console.log(
-                ` ***** Special ('${baseName}') *****:\n`,
-                inner,
-                '\n    inner:',
-                (inner as tsg.DefinitionType).getType(),
+                `Temporarily skipping uwdata/mosaic#1486 bug for '${mark.name}' base '${baseName}'`,
               );
+              continue;
             }
           } else {
             // oxlint-disable-next-line no-useless-assignment
