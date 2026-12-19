@@ -1,8 +1,14 @@
 import { ParamRef } from '../Param.js';
 import { Interval } from '../PlotTypes.js';
 import {
-  ChannelValueIntervalSpec, ChannelValueSpec, InsetOptions,
-  MarkDataOptional, MarkOptions, MarkerOptions
+  ChannelValueIntervalSpec,
+  ChannelValueSpec,
+  Inset,
+  InsetLeftRight,
+  InsetTopBottom,
+  MarkDataOptional,
+  MarkOptions,
+  MarkerOptions
 } from './Marks.js';
 
 /** Options for the ruleX and ruleY marks. */
@@ -19,7 +25,7 @@ interface RuleOptions extends MarkOptions, MarkerOptions {
 }
 
 /** Options for the ruleX mark. */
-export interface RuleXOptions extends RuleOptions, Omit<InsetOptions, 'insetLeft' | 'insetRight'> {
+export interface RuleXOptions extends RuleOptions, Inset, InsetTopBottom {
   /**
    * The horizontal position of the tick; an optional channel bound to the *x*
    * scale. If not specified, the rule will be horizontally centered in the
@@ -52,7 +58,7 @@ export interface RuleXOptions extends RuleOptions, Omit<InsetOptions, 'insetLeft
 }
 
 /** Options for the ruleY mark. */
-export interface RuleYOptions extends RuleOptions, Omit<InsetOptions, 'insetTop' | 'insetBottom'> {
+export interface RuleYOptions extends RuleOptions, Inset, InsetLeftRight {
   /**
    * Shorthand for specifying both the primary and secondary horizontal position
    * of the tick as the bounds of the containing interval; can only be used in
