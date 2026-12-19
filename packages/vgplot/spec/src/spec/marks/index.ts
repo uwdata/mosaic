@@ -1,4 +1,4 @@
-export type * from './Area.js';
+export type { Area, AreaX, AreaY, AreaOptions, AreaXOptions, AreaYOptions } from './Area.js';
 export type * from './Arrow.js';
 export type * from './Axis.js';
 export type * from './Bar.js';

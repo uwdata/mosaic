@@ -1,5 +1,5 @@
 import { ParamRef } from '../Param.js';
-import { AreaXOptions, AreaYOptions } from './Area.js';
+import { AreaBaseOptions, AreaXY, AreaYX } from './Area.js';
 import { DotOptions } from './Dot.js';
 import { LineXOptions, LineYOptions } from './Line.js';
 import { MarkData, MarkOptions, TextStyles } from './Marks.js';
@@ -54,7 +54,7 @@ export interface Density1DOptions {
   normalize?: boolean | 'max' | 'sum' | 'none' | ParamRef;
 }
 
-export interface DensityAreaXOptions extends Omit<AreaXOptions, 'x' | 'x1' | 'x2'> {
+export interface DensityAreaXOptions extends AreaBaseOptions, AreaXY {
   /**
    * The basic mark type to use to render 1D density values. Defaults to an
    * areaX mark; lineX, dotX, and textX marks are also supported.
@@ -67,7 +67,7 @@ export interface DensityAreaXOptions extends Omit<AreaXOptions, 'x' | 'x1' | 'x2
   stack?: boolean | ParamRef;
 }
 
-export interface DensityAreaYOptions extends Omit<AreaYOptions, 'y' | 'y1' | 'y2'> {
+export interface DensityAreaYOptions extends AreaBaseOptions, AreaYX {
   /**
    * The basic mark type to use to render 1D density values. Defaults to an
    * areaY mark; lineY, dot, and text marks are also supported.
