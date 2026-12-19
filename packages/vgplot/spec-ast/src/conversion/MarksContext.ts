@@ -1,4 +1,4 @@
-// oxlint-disable no-console unicorn/max-nested-calls no-continue max-statements
+// oxlint-disable no-console unicorn/max-nested-calls no-continue max-statements no-use-before-define
 import * as tsg from 'ts-json-schema-generator';
 
 import { InterfaceMark, IntersectionsMark } from '../ir/marks.js';
@@ -10,6 +10,14 @@ interface TypeDoc {
   type: tsg.BaseType;
   jsdoc: string;
 }
+
+interface ObjectBase {
+  readonly name: string;
+  readonly type: tsg.ObjectType;
+  readonly jsdoc: string;
+}
+
+type SeenNames = Set<string>;
 
 function unwrapAnnotatedType(type: tsg.AnnotatedType): TypeDoc {
   const annotations = type.getAnnotations();
@@ -25,7 +33,14 @@ function* iterLogBases(
   name: string,
   type: tsg.ObjectType,
   shouldLog: boolean,
+  seen: SeenNames,
 ): Generator<tsg.DefinitionType> {
+  if (seen.has(name)) {
+    if (shouldLog) {
+      console.log(`Skipped seen ObjectType: ${name}`);
+    }
+    return;
+  }
   if (!shouldLog) {
     for (const base of type.getBaseTypes()) {
       yield ensureType(base, tsg.DefinitionType, SAFETY_OBJECT_BASES_DEF);
@@ -35,12 +50,73 @@ function* iterLogBases(
     if (bases.length) {
       console.log(`Bases for: ${name}`);
       for (const base of bases) {
-        console.log(' -', base);
-        yield ensureType(base, tsg.DefinitionType, SAFETY_OBJECT_BASES_DEF);
+        const defn = ensureType(base, tsg.DefinitionType, SAFETY_OBJECT_BASES_DEF);
+        const defnName = defn.getName();
+        if (seen.has(defnName)) {
+          console.log(` - Skipped seen ${defnName}`);
+          return;
+        } else {
+          console.log(' -', base);
+          yield defn;
+        }
       }
     } else {
       console.log(`No bases: ${name}`);
     }
+  }
+}
+
+function recurseDefinitionBases(defn: tsg.DefinitionType, seen: SeenNames): void {
+  const baseName = defn.getName();
+  seen.add(baseName);
+  const baseType = defn.getType();
+  assertTypes(baseType, [tsg.AnnotatedType, tsg.ObjectType, tsg.AliasType]);
+  if (baseType instanceof tsg.AnnotatedType) {
+    const { type: maybeObj, jsdoc } = unwrapAnnotatedType(baseType);
+    assertTypes(maybeObj, [tsg.ObjectType, tsg.AliasType]);
+    if (maybeObj instanceof tsg.ObjectType) {
+      return recurseObjectBases({ name: baseName, type: maybeObj, jsdoc }, seen);
+    }
+    return recurseAliasType(maybeObj, seen);
+  } else if (baseType instanceof tsg.ObjectType) {
+    return recurseObjectBases({ name: baseName, type: baseType, jsdoc: '' }, seen);
+  } else {
+    return recurseAliasType(baseType, seen);
+  }
+}
+
+/**
+ * Defn name is marked as seen before the call.
+ *
+ * ObjectType is different as it passes that name down (since everything else is wrappers)
+ */
+function recurseAliasType(type: tsg.AliasType, seen: SeenNames): void {
+  const aliasName = type.getName();
+  if (seen.has(aliasName)) {
+    return;
+  }
+  seen.add(aliasName);
+  const innerType = type.getType();
+  // got an ObjectType for `AreaXOptions extends Omit<AreaOptions, 'y1' | 'y2'>`
+  assertTypes(innerType, [tsg.DefinitionType, tsg.ObjectType], `in: '${aliasName}'`);
+  if (innerType instanceof tsg.DefinitionType) {
+    return recurseDefinitionBases(innerType, seen);
+  }
+  // getName() -> indexed-type-...
+  // These objects are the `Omit`/`Pick` cases and they've already been expanded
+  console.log(`       Found aliased object with ${innerType.getProperties().length} properties`);
+  recurseObjectBases({ name: innerType.getName(), type: innerType, jsdoc: '' }, seen);
+}
+
+/**
+ * Incredibly rough heritage traversal.
+ *
+ * - Doesn't do anything beyond log everything new that's seen
+ * - Writing this made it clear that the problem needs to be solved in `MappedTypeNodeParser` instead
+ */
+function recurseObjectBases({ name, type }: ObjectBase, seen: SeenNames): void {
+  for (const baseDefn of iterLogBases(name, type, true, seen)) {
+    recurseDefinitionBases(baseDefn, seen);
   }
 }
 
@@ -125,9 +201,9 @@ export class MarksContext {
     const shouldLog = this.logging === 'expand' || this.logging === 'all';
 
     /** TODO @dangotbanned: decide which level of unwrapped defn goes here. */
-    const seen = new Map<string, unknown>();
+    const seen: SeenNames = new Set();
     for (const mark of interfaces.values()) {
-      for (const base of iterLogBases(mark.name, mark.type, shouldLog)) {
+      for (const base of iterLogBases(mark.name, mark.type, shouldLog, seen)) {
         const baseName = base.getName();
         if (!seen.has(baseName)) {
           const annOrObject = base.getType();
@@ -155,8 +231,7 @@ export class MarksContext {
           } else {
             obj = annOrObject;
           }
-          // keep going from here
-          //obj.getBaseTypes;
+          recurseObjectBases({ name: baseName, type: obj, jsdoc }, seen);
         }
       }
     }
