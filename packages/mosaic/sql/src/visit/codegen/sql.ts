@@ -32,7 +32,11 @@ import type {
   NamedArgNode,
   OrderByNode,
   ParamNode,
+  PivotColumnNode,
+  PivotNode,
   PivotQuery,
+  UnpivotColumnNode,
+  UnpivotNode,
   PositionalRefNode,
   QuantifiedOpNode,
   DescribeQuery,
@@ -94,7 +98,11 @@ import {
   NOT_BETWEEN_OPERATOR,
   ORDER_BY,
   PARAM,
+  PIVOT,
+  PIVOT_COLUMN,
   PIVOT_QUERY,
+  UNPIVOT,
+  UNPIVOT_COLUMN,
   POSITIONAL_REF,
   QUANTIFIED_OPERATOR,
   SAMPLE_CLAUSE,
@@ -186,7 +194,11 @@ export abstract class SQLCodeGenerator {
       case NOT_BETWEEN_OPERATOR: return this.visitNotBetween;
       case ORDER_BY: return this.visitOrderBy;
       case PARAM: return this.visitParam;
+      case PIVOT: return this.visitPivot;
+      case PIVOT_COLUMN: return this.visitPivotColumn;
       case PIVOT_QUERY: return this.visitPivotQuery;
+      case UNPIVOT: return this.visitUnpivot;
+      case UNPIVOT_COLUMN: return this.visitUnpivotColumn;
       case POSITIONAL_REF: return this.visitPositionalRef;
       case QUANTIFIED_OPERATOR: return this.visitQuantified;
       case SAMPLE_CLAUSE: return this.visitSampleClause;
@@ -260,7 +272,11 @@ export abstract class SQLCodeGenerator {
   abstract visitNotBetween(node: NotBetweenOpNode): string;
   abstract visitOrderBy(node: OrderByNode): string;
   abstract visitParam(node: ParamNode): string;
+  abstract visitPivot(node: PivotNode): string;
+  abstract visitPivotColumn(node: PivotColumnNode): string;
   abstract visitPivotQuery(node: PivotQuery): string;
+  abstract visitUnpivot(node: UnpivotNode): string;
+  abstract visitUnpivotColumn(node: UnpivotColumnNode): string;
   abstract visitPositionalRef(node: PositionalRefNode): string;
   abstract visitQuantified(node: QuantifiedOpNode): string;
   abstract visitSampleClause(node: SampleClauseNode): string;

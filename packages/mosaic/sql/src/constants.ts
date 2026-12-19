@@ -56,6 +56,10 @@ export const SELECT_CLAUSE = 'SELECT_CLAUSE';
 export const FROM_CLAUSE = 'FROM_CLAUSE';
 export const JOIN_CLAUSE = 'JOIN_CLAUSE';
 export const SAMPLE_CLAUSE = 'SAMPLE_CLAUSE';
+export const PIVOT = 'PIVOT';
+export const PIVOT_COLUMN = 'PIVOT_COLUMN';
+export const UNPIVOT = 'UNPIVOT';
+export const UNPIVOT_COLUMN = 'UNPIVOT_COLUMN';
 
 export const SELECT_QUERY = 'SELECT_QUERY';
 export const PIVOT_QUERY = 'PIVOT_QUERY';

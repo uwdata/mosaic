@@ -10,6 +10,7 @@ export { cte, recursive_cte } from './functions/cte.js';
 export { dateBin, dateMonth, dateMonthDay, dateDay, epoch_ms, timezone } from './functions/datetime.js';
 export { from } from './functions/from.js';
 export { days, hours, interval, microseconds, minutes, milliseconds, months, seconds, years } from './functions/interval.js';
+export { pivot, pivotColumn, unpivot, type UnpivotOptions } from './functions/pivot.js';
 export { asof_join, cross_join, join, nearest_join, positional_join } from './functions/join.js';
 export { lambda } from './functions/lambda.js';
 export { list, listContains, listHasAll, listHasAny } from './functions/list.js';

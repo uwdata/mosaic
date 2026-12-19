@@ -15,6 +15,7 @@ export { FunctionNode } from './function.js';
 export { GroupingSetsNode } from './grouping-sets.js';
 export { InOpNode } from './in-op.js';
 export { IntervalNode } from './interval.js';
+export { PivotColumnNode, PivotNode, UnpivotColumnNode, UnpivotNode, type PivotEntry } from './pivot.js';
 export { JoinNode, NearestJoinNode, type JoinType, type JoinVariant, type NearestJoinOptions } from './join.js';
 export { LambdaNode, LambdaVarNode } from './lambda.js';
 export { ListNode } from './list.js';

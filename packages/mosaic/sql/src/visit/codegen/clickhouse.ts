@@ -131,6 +131,14 @@ export class ClickHouseCodeGenerator extends SQLDialectCodeGenerator {
       + this.toString(name);
   }
 
+  visitPivot(): never {
+    throw new Error('PIVOT is not supported.');
+  }
+
+  visitUnpivot(): never {
+    throw new Error('UNPIVOT is not supported.');
+  }
+
   visitPivotQuery(node: PivotQuery): never {
     throw new Error(`${node.type} is not supported.`);
   }

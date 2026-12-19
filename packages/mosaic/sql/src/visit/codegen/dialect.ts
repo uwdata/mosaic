@@ -26,7 +26,12 @@ import type {
   DescribeQuery,
   SelectQuery,
   SetOperation,
+  PivotColumnNode,
+  PivotEntry,
+  PivotNode,
   SelectClauseNode,
+  UnpivotColumnNode,
+  UnpivotNode,
   ScalarSubqueryNode,
   StarNode,
   TableRefNode,
@@ -45,7 +50,7 @@ import type {
 import { isJoinByType } from '../../util/join.js';
 import { isNode } from '../../ast/node.js';
 import { SQLCodeGenerator } from './sql.js';
-import { COLUMN_PARAM, COLUMN_REF, COLUMNS, CURRENT_ROW, FOLLOWING, FROM_CLAUSE, JOIN_CLAUSE, PIVOT_QUERY, PRECEDING, SELECT_QUERY, SET_OPERATION, TABLE_REF, UNBOUNDED, VALUES, WINDOW_EXTENT_EXPR } from '../../constants.js';
+import { COLUMN_PARAM, COLUMN_REF, COLUMNS, CURRENT_ROW, FOLLOWING, FROM_CLAUSE, JOIN_CLAUSE, PIVOT, PIVOT_QUERY, SELECT_CLAUSE, UNPIVOT, PRECEDING, SELECT_QUERY, SET_OPERATION, TABLE_REF, UNBOUNDED, VALUES, WINDOW_EXTENT_EXPR } from '../../constants.js';
 import { Decimal } from '../../util/decimal.js';
 import { quoteIdentifier } from '../../util/string.js';
 
@@ -110,8 +115,10 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
     const { expr, alias, columnNames, sample, withOrdinality } = node;
     // VALUES needs parentheses too: a comma after it would add a row
     // so does a join given an alias or sample, which would go to its right table
+    // and a pivot given a sample, which would go to its source table
     const source = isQuery(expr) || expr.type === VALUES
         || (expr.type === JOIN_CLAUSE && (alias || sample))
+        || (isPivot(expr) && sample)
       ? `(${this.toString(expr)})`
       : `${this.toString(expr)}`;
     const ref = withOrdinality ? `${source} WITH ORDINALITY` : source;
@@ -186,8 +193,52 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
     }
     const samp = sample ? ` USING SAMPLE ${this.toString(sample)}` : '';
     // joins group to the left, so a join on the right needs parentheses
-    const r = isBareJoin(right) ? `(${this.toString(right)})` : this.toString(right);
+    const r = isBareJoin(right) || isBarePivot(right)
+      ? `(${this.toString(right)})`
+      : this.toString(right);
     return `${this.toString(left)} ${variant}${type}JOIN${by} ${r}${cond}${samp}`;
+  }
+
+  visitPivot(node: PivotNode): string {
+    const { source, aggregates, columns, groupby } = node;
+    const aggs = aggregates.map(a => this.pivotEntry(a)).join(', ');
+    const cols = this.mapToString(columns).join(' ');
+    const group = groupby.length
+      ? ` GROUP BY ${groupby.map(quoteIdentifier).join(', ')}`
+      : '';
+    return `${this.toString(source)} PIVOT (${aggs} FOR ${cols}${group})`;
+  }
+
+  visitPivotColumn(node: PivotColumnNode): string {
+    const { exprs, values, enumType } = node;
+    const list = this.mapToString(exprs);
+    const header = list.length === 1 ? list[0] : `(${list.join(', ')})`;
+    const target = enumType != null
+      ? quoteIdentifier(enumType)
+      : `(${values.map(v => this.pivotEntry(v)).join(', ')})`;
+    return `${header} IN ${target}`;
+  }
+
+  visitUnpivot(node: UnpivotNode): string {
+    const { source, valueNames, columns, includeNulls } = node;
+    const nulls = includeNulls ? ' INCLUDE NULLS' : '';
+    const cols = this.mapToString(columns).join(' ');
+    return `${this.toString(source)} UNPIVOT${nulls} (${nameList(valueNames)} FOR ${cols})`;
+  }
+
+  visitUnpivotColumn(node: UnpivotColumnNode): string {
+    const { names, entries } = node;
+    return `${nameList(names)} IN (${entries.map(e => this.pivotEntry(e)).join(', ')})`;
+  }
+
+  /**
+   * Print a pivot aggregate, value or column, with its name if it has one.
+   * Unlike in a SELECT list, a name is never left out.
+   */
+  pivotEntry(node: PivotEntry): string {
+    if (node.type !== SELECT_CLAUSE) return this.toString(node);
+    const { expr, alias } = node as SelectClauseNode;
+    return `${this.toString(expr)} AS ${quoteIdentifier(alias)}`;
   }
 
   visitList(node: ListNode): string {
@@ -543,6 +594,26 @@ function isCompoundQuery(query: Query) {
     || query._orderby.length > 0
     || query._limit != null
     || query._offset != null;
+}
+
+/** Print one name, or a parenthesized list of names. */
+function nameList(names: string[]): string {
+  const list = names.map(quoteIdentifier);
+  return list.length === 1 ? list[0] : `(${list.join(', ')})`;
+}
+
+function isPivot(node: SQLNode): boolean {
+  return node.type === PIVOT || node.type === UNPIVOT;
+}
+
+/**
+ * Test if a FROM entry prints as a pivot with no parentheses around it.
+ */
+function isBarePivot(node: SQLNode): boolean {
+  if (isPivot(node)) return true;
+  if (node.type !== FROM_CLAUSE) return false;
+  const { expr, sample } = node as FromClauseNode;
+  return !sample && isBarePivot(expr);
 }
 
 /**
