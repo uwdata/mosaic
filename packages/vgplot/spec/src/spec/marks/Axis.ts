@@ -5,8 +5,8 @@ import { RuleXBaseOptions, RuleYBaseOptions } from './Rule.js';
 import { TextOptions } from './Text.js';
 import { TickXOptions, TickYOptions } from './Tick.js';
 
-/** The scale options used by axis and grid marks. */
-interface ScaleOptions {
+/** The subset of scale options for grids. */
+interface GridScaleOptions {
   /**
    * Enforces uniformity for data at regular intervals, such as integer values
    * or daily samples. The interval may be one of:
@@ -27,18 +27,21 @@ interface ScaleOptions {
   ticks?: number | Interval | any[] | ParamRef;
 
   /**
-   * The length of axis tick marks in pixels; negative values extend in the
-   * opposite direction. Defaults to 6 for *x* and *y* axes and *color* and
-   * *opacity* *ramp* legends, and 0 for *fx* and *fy* axes.
-   */
-  tickSize?: number | ParamRef;
-
-  /**
    * The desired approximate spacing between adjacent axis ticks, affecting the
    * default **ticks**; defaults to 80 pixels for *x* and *fx*, and 35 pixels
    * for *y* and *fy*.
    */
   tickSpacing?: number | ParamRef;
+}
+
+/** The subset of scale options for axes. */
+interface AxisScaleOptions {
+  /**
+   * The length of axis tick marks in pixels; negative values extend in the
+   * opposite direction. Defaults to 6 for *x* and *y* axes and *color* and
+   * *opacity* *ramp* legends, and 0 for *fx* and *fy* axes.
+   */
+  tickSize?: number | ParamRef;
 
   /**
    * The distance between an axis tick mark and its associated text label (in
@@ -94,12 +97,6 @@ interface ScaleOptions {
    */
   labelArrow?: 'auto' | 'up' | 'right' | 'down' | 'left' | 'none' | true | false | null | ParamRef;
 }
-
-/** The subset of scale options for grids. */
-type GridScaleOptions = Pick<ScaleOptions, 'interval' | 'ticks' | 'tickSpacing'>;
-
-/** The subset of scale options for axes. */
-type AxisScaleOptions = Pick<ScaleOptions, 'tickSize' | 'tickPadding' | 'tickFormat' | 'tickRotate' | 'label' | 'labelOffset' | 'labelAnchor' | 'labelArrow'>;
 
 /** Options for the grid marks. */
 export interface GridOptions extends GridScaleOptions {
