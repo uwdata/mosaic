@@ -17,21 +17,26 @@ function unwrapAnnotatedType(type: tsg.AnnotatedType): TypeDoc {
   return { type: type.getType(), jsdoc };
 }
 
+const SAFETY_OBJECT_BASES_DEF =
+  '`ObjectTypes.getBaseTypes()` has only returned `DefinitionType` at depths {1, 2}.';
+
 /** Insert logging into each step of `getBaseTypes` iteration. */
 function* iterLogBases(
   name: string,
   type: tsg.ObjectType,
   shouldLog: boolean,
-): Generator<tsg.BaseType> {
+): Generator<tsg.DefinitionType> {
   if (!shouldLog) {
-    yield* type.getBaseTypes();
+    for (const base of type.getBaseTypes()) {
+      yield ensureType(base, tsg.DefinitionType, SAFETY_OBJECT_BASES_DEF);
+    }
   } else {
     const bases = type.getBaseTypes();
     if (bases.length) {
       console.log(`Bases for: ${name}`);
       for (const base of bases) {
         console.log(' -', base);
-        yield base;
+        yield ensureType(base, tsg.DefinitionType, SAFETY_OBJECT_BASES_DEF);
       }
     } else {
       console.log(`No bases: ${name}`);
@@ -123,7 +128,6 @@ export class MarksContext {
     const seen = new Map<string, unknown>();
     for (const mark of interfaces.values()) {
       for (const base of iterLogBases(mark.name, mark.type, shouldLog)) {
-        assertType(base, tsg.DefinitionType);
         const baseName = base.getName();
         if (!seen.has(baseName)) {
           const annOrObject = base.getType();
