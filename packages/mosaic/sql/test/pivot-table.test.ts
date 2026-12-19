@@ -8,7 +8,7 @@ describe('Pivoted tables', () => {
   it('pivot an expression to columns', async () => {
     await expect(
       select(pivot('t1', sum('num1'), pivotColumn('txt1', ['a', 'b'])))
-    ).toBeValidQuery(`SELECT * FROM "t1" PIVOT (sum("num1") FOR "txt1" IN ('a', 'b'))`);
+    ).toBeValidQuery('SELECT * FROM "t1" PIVOT (sum("num1") FOR "txt1" IN (\'a\', \'b\'))');
   });
 
   it('name aggregates and values', async () => {
@@ -23,12 +23,12 @@ describe('Pivoted tables', () => {
     await expect(
       select(pivot('t1', max('num1'), [pivotColumn('txt1', ['a']), pivotColumn('int1', [1, 2])], ['txt2']))
     ).toBeValidQuery(
-      `SELECT * FROM "t1" PIVOT (max("num1") FOR "txt1" IN ('a') "int1" IN (1, 2) GROUP BY "txt2")`
+      'SELECT * FROM "t1" PIVOT (max("num1") FOR "txt1" IN (\'a\') "int1" IN (1, 2) GROUP BY "txt2")'
     );
     await expect(
       select(pivot('t1', max('num1'), pivotColumn(['txt1', 'int1'], [tuple(['a', 1])])))
     ).toBeValidQuery(
-      `SELECT * FROM "t1" PIVOT (max("num1") FOR ("txt1", "int1") IN (('a', 1)))`
+      'SELECT * FROM "t1" PIVOT (max("num1") FOR ("txt1", "int1") IN ((\'a\', 1)))'
     );
   });
 
@@ -42,13 +42,13 @@ describe('Pivoted tables', () => {
     await expect(
       select(new FromClauseNode(p, 'p', undefined, ['k', 'v'])).select('k', 'v')
     ).toBeValidQuery(
-      `SELECT *, "k", "v" FROM "t1" PIVOT (sum("num1") FOR "txt1" IN ('a') GROUP BY "int1") AS "p"("k", "v")`
+      'SELECT *, "k", "v" FROM "t1" PIVOT (sum("num1") FOR "txt1" IN (\'a\') GROUP BY "int1") AS "p"("k", "v")'
     );
     // on the right of a join, a pivot would take the join condition
     await expect(
       select(join('t2', new FromClauseNode(p, 'p'), { on: eq(column('int1', 't2'), column('int1', 'p')) }))
     ).toBeValidQuery(
-      `SELECT * FROM "t2" JOIN ("t1" PIVOT (sum("num1") FOR "txt1" IN ('a') GROUP BY "int1") AS "p") ON ("t2"."int1" = "p"."int1")`
+      'SELECT * FROM "t2" JOIN ("t1" PIVOT (sum("num1") FOR "txt1" IN (\'a\') GROUP BY "int1") AS "p") ON ("t2"."int1" = "p"."int1")'
     );
     // a pivot follows a join it is applied to
     expect(
