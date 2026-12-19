@@ -80,7 +80,7 @@ export interface DensityAreaYOptions extends AreaBaseOptions, AreaYX {
   stack?: boolean | ParamRef;
 }
 
-export interface DensityLineXOptions extends Omit<LineXOptions, 'x' | 'x1' | 'x2'> {
+export interface DensityLineXOptions extends Omit<LineXOptions, 'x'> {
   /**
    * The basic mark type to use to render 1D density values. Defaults to an
    * areaX mark; lineX, dotX, and textX marks are also supported.
@@ -88,7 +88,7 @@ export interface DensityLineXOptions extends Omit<LineXOptions, 'x' | 'x1' | 'x2
   type: 'lineX';
 }
 
-export interface DensityLineYOptions extends Omit<LineYOptions, 'y' | 'y1' | 'y2'> {
+export interface DensityLineYOptions extends Omit<LineYOptions, 'y'> {
   /**
    * The basic mark type to use to render 1D density values. Defaults to an
    * areaY mark; lineY, dot, and text marks are also supported.

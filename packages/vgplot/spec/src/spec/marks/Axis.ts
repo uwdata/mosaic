@@ -147,16 +147,16 @@ export interface AxisOptions extends GridOptions, MarkOptions, TextOptions, Axis
 }
 
 /** Options for the axisX and axisFx marks. */
-export interface AxisXOptions extends AxisOptions, Omit<TickXOptions, 'data'> {}
+export interface AxisXOptions extends AxisOptions, TickXOptions {}
 
 /** Options for the axisY and axisFy marks. */
-export interface AxisYOptions extends AxisOptions, Omit<TickYOptions, 'data'> {}
+export interface AxisYOptions extends AxisOptions, TickYOptions {}
 
 /** Options for the gridX and gridFx marks. */
-export interface GridXOptions extends GridOptions, Omit<RuleXOptions, 'data' | 'interval'> {}
+export interface GridXOptions extends GridOptions, Omit<RuleXOptions, 'interval'> {}
 
 /** Options for the gridY and gridFy marks. */
-export interface GridYOptions extends GridOptions, Omit<RuleYOptions, 'data' | 'interval'> {}
+export interface GridYOptions extends GridOptions, Omit<RuleYOptions, 'interval'> {}
 
 /** The axisX mark. */
 export interface AxisX extends AxisXOptions {
