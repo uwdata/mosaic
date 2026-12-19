@@ -225,17 +225,15 @@ export class DuckDBCodeGenerator extends SQLDialectCodeGenerator {
    * Write the name of a function for a function call. A name that DuckDB
    * can not read unquoted is put in double quotes: one that is not a plain
    * identifier, such as an operator, or a keyword that can not begin a
-   * function call, such as "position". Given a qualifier, the name is one
-   * part and is written after the catalog and schema. Otherwise dots in
-   * the name separate the parts of a qualified name, as in main.my_macro.
+   * function call, such as "position". The name is one part, so a dot in
+   * it is part of the name. A qualifier gives the catalog and schema,
+   * which are written before the name, as in main.my_macro.
    * @param name The function name.
    * @param argCount The number of arguments of the call.
    * @param qualifier The catalog and schema that qualify the name, if any.
    */
   protected functionName(name: string, argCount: number, qualifier: string[] = []): string {
-    const parts = qualifier.length ? [...qualifier, name] : name.split('.');
-    // an operator such as "." or "..", not a qualified name
-    if (!qualifier.length && parts.includes('')) return quoteIdentifier(name);
+    const parts = [...qualifier, name];
     const last = parts.length - 1;
     return parts.map((part, i) => quoteIfNeeded(part, i < last ? isQualifierKeyword : word => {
       // SUBSTRING and the like are plain calls only given arguments
