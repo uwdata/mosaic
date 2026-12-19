@@ -7,7 +7,7 @@ export type * from './Contour.js';
 export type * from './Delaunay.js';
 export type * from './DenseLine.js';
 export type * from './Density.js';
-export type * from './Dot.js';
+export type { Dot, DotX, DotY, Circle, Hexagon, DotOptions, DotXOptions, DotYOptions } from './Dot.js';
 export type * from './ErrorBar.js';
 export type * from './Frame.js';
 export type * from './Geo.js';

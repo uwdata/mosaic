@@ -1,6 +1,6 @@
 import { ParamRef } from '../Param.js';
 import { AreaBaseOptions, AreaXY, AreaYX } from './Area.js';
-import { DotOptions } from './Dot.js';
+import { DotBaseOptions, DotSymbol, DotXX, DotYY } from './Dot.js';
 import { LineXOptions, LineYOptions } from './Line.js';
 import { MarkData, MarkOptions, TextStyles } from './Marks.js';
 import { Grid2DOptions } from './Raster.js';
@@ -8,7 +8,7 @@ import { TextBaseOptions, TextXX, TextYY } from './Text.js';
 
 // Density2D
 
-export interface Density2DOptions extends MarkOptions, Omit<DotOptions, 'x' | 'y'>, TextStyles, Grid2DOptions {
+export interface Density2DOptions extends MarkOptions, DotBaseOptions, DotSymbol, TextStyles, Grid2DOptions {
   /**
    * The basic mark type to use to render 2D density values.
    * Defaults to a dot mark; cell and text marks are also supported.
@@ -96,7 +96,7 @@ export interface DensityLineYOptions extends Omit<LineYOptions, 'y'> {
   type: 'lineY';
 }
 
-export interface DensityDotXOptions extends Omit<DotOptions, 'x'> {
+export interface DensityDotXOptions extends DotBaseOptions, DotYY, DotSymbol {
   /**
    * The basic mark type to use to render 1D density values. Defaults to an
    * areaX mark; lineX, dotX, and textX marks are also supported.
@@ -104,7 +104,7 @@ export interface DensityDotXOptions extends Omit<DotOptions, 'x'> {
   type: 'dotX';
 }
 
-export interface DensityDotYOptions extends Omit<DotOptions, 'y'> {
+export interface DensityDotYOptions extends DotBaseOptions, DotXX, DotSymbol {
   /**
    * The basic mark type to use to render 1D density values. Defaults to an
    * areaY mark; lineY, dot, and text marks are also supported.
