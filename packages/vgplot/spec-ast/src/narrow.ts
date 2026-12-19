@@ -1,4 +1,10 @@
 // oxlint-disable typescript/explicit-module-boundary-types
+
+function formatError(want: string, got: object, extra: string | undefined): string {
+  const msg = `Expected an instance of '${want}', but got '${got.constructor.name}'`;
+  return extra ? `${msg}\n${extra}` : msg;
+}
+
 /** Throw if `value instanceof type` fails. */
 export function assertType<T extends abstract new (...args: any) => any>(
   value: any,
@@ -6,9 +12,7 @@ export function assertType<T extends abstract new (...args: any) => any>(
   message?: string,
 ): asserts value is InstanceType<T> {
   if (!(value instanceof type)) {
-    const msg =
-      message ?? `Expected an instance of '${type.name}', but got '${value.constructor.name}'`;
-    throw new TypeError(msg);
+    throw new TypeError(formatError(type.name, value, message));
   }
 }
 
@@ -34,8 +38,5 @@ export function assertTypes<Ts extends abstract new (...args: any) => any>(
   if (types.some((type) => value instanceof type)) {
     return;
   }
-  const msg =
-    message ??
-    `Expected an instance of '${types.map((t) => t.name).join(' | ')}', but got '${value.constructor.name}'`;
-  throw new TypeError(msg);
+  throw new TypeError(formatError(types.map((t) => t.name).join(' | '), value, message));
 }
