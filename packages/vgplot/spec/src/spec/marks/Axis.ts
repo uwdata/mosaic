@@ -1,7 +1,7 @@
 import { ParamRef } from '../Param.js';
 import { Interval } from '../PlotTypes.js';
 import { MarkOptions } from './Marks.js';
-import { RuleXOptions, RuleYOptions } from './Rule.js';
+import { RuleXBaseOptions, RuleYBaseOptions } from './Rule.js';
 import { TextOptions } from './Text.js';
 import { TickXOptions, TickYOptions } from './Tick.js';
 
@@ -153,10 +153,10 @@ export interface AxisXOptions extends AxisOptions, TickXOptions {}
 export interface AxisYOptions extends AxisOptions, TickYOptions {}
 
 /** Options for the gridX and gridFx marks. */
-export interface GridXOptions extends GridOptions, Omit<RuleXOptions, 'interval'> {}
+export interface GridXOptions extends GridOptions, RuleXBaseOptions {}
 
 /** Options for the gridY and gridFy marks. */
-export interface GridYOptions extends GridOptions, Omit<RuleYOptions, 'interval'> {}
+export interface GridYOptions extends GridOptions, RuleYBaseOptions {}
 
 /** The axisX mark. */
 export interface AxisX extends AxisXOptions {

@@ -20,7 +20,7 @@ export type * from './Marks.js';
 export type * from './Raster.js';
 export type * from './Rect.js';
 export type * from './Regression.js';
-export type * from './Rule.js';
+export type { RuleX, RuleY, RuleXOptions, RuleYOptions } from './Rule.js';
 export type { Text, TextX, TextY, TextOptions, TextXOptions, TextYOptions } from './Text.js';
 export type * from './Tick.js';
 export type * from './Vector.js';
