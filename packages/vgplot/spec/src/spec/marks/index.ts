@@ -21,7 +21,7 @@ export type * from './Raster.js';
 export type * from './Rect.js';
 export type * from './Regression.js';
 export type * from './Rule.js';
-export type * from './Text.js';
+export type { Text, TextX, TextY, TextOptions, TextXOptions, TextYOptions } from './Text.js';
 export type * from './Tick.js';
 export type * from './Vector.js';
 export type * from './Waffle.js';
