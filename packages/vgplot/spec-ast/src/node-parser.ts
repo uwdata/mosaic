@@ -4,9 +4,6 @@ import * as tsg from 'ts-json-schema-generator';
 
 import { assertType } from './narrow.js';
 
-/** {@link tsg.MappedTypeNodeParser.createType} is where `Omit` ends up doing the expansion. */
-export const NOTES = '';
-
 /**
  * A different take on how to handle utility types.
  *
