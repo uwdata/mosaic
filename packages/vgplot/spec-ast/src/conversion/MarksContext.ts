@@ -1,4 +1,4 @@
-// oxlint-disable no-console unicorn/max-nested-calls no-continue
+// oxlint-disable no-console unicorn/max-nested-calls no-continue max-statements
 import * as tsg from 'ts-json-schema-generator';
 
 import { InterfaceMark, IntersectionsMark } from '../ir/marks.js';
@@ -133,12 +133,14 @@ export class MarksContext {
           const annOrObject = base.getType();
           // TODO @dangotbanned: track what's been seen, wrap both in the same interface style, next layer is when type manipulation comes in?
           assertTypes(annOrObject, [tsg.AnnotatedType, tsg.ObjectType]);
-          // oxlint-disable-next-line no-unused-vars
-          let obj, jsdoc;
+
+          let obj: tsg.ObjectType;
+          let annOrObjectUnwrap: tsg.BaseType | undefined;
+          let jsdoc = '';
           if (annOrObject instanceof tsg.AnnotatedType) {
-            ({ type: obj, jsdoc } = unwrapAnnotatedType(annOrObject));
-            if (!(obj instanceof tsg.ObjectType)) {
-              assertType(obj, tsg.AliasType);
+            ({ type: annOrObjectUnwrap, jsdoc } = unwrapAnnotatedType(annOrObject));
+            if (!(annOrObjectUnwrap instanceof tsg.ObjectType)) {
+              assertType(annOrObjectUnwrap, tsg.AliasType);
               /* See (https://github.com/uwdata/mosaic/pull/1486)
                * - `Exclude<DotOptions,"symbol">`is equivalent to `DotOptions`
                * - Need to handle (`Circle`,`Hexagon`) eventually
@@ -149,10 +151,9 @@ export class MarksContext {
               );
               continue;
             }
+            obj = annOrObjectUnwrap;
           } else {
-            // oxlint-disable-next-line no-useless-assignment
             obj = annOrObject;
-            jsdoc = '';
           }
           // keep going from here
           //obj.getBaseTypes;
