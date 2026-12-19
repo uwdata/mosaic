@@ -14,7 +14,7 @@ export type * from './Geo.js';
 export type * from './Hexbin.js';
 export type * from './Hexgrid.js';
 export type * from './Image.js';
-export type * from './Line.js';
+export type { Line, LineX, LineY, LineOptions, LineXOptions, LineYOptions } from './Line.js';
 export type * from './Link.js';
 export type * from './Marks.js';
 export type * from './Raster.js';
