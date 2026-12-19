@@ -13,6 +13,9 @@ export const VALUES = 'VALUES';
 
 export const ORDER_BY = 'ORDER_BY';
 export const CAST = 'CAST';
+export const TYPE = 'TYPE';
+export const TYPE_FIELD = 'TYPE_FIELD';
+export const ARRAY_TYPE = 'ARRAY_TYPE';
 export const CASE = 'CASE';
 export const WHEN = 'WHEN';
 export const COLLATE = 'COLLATE';
@@ -20,6 +23,7 @@ export const LAMBDA = 'LAMBDA';
 export const LAMBDA_VAR = 'LAMBDA_VAR';
 export const NAMED_ARG = 'NAMED_ARG';
 export const SUBSCRIPT = 'SUBSCRIPT';
+export const FIELD = 'FIELD';
 export const SLICE = 'SLICE';
 
 export const UNARY_OPERATOR = 'UNARY';
@@ -32,6 +36,7 @@ export const IN_OPERATOR = 'IN';
 export const QUANTIFIED_OPERATOR = 'QUANTIFIED';
 
 export const FUNCTION = 'FUNCTION';
+export const GROUPING_SETS = 'GROUPING_SETS';
 export const AGGREGATE = 'AGGREGATE';
 export const WINDOW = 'WINDOW';
 export const WINDOW_FUNCTION = 'WINDOW_FUNCTION';
@@ -51,6 +56,10 @@ export const SELECT_CLAUSE = 'SELECT_CLAUSE';
 export const FROM_CLAUSE = 'FROM_CLAUSE';
 export const JOIN_CLAUSE = 'JOIN_CLAUSE';
 export const SAMPLE_CLAUSE = 'SAMPLE_CLAUSE';
+export const PIVOT = 'PIVOT';
+export const PIVOT_COLUMN = 'PIVOT_COLUMN';
+export const UNPIVOT = 'UNPIVOT';
+export const UNPIVOT_COLUMN = 'UNPIVOT_COLUMN';
 
 export const SELECT_QUERY = 'SELECT_QUERY';
 export const PIVOT_QUERY = 'PIVOT_QUERY';
