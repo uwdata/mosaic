@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Query, ScalarSubqueryNode, TableRefNode, cast, column, columns, cross_join, star, count, FromClauseNode, gt, join, least, sql, sum } from '@uwdata/mosaic-sql';
+import { Query, ScalarSubqueryNode, TableRefNode, abs, add, avg, cast, column, columns, cross_join, star, count, div, floor, FromClauseNode, gt, join, least, max, min, mul, sql, sub, sum } from '@uwdata/mosaic-sql';
 import { subqueryPushdown } from '../src/preagg/subquery-pushdown.js';
 import { NodeConnector } from '../src/connectors/NodeConnector.js';
 import { decodeIPC } from '../src/index.js';
@@ -349,6 +349,85 @@ describe('subqueryPushdown', () => {
     expect(pushdown(q, 'data', ['a'])).toBe(
       'SELECT "b" AS "a", "a" AS "__active_a" FROM "data" UNION ALL SELECT "a", "a" AS "__active_a" FROM "data"'
     );
+  });
+
+  it('pushes columns into aggregate subqueries with merged aggregates', () => {
+    const q = Query
+      .select('k', { s: sum(mul(2, 'n')), lo: min('m'), hi: max('k') })
+      .from(Query.select('k', { n: count(), m: min('x') }).from('data').groupby('k'))
+      .groupby('k')
+      .orderby('s');
+    expect(subqueryPushdown(q, new TableRefNode('data'), ['a'])).not.toBeNull();
+    expect(`${q}`).toBe(
+      'SELECT "k", sum((2 * "n")) AS "s", min("m") AS "lo", max("k") AS "hi", "a" FROM (SELECT "k", count(*) AS "n", min("x") AS "m", "a" FROM "data" GROUP BY "k", "a") GROUP BY "k", "a" ORDER BY "s"'
+    );
+
+    const cte = Query
+      .with({ counts: Query.select({ n: count() }).from('data') })
+      .select({ total: add(1, sum(div('n', 10))) })
+      .from('counts');
+    expect(subqueryPushdown(cte, new TableRefNode('data'), ['a'])).not.toBeNull();
+
+    const reversed = Query
+      .select({ hi: max(sub(add('k', 20), 'm')), neg: max(mul(-2, 'm')), t: max(div(add('k', 'm'), -1)) })
+      .from(Query.select('k', { m: min('x') }).from('data').groupby('k'));
+    expect(subqueryPushdown(reversed, new TableRefNode('data'), ['a'])).not.toBeNull();
+  });
+
+  it('reports failure to regroup aggregate subqueries read by other expressions', () => {
+    const grouped = () => Query.select('k', { n: count(), m: min('x') }).from('data').groupby('k');
+    const push = (q: Query) => subqueryPushdown(q, new TableRefNode('data'), ['a']);
+    const outer = (...select: Parameters<typeof Query.select>) => Query.select(...select).from(grouped());
+
+    expect(push(outer({ b: floor(div('n', 10)), c: count() }).groupby('b'))).toBeNull();
+    expect(push(outer({ c: count() }))).toBeNull();
+    expect(push(outer({ s: sum('k') }))).toBeNull();
+    expect(push(outer({ s: sum(add('n', 1)) }))).toBeNull();
+    expect(push(outer({ s: avg('n') }))).toBeNull();
+    expect(push(outer({ s: max('n') }))).toBeNull();
+    expect(push(outer({ s: sum('m') }))).toBeNull();
+    expect(push(outer({ s: max('m') }))).toBeNull();
+    expect(push(outer({ s: min(sub(20, 'm')) }))).toBeNull();
+    expect(push(outer({ s: min(mul(-1, 'm')) }))).toBeNull();
+    expect(push(outer({ s: min(mul('k', 'm')) }))).toBeNull();
+    expect(push(outer({ s: min(add('m', 'm')) }))).toBeNull();
+    expect(push(outer({ s: min(abs('m')) }))).toBeNull();
+    expect(push(outer({ s: sum('n') }).where(gt('n', 1)))).toBeNull();
+    expect(push(outer({ s: sum(sql`"n"`) }))).toBeNull();
+    expect(push(outer({ s: sum('n').where(gt('k', 1)) }))).toBeNull();
+    expect(push(Query.select({ s: sum('n') }).from(grouped().having(gt(count(), 1))))).toBeNull();
+    expect(push(Query.select({ s: sum('n') }).from(Query.select('k', 'n').from(grouped())))).toBeNull();
+    expect(push(Query.select({ s: sum('n') }).from(Query.select({ n: sum('n') }).from(grouped())))).toBeNull();
+    expect(push(Query.select('n').from(grouped()))).toBeNull();
+  });
+
+  it('reports failure to regroup single-row aggregate subqueries read as rows', () => {
+    const sub = () => Query.select({ one: sql`1`, n: count(), m: min('x') }).from('data');
+    const push = (q: Query) => subqueryPushdown(q, new TableRefNode('data'), ['a']);
+    const outer = (...select: Parameters<typeof Query.select>) => Query.select(...select).from(sub());
+
+    expect(push(outer({ s: sum('n'), lo: min('m') }))).not.toBeNull();
+    expect(push(outer({ s: sum('n') }).groupby('one'))).toBeNull();
+    expect(push(outer({ s: sum('n') }).where(gt('one', 0)))).toBeNull();
+    expect(push(Query.select('one', { s: sum('n') }).from(sub()))).toBeNull();
+    expect(push(outer({ s: max('one') }))).toBeNull();
+    expect(push(outer({ s: max(add('one', 1)) }))).toBeNull();
+  });
+
+  it('pushes columns into aggregate subqueries that already group by them', () => {
+    const q = Query
+      .select({ b: floor(div('n', 10)), c: count() })
+      .from(Query.select('a', { n: count() }).from('data').groupby('a'))
+      .groupby('b');
+    expect(subqueryPushdown(q, new TableRefNode('data'), ['a'])).not.toBeNull();
+  });
+
+  it('reports failure to regroup pivot subqueries', () => {
+    const pivot = (groupby: string[]) => Query
+      .select({ s: sum('x') })
+      .from(Query.pivot('data').on('k').using(count()).groupby(groupby));
+    expect(subqueryPushdown(pivot(['g']), new TableRefNode('data'), ['a'])).toBeNull();
+    expect(subqueryPushdown(pivot(['g', 'a']), new TableRefNode('data'), ['a'])).not.toBeNull();
   });
 
   it('ignores scalar subqueries', () => {
