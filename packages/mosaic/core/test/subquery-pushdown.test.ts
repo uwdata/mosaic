@@ -401,6 +401,19 @@ describe('subqueryPushdown', () => {
     expect(push(Query.select('n').from(grouped()))).toBeNull();
   });
 
+  it('reports failure to regroup single-row aggregate subqueries read as rows', () => {
+    const sub = () => Query.select({ one: sql`1`, n: count(), m: min('x') }).from('data');
+    const push = (q: Query) => subqueryPushdown(q, new TableRefNode('data'), ['a']);
+    const outer = (...select: Parameters<typeof Query.select>) => Query.select(...select).from(sub());
+
+    expect(push(outer({ s: sum('n'), lo: min('m') }))).not.toBeNull();
+    expect(push(outer({ s: sum('n') }).groupby('one'))).toBeNull();
+    expect(push(outer({ s: sum('n') }).where(gt('one', 0)))).toBeNull();
+    expect(push(Query.select('one', { s: sum('n') }).from(sub()))).toBeNull();
+    expect(push(outer({ s: max('one') }))).toBeNull();
+    expect(push(outer({ s: max(add('one', 1)) }))).toBeNull();
+  });
+
   it('pushes columns into aggregate subqueries that already group by them', () => {
     const q = Query
       .select({ b: floor(div('n', 10)), c: count() })

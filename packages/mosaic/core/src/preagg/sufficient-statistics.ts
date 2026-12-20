@@ -19,6 +19,7 @@ export interface SketchOptions {
  *  expressions to include in the preaggregation table.
  * @param avg Global average query generator.
  * @param sketches Selects aggregates to approximate using mergeable sketches.
+ * @param zeroSums Sum aggregates that are zero, not null, over no rows.
  * @returns Output aggregate expression that uses preaggregated
  *  sufficient statistics to service updates.
  */
@@ -26,7 +27,8 @@ export function sufficientStatistics(
   node: AggregateNode,
   preagg: Record<string, ExprNode>,
   avg: (field: ColumnRefNode) => ExprNode,
-  sketches: SketchOptions = {}
+  sketches: SketchOptions = {},
+  zeroSums: Set<AggregateNode> = new Set()
 ): ExprNode | null {
   const expr = sketchStatistics(node, preagg, sketches);
   if (expr) return expr;
@@ -39,7 +41,7 @@ export function sufficientStatistics(
     case 'count_star':
       return sumCountExpr(preagg, node);
     case 'sum':
-      return sumExpr(preagg, node);
+      return zeroSums.has(node) ? sumCountExpr(preagg, node) : sumExpr(preagg, node);
     case 'avg':
       return avgExpr(preagg, node);
     case 'geomean':

@@ -1,7 +1,7 @@
 import { AggregateNode, BinaryOpNode, ColumnsNode, FragmentNode, LiteralNode, PositionalRefNode, ScalarSubqueryNode, VerbatimNode, WindowNode, isAggregateExpression, isColumnRef, isQuery, isSelectQuery, isTableRef, walk, type ExprNode, type Query, type SelectQuery, type SQLNode } from '@uwdata/mosaic-sql';
 import { isWildcard, nameEquals, queryScope, resolveRelation } from './lineage.js';
 
-type ColumnKind = 'key' | 'sum' | 'min' | 'max' | 'opaque';
+type ColumnKind = 'key' | 'count' | 'sum' | 'min' | 'max' | 'opaque';
 
 /**
  * Test if a query performs aggregation.
@@ -25,6 +25,27 @@ export function isAggregateQuery(query: SelectQuery): boolean {
  * @returns The subquery, or undefined if there is no such subquery.
  */
 export function reaggregableSubquery(query: Query): SelectQuery | undefined {
+  return reaggregation(query)?.subquery;
+}
+
+/**
+ * Find the sums of an outer aggregate query that are zero, not null, when
+ * no rows reach its aggregate subquery. A subquery without GROUP BY emits
+ * one row with zero-valued counts even for empty input, but emits no rows
+ * once it is grouped by pushed down columns.
+ * @param query The outer query.
+ * @returns The sum aggregates over counts of a subquery without GROUP BY.
+ */
+export function zeroSums(query: Query): Set<AggregateNode> {
+  return reaggregation(query)?.zeroSums ?? new Set();
+}
+
+interface Reaggregation {
+  subquery: SelectQuery;
+  zeroSums: Set<AggregateNode>;
+}
+
+function reaggregation(query: Query): Reaggregation | undefined {
   if (!isSelectQuery(query) || query._from.length !== 1 || query._sample) return;
   if (!isAggregateQuery(query)) return;
   const rel = resolveRelation(query._from[0], queryScope(query));
@@ -32,6 +53,14 @@ export function reaggregableSubquery(query: Query): SelectQuery | undefined {
   const sub = rel.query;
   const kinds = subqueryColumns(sub);
   if (!kinds) return;
+
+  // a subquery without GROUP BY emits one row even for empty input, which
+  // grouping removes: only sums of counts can then restore the results,
+  // and only if the outer query neither groups nor filters that row
+  const single = !sub._groupby.length;
+  if (single && (query._groupby.length || query._where.length
+    || query._select.some(c => !isAggregateExpression(c.expr)))) return;
+  const zeroSums = new Set<AggregateNode>();
 
   const aliases = query._select.map(c => c.alias);
   const kind = (name: string): ColumnKind | undefined =>
@@ -42,7 +71,9 @@ export function reaggregableSubquery(query: Query): SelectQuery | undefined {
     if (!ok) return -1;
     if (unanalyzable(node)) return (ok = false, -1);
     if (node instanceof AggregateNode && !(parent instanceof WindowNode)) {
-      ok = mergesAggregate(node, kind);
+      const merged = mergedKind(node, kind);
+      ok = !!merged && !(single && merged === 'key');
+      if (single && merged === 'count') zeroSums.add(node);
       return 1;
     }
     if (isColumnRef(node)) {
@@ -54,7 +85,7 @@ export function reaggregableSubquery(query: Query): SelectQuery | undefined {
     query._having, query._qualify, query._orderby, query._window].forEach(list => {
     list.forEach(node => walk(node, visit));
   });
-  return ok ? sub : undefined;
+  return ok ? { subquery: sub, zeroSums } : undefined;
 }
 
 function subqueryColumns(q: SelectQuery): [string, ColumnKind][] | undefined {
@@ -68,7 +99,7 @@ function subqueryColumns(q: SelectQuery): [string, ColumnKind][] | undefined {
 function columnKind(expr: ExprNode): ColumnKind {
   if (expr instanceof AggregateNode && !expr.isDistinct) {
     switch (expr.name.toLowerCase()) {
-      case 'count':
+      case 'count': return 'count';
       case 'sum': return 'sum';
       case 'min': return 'min';
       case 'max': return 'max';
@@ -77,14 +108,14 @@ function columnKind(expr: ExprNode): ColumnKind {
   return isAggregateExpression(expr) ? 'opaque' : 'key';
 }
 
-function mergesAggregate(node: AggregateNode, kind: (name: string) => ColumnKind | undefined): boolean {
-  if (node.filter || node.args.length !== 1) return false;
+function mergedKind(node: AggregateNode, kind: (name: string) => ColumnKind | undefined): ColumnKind | undefined {
+  if (node.filter || node.args.length !== 1) return;
   const name = node.name.toLowerCase();
   const [arg] = node.args;
-  if (name === 'sum') return !node.isDistinct && isSumOperand(arg, kind);
-  if (name !== 'min' && name !== 'max') return false;
+  if (name === 'sum') return node.isDistinct ? undefined : sumOperand(arg, kind);
+  if (name !== 'min' && name !== 'max') return;
   const dir = extremum(arg, kind);
-  return dir === 0 || dir === (name === 'max' ? 1 : -1);
+  return dir === 0 ? 'key' : dir === (name === 'max' ? 1 : -1) ? name : undefined;
 }
 
 /**
@@ -128,15 +159,19 @@ function readsKeysOnly(node: ExprNode, kind: (name: string) => ColumnKind | unde
   return ok;
 }
 
-function isSumOperand(node: ExprNode, kind: (name: string) => ColumnKind | undefined): boolean {
-  if (isColumnRef(node)) return kind(node.column) === 'sum';
-  if (!(node instanceof BinaryOpNode)) return false;
+function sumOperand(node: ExprNode, kind: (name: string) => ColumnKind | undefined): ColumnKind | undefined {
+  if (isColumnRef(node)) {
+    const k = kind(node.column);
+    return k === 'count' || k === 'sum' ? k : undefined;
+  }
+  if (!(node instanceof BinaryOpNode)) return;
   const { op, left, right } = node;
   if (op === '*') {
-    return (isNumber(left) && isSumOperand(right, kind))
-      || (isNumber(right) && isSumOperand(left, kind));
+    return isNumber(left) ? sumOperand(right, kind)
+      : isNumber(right) ? sumOperand(left, kind)
+      : undefined;
   }
-  return op === '/' && isNumber(right) && isSumOperand(left, kind);
+  if (op === '/' && isNumber(right)) return sumOperand(left, kind);
 }
 
 function isNumber(node: ExprNode): node is LiteralNode & { value: number } {
