@@ -1,4 +1,5 @@
 import type { ExprNode } from './node.js';
+import type { Query } from './query.js';
 import { PIVOT, PIVOT_COLUMN, UNPIVOT, UNPIVOT_COLUMN } from '../constants.js';
 import { FromNode } from './from.js';
 import { SQLNode } from './node.js';
@@ -24,6 +25,12 @@ export class PivotColumnNode extends SQLNode {
   readonly values: PivotEntry[];
   /** The name of an ENUM type whose values to make columns for, in place of a list. */
   readonly enumType?: string;
+  /**
+   * A query whose rows are the values to make columns for, in place of a
+   * list. Only a PIVOT statement (a `PivotQuery`) takes a query here; the
+   * table form in a FROM clause does not.
+   */
+  readonly query?: Query;
 
   /**
    * Instantiate a pivot column node.
@@ -31,12 +38,15 @@ export class PivotColumnNode extends SQLNode {
    * @param values The values to make columns for.
    * @param enumType The name of an ENUM type whose values to use, in place
    *  of a list of values.
+   * @param query A query whose rows are the values to use, in place of a
+   *  list of values. Only for the `ON` clause of a `PivotQuery`.
    */
-  constructor(exprs: ExprNode[], values: PivotEntry[], enumType?: string) {
+  constructor(exprs: ExprNode[], values: PivotEntry[], enumType?: string, query?: Query) {
     super(PIVOT_COLUMN);
     this.exprs = exprs;
     this.values = values;
     this.enumType = enumType;
+    this.query = query;
   }
 }
 

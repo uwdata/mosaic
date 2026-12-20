@@ -8,6 +8,7 @@ import { isArray, isParamLike, isString } from '../util/type-check.js';
 import { isColumnRef } from './column-ref.js';
 import { FromClauseNode, FromNode } from './from.js';
 import { ExprNode, SQLNode, isNode } from './node.js';
+import { PivotColumnNode } from './pivot.js';
 import { SampleClauseNode } from './sample.js';
 import { SelectClauseNode } from './select.js';
 import { isTableRef, TableRefNode } from './table-ref.js';
@@ -268,8 +269,11 @@ export class Query extends ExprNode {
 export class PivotQuery extends Query {
   /** The relation to pivot. */
   readonly source: SQLNode;
-  /** The expressions whose values determine pivot output columns. */
-  _on: ExprNode[] = [];
+  /**
+   * The expressions whose values determine pivot output columns. A pivot
+   * column node is an expression with its own values: `expr IN (values)`.
+   */
+  _on: (ExprNode | PivotColumnNode)[] = [];
   /** The literal values that constrain and order pivot output columns. */
   _in: ExprNode[] = [];
   /** The aggregate expressions used to populate pivot output cells. */
@@ -291,7 +295,9 @@ export class PivotQuery extends Query {
    * @param expr Expressions to add.
    */
   on(...expr: PivotOnExpr[]): this {
-    this._on = this._on.concat(nodeList(expr));
+    this._on = this._on.concat(
+      expr.flat().map(e => e instanceof PivotColumnNode ? e : asNode(e))
+    );
     return this;
   }
 

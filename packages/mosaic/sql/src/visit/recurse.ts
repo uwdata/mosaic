@@ -87,7 +87,7 @@ export const recurse: Record<string, string[]> = {
   [ORDER_BY]: ['expr'],
   [PARAM]: ['value'],
   [PIVOT]: ['source', 'aggregates', 'columns'],
-  [PIVOT_COLUMN]: ['exprs', 'values'],
+  [PIVOT_COLUMN]: ['exprs', 'values', 'query'],
   [UNPIVOT]: ['source', 'columns'],
   [UNPIVOT_COLUMN]: ['entries'],
   [PIVOT_QUERY]: ['_with', 'source', '_on', '_in', '_using', '_groupby', '_orderby'],

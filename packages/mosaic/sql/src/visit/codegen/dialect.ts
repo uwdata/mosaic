@@ -210,10 +210,11 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
   }
 
   visitPivotColumn(node: PivotColumnNode): string {
-    const { exprs, values, enumType } = node;
+    const { exprs, values, enumType, query } = node;
     const list = this.mapToString(exprs);
     const header = list.length === 1 ? list[0] : `(${list.join(', ')})`;
-    const target = enumType != null
+    const target = query ? `(${this.toString(query)})`
+      : enumType != null
       ? quoteIdentifier(enumType)
       : `(${values.map(v => this.namedEntry(v)).join(', ')})`;
     return `${header} IN ${target}`;
@@ -229,6 +230,14 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
   visitUnpivotColumn(node: UnpivotColumnNode): string {
     const { names, entries } = node;
     return `${nameList(names)} IN (${entries.map(e => this.namedEntry(e)).join(', ')})`;
+  }
+
+  /**
+   * Test if a FROM entry prints as a join or a pivot with no parentheses
+   * around it.
+   */
+  isBareJoinOrPivot(node: SQLNode): boolean {
+    return isBareJoin(node) || isBarePivot(node);
   }
 
   /**

@@ -141,7 +141,10 @@ export class DuckDBCodeGenerator extends SQLDialectCodeGenerator {
   visitPivotQuery(node: PivotQuery): string {
     const { source, _on, _in, _using, _groupby } = node;
 
-    const ref = isQuery(source) ? `(${this.toString(source)})` : this.toString(source);
+    // a join or a pivot would read on into the clauses of this statement
+    const ref = isQuery(source) || this.isBareJoinOrPivot(source)
+      ? `(${this.toString(source)})`
+      : this.toString(source);
     const sql: string[] = [];
 
     // PIVOT
@@ -159,7 +162,9 @@ export class DuckDBCodeGenerator extends SQLDialectCodeGenerator {
 
     // USING
     if (_using.length) {
-      sql.push(`USING ${this.mapToString(_using).join(', ')}`);
+      // a name is written even if it is that of the column it names
+      const using = _using.map(u => u.alias ? this.namedEntry(u) : this.toString(u.expr));
+      sql.push(`USING ${using.join(', ')}`);
     }
 
     // GROUP BY

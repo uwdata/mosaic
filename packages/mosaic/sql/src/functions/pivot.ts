@@ -1,5 +1,6 @@
 import type { FromNode } from '../ast/from.js';
 import type { ExprNode } from '../ast/node.js';
+import { isQuery, type Query } from '../ast/query.js';
 import { PivotColumnNode, PivotNode, UnpivotColumnNode, UnpivotNode, type PivotEntry } from '../ast/pivot.js';
 import { SelectClauseNode } from '../ast/select.js';
 import { asFrom, asNode } from '../util/ast.js';
@@ -26,12 +27,17 @@ const asValue = (value: unknown) => value instanceof Object ? asNode(value) : li
  *  column names.
  * @param values The values to make columns for, or the name of an ENUM type
  *  whose values to use. Plain JavaScript values are read as literals. An
- *  object gives the names of the columns as its keys.
+ *  object gives the names of the columns as its keys. A query gives the
+ *  values as its rows, which only the `ON` clause of a `PivotQuery` takes.
  */
-export function pivotColumn(expr: MaybeArray<string | ExprNode>, values: Entries | string) {
+export function pivotColumn(
+  expr: MaybeArray<string | ExprNode>,
+  values: Entries | string | Query
+) {
   const exprs = [expr].flat().map(asNode);
   return typeof values === 'string'
     ? new PivotColumnNode(exprs, [], values)
+    : isQuery(values) ? new PivotColumnNode(exprs, [], undefined, values)
     : new PivotColumnNode(exprs, entries(values, asValue));
 }
 

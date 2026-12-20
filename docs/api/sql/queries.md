@@ -105,6 +105,17 @@ A `PivotQuery` also supports the shared `Query` methods `with`, `orderby`, `setO
 
 Add `ON` expressions whose values determine pivot output columns and return this query instance.
 The _expressions_ may be column name strings, [`column`](./expressions#column) references, or other SQL expressions.
+DuckDB finds the values of such an expression when it runs the query, and makes a column for each.
+To give an expression its own values, pass the result of `pivotColumn(expr, values)`, where _values_ is an array of values, the name of an `ENUM` type, or a query whose rows are the values:
+
+``` js
+// PIVOT "sales" ON "year" IN (2020, 2021), "region" USING sum("amount")
+Query.pivot("sales").on(pivotColumn("year", [2020, 2021]), "region").using(sum("amount"))
+
+// PIVOT "sales" ON "region" IN (SELECT "name" FROM "regions") USING sum("amount")
+Query.pivot("sales").on(pivotColumn("region", Query.from("regions").select("name"))).using(sum("amount"))
+```
+
 This method is additive: any previously defined `ON` expressions will still remain.
 
 ### in
