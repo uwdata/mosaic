@@ -20,23 +20,49 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Setup pnpm
+      - &setup-pnpm
+        name: Setup pnpm
         uses: pnpm/action-setup@v6
 
-      - name: Setup node
+      - &setup-node
+        name: Setup node
         uses: actions/setup-node@v7
         with:
           node-version: "22.x"
           cache: "pnpm"
-          cache-dependency-path: |
-            pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
 
-      - name: Install Node dependencies
+      - &install-dependencies
+        name: Install Node dependencies
         run: pnpm install --frozen-lockfile
 
       - run: pnpm run lint
       - run: pnpm run build
       - run: pnpm run test
+
+  docs:
+    name: Check docs and ClickHouse
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Resolve the uv cache key before pnpm creates thousands of paths under node_modules.
+      - &setup-uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          version: ">=0.12.0"
+          enable-cache: true
+          cache-dependency-glob: |
+            uv.lock
+            **/pyproject.toml
+
+      - *setup-pnpm
+      - *setup-node
+      - *install-dependencies
+
+      - run: pnpm run build
       - run: pnpm run docs:build
 
       - name: Install ClickHouse Local
@@ -60,14 +86,6 @@ jobs:
         env:
           CLICKHOUSE_BIN: /tmp/clickhouse
 
-      - uses: astral-sh/setup-uv@v7
-        with:
-          version: ">=0.12.0"
-          enable-cache: true
-          cache-dependency-glob: |
-            uv.lock
-            **/pyproject.toml
-
       - name: Verify generated spec outputs do not change
         run: |
           pnpm run docs:examples
@@ -89,19 +107,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-
-      - name: Setup node
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22.x"
-          cache: "pnpm"
-          cache-dependency-path: |
-            pnpm-lock.yaml
-
-      - name: Install Node dependencies
-        run: pnpm install --frozen-lockfile
+      - *setup-pnpm
+      - *setup-node
+      - *install-dependencies
 
       - run: pnpm run build
       - run: pnpm -F @uwdata/mosaic-spec test:visual
@@ -123,13 +131,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: astral-sh/setup-uv@v7
-        with:
-          version: ">=0.12.0"
-          enable-cache: true
-          cache-dependency-glob: |
-            uv.lock
-            **/pyproject.toml
+      - *setup-uv
 
       - name: Format and lint
         run: |
