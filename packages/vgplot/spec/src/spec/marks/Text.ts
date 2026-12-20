@@ -5,20 +5,7 @@ import {
   MarkDataOptional, MarkOptions, TextStyles
 } from './Marks.js';
 
-/** Options for the text mark. */
-export interface TextOptions extends MarkOptions, TextStyles {
-  /**
-   * The horizontal position channel specifying the text’s anchor point,
-   * typically bound to the *x* scale.
-   */
-  x?: ChannelValueSpec;
-
-  /**
-   * The vertical position channel specifying the text’s anchor point, typically
-   * bound to the *y* scale.
-   */
-  y?: ChannelValueSpec;
-
+export interface TextBaseOptions extends MarkOptions, TextStyles {
   /**
    * An optional ordinal channel for grouping data into series.
    */
@@ -56,8 +43,27 @@ export interface TextOptions extends MarkOptions, TextStyles {
   rotate?: ChannelValue | ParamRef;
 }
 
+export interface TextYY {
+  /**
+   * The vertical position channel specifying the text’s anchor point, typically
+   * bound to the *y* scale.
+   */
+  y?: ChannelValueSpec;
+}
+
+export interface TextXX {
+  /**
+   * The horizontal position channel specifying the text’s anchor point,
+   * typically bound to the *x* scale.
+   */
+  x?: ChannelValueSpec;
+}
+
+/** Options for the text mark. */
+export interface TextOptions extends TextBaseOptions, TextXX, TextYY { }
+
 /** Options for the textX mark. */
-export interface TextXOptions extends Omit<TextOptions, 'y'> {
+export interface TextXOptions extends TextBaseOptions, TextXX {
   /**
    * The vertical position of the text’s anchor point, typically bound to the
    * *y* scale.
@@ -72,7 +78,7 @@ export interface TextXOptions extends Omit<TextOptions, 'y'> {
 }
 
 /** Options for the textY mark. */
-export interface TextYOptions extends Omit<TextOptions, 'x'> {
+export interface TextYOptions extends TextBaseOptions, TextYY {
   /**
    * The horizontal position of the text’s anchor point, typically bound to the
    * *x* scale.
