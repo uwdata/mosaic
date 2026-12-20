@@ -173,6 +173,25 @@ export type SelectFilter =
   | 'nearestX'
   | 'nearestY';
 
+export type FacetAnchor =
+  | 'top'
+  | 'right'
+  | 'bottom'
+  | 'left'
+  | 'top-left'
+  | 'top-right'
+  | 'bottom-left'
+  | 'bottom-right'
+  | 'top-empty'
+  | 'right-empty'
+  | 'bottom-empty'
+  | 'left-empty'
+  | 'empty'
+  | null
+  | ParamRef;
+
+export type Facet = 'auto' | 'include' | 'exclude' | 'super' | boolean | null | ParamRef;
+
 export interface MarkData {
   /**
    * The data source for the mark.
@@ -291,7 +310,7 @@ export interface MarkOptions {
    *
    * [1]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map
    */
-  facet?: 'auto' | 'include' | 'exclude' | 'super' | boolean | null | ParamRef;
+  facet?: Facet;
 
   /**
    * How to place the mark with respect to facets; one of:
@@ -304,22 +323,7 @@ export interface MarkOptions {
    *   the given side: either the margin, or an empty facet
    * - *empty* - display the mark in empty facets only
    */
-  facetAnchor?:
-    | 'top'
-    | 'right'
-    | 'bottom'
-    | 'left'
-    | 'top-left'
-    | 'top-right'
-    | 'bottom-left'
-    | 'bottom-right'
-    | 'top-empty'
-    | 'right-empty'
-    | 'bottom-empty'
-    | 'left-empty'
-    | 'empty'
-    | null
-    | ParamRef;
+  facetAnchor?: FacetAnchor;
 
   /**
    * Shorthand to set the same default for all four mark margins: **marginTop**,
@@ -624,6 +628,17 @@ export interface InsetTopBottom {
 /** Options for insetting rectangular shapes. */
 export interface InsetOptions extends Inset, InsetLeftRight, InsetTopBottom { }
 
+export type TextOverflow =
+  | null
+  | 'clip'
+  | 'ellipsis'
+  | 'clip-start'
+  | 'clip-end'
+  | 'ellipsis-start'
+  | 'ellipsis-middle'
+  | 'ellipsis-end'
+  | ParamRef;
+
 /** Options for styling text (independent of anchor position). */
 export interface TextStyles {
   /**
@@ -669,16 +684,7 @@ export interface TextStyles {
    * If no **title** was specified, if text requires truncation, a title
    * containing the non-truncated text will be implicitly added.
    */
-  textOverflow?:
-    | null
-    | 'clip'
-    | 'ellipsis'
-    | 'clip-start'
-    | 'clip-end'
-    | 'ellipsis-start'
-    | 'ellipsis-middle'
-    | 'ellipsis-end'
-    | ParamRef;
+  textOverflow?: TextOverflow;
 
   /**
    * If true, changes the default **fontFamily** to *monospace*, and uses
@@ -729,6 +735,8 @@ export interface TextStyles {
    */
   fontWeight?: string | number | ParamRef;
 }
+
+export type TipFormat = { [name in ChannelName]?: boolean | string | ParamRef };
 
 /** Options for the tip mark. */
 export interface TipOptions extends MarkOptions, TextStyles {
@@ -802,9 +810,7 @@ export interface TipOptions extends MarkOptions, TextStyles {
    * is interpreted as a (UTC) time format for temporal channels, and otherwise
    * a number format.
    */
-  format?: {
-    [name in ChannelName]?: boolean | string | ParamRef
-  };
+  format?: TipFormat;
 
   /** The image filter for the tip’s box; defaults to a drop shadow. */
   pathFilter?: string | ParamRef;
@@ -1020,6 +1026,8 @@ export type MarkerName =
   | 'tick-x'
   | 'tick-y';
 
+export type Marker = MarkerName | 'none' | boolean | null | ParamRef;
+
 /** Options for marks that support markers, such as lines and links. */
 export interface MarkerOptions {
   /**
@@ -1031,7 +1039,7 @@ export interface MarkerOptions {
    * * true - alias for *circle-fill*
    * * false or null - alias for *none*
    */
-  marker?: MarkerName | 'none' | boolean | null | ParamRef;
+  marker?: Marker;
 
   /**
    * The marker for the starting point of a line segment; one of:
@@ -1041,7 +1049,7 @@ export interface MarkerOptions {
    * * true - alias for *circle-fill*
    * * false or null - alias for *none*
    */
-  markerStart?: MarkerName | 'none' | boolean | null | ParamRef;
+  markerStart?: Marker;
 
   /**
    * The marker for any middle (interior) points of a line segment. If the line
@@ -1053,7 +1061,7 @@ export interface MarkerOptions {
    * * false or null - alias for *none*
    * * a function - a custom marker function; see below
    */
-  markerMid?: MarkerName | 'none' | boolean | null | ParamRef;
+  markerMid?: Marker;
 
   /**
    * The marker for the ending point of a line segment; one of:
@@ -1063,5 +1071,5 @@ export interface MarkerOptions {
    * * true - alias for *circle-fill*
    * * false or null - alias for *none*
    */
-  markerEnd?: MarkerName | 'none' | boolean | null | ParamRef;
+  markerEnd?: Marker;
 }
