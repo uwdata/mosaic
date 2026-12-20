@@ -16,14 +16,13 @@ describe('TipOptions', () => {
       tip: {
         x: 'a',
         format: { x: '$Number' },
-        // An error should be here once fixed
+        // @ts-expect-error `tip.tip.tip.tip` is not allowed
         tip: { x: 'b', tip: { x: 'c', tip: { x: 'd', tip: { x: 'e', tip: { x: 'f' } } } } },
       },
     };
 
     expectTypeOf<Line>().toHaveProperty('tip');
 
-    // @ts-expect-error Fix the bug and this will be unused
     expectTypeOf<Line['tip']>().extract<AnyObject>().not.toHaveProperty('tip');
   });
 });
