@@ -1,14 +1,14 @@
 import { ParamRef } from '../Param.js';
-import { AreaXOptions, AreaYOptions } from './Area.js';
-import { DotOptions } from './Dot.js';
-import { LineXOptions, LineYOptions } from './Line.js';
+import { AreaBaseOptions, AreaXY, AreaYX } from './Area.js';
+import { DotBaseOptions, DotSymbol, DotXX, DotYY } from './Dot.js';
+import { LineBaseOptions, LineXY, LineYX } from './Line.js';
 import { MarkData, MarkOptions, TextStyles } from './Marks.js';
 import { Grid2DOptions } from './Raster.js';
-import { TextOptions } from './Text.js';
+import { TextBaseOptions, TextXX, TextYY } from './Text.js';
 
 // Density2D
 
-export interface Density2DOptions extends MarkOptions, Omit<DotOptions, 'x' | 'y'>, TextStyles, Grid2DOptions {
+export interface Density2DOptions extends MarkOptions, DotBaseOptions, DotSymbol, TextStyles, Grid2DOptions {
   /**
    * The basic mark type to use to render 2D density values.
    * Defaults to a dot mark; cell and text marks are also supported.
@@ -54,7 +54,7 @@ export interface Density1DOptions {
   normalize?: boolean | 'max' | 'sum' | 'none' | ParamRef;
 }
 
-export interface DensityAreaXOptions extends Omit<AreaXOptions, 'x' | 'x1' | 'x2'> {
+export interface DensityAreaXOptions extends AreaBaseOptions, AreaXY {
   /**
    * The basic mark type to use to render 1D density values. Defaults to an
    * areaX mark; lineX, dotX, and textX marks are also supported.
@@ -67,7 +67,7 @@ export interface DensityAreaXOptions extends Omit<AreaXOptions, 'x' | 'x1' | 'x2
   stack?: boolean | ParamRef;
 }
 
-export interface DensityAreaYOptions extends Omit<AreaYOptions, 'y' | 'y1' | 'y2'> {
+export interface DensityAreaYOptions extends AreaBaseOptions, AreaYX {
   /**
    * The basic mark type to use to render 1D density values. Defaults to an
    * areaY mark; lineY, dot, and text marks are also supported.
@@ -80,7 +80,7 @@ export interface DensityAreaYOptions extends Omit<AreaYOptions, 'y' | 'y1' | 'y2
   stack?: boolean | ParamRef;
 }
 
-export interface DensityLineXOptions extends Omit<LineXOptions, 'x' | 'x1' | 'x2'> {
+export interface DensityLineXOptions extends LineBaseOptions, LineXY {
   /**
    * The basic mark type to use to render 1D density values. Defaults to an
    * areaX mark; lineX, dotX, and textX marks are also supported.
@@ -88,7 +88,7 @@ export interface DensityLineXOptions extends Omit<LineXOptions, 'x' | 'x1' | 'x2
   type: 'lineX';
 }
 
-export interface DensityLineYOptions extends Omit<LineYOptions, 'y' | 'y1' | 'y2'> {
+export interface DensityLineYOptions extends LineBaseOptions, LineYX {
   /**
    * The basic mark type to use to render 1D density values. Defaults to an
    * areaY mark; lineY, dot, and text marks are also supported.
@@ -96,7 +96,7 @@ export interface DensityLineYOptions extends Omit<LineYOptions, 'y' | 'y1' | 'y2
   type: 'lineY';
 }
 
-export interface DensityDotXOptions extends Omit<DotOptions, 'x'> {
+export interface DensityDotXOptions extends DotBaseOptions, DotYY, DotSymbol {
   /**
    * The basic mark type to use to render 1D density values. Defaults to an
    * areaX mark; lineX, dotX, and textX marks are also supported.
@@ -104,7 +104,7 @@ export interface DensityDotXOptions extends Omit<DotOptions, 'x'> {
   type: 'dotX';
 }
 
-export interface DensityDotYOptions extends Omit<DotOptions, 'y'> {
+export interface DensityDotYOptions extends DotBaseOptions, DotXX, DotSymbol {
   /**
    * The basic mark type to use to render 1D density values. Defaults to an
    * areaY mark; lineY, dot, and text marks are also supported.
@@ -112,7 +112,7 @@ export interface DensityDotYOptions extends Omit<DotOptions, 'y'> {
   type: 'dot' | 'dotY' | 'circle' | 'hexagon';
 }
 
-export interface DensityTextXOptions extends Omit<TextOptions, 'x'> {
+export interface DensityTextXOptions extends TextBaseOptions, TextYY {
   /**
    * The basic mark type to use to render 1D density values. Defaults to an
    * areaX mark; lineX, dotX, and textX marks are also supported.
@@ -120,7 +120,7 @@ export interface DensityTextXOptions extends Omit<TextOptions, 'x'> {
   type: 'textX';
 }
 
-export interface DensityTextYOptions extends Omit<TextOptions, 'y'> {
+export interface DensityTextYOptions extends TextBaseOptions, TextXX {
   /**
    * The basic mark type to use to render 1D density values. Defaults to an
    * areaY mark; lineY, dot, and text marks are also supported.

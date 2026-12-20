@@ -38,7 +38,7 @@ The browser demo requires `server` support; check that `clickhouse server --help
 
 In one terminal, run `pnpm server:clickhouse`. In another, run `pnpm dev` and open `/dev/index.html` at the URL Vite prints. Choose **ClickHouse**, then an enabled example.
 
-The demo supports a subset of examples with pre-aggregation disabled.
+The demo supports a subset of examples.
 
 The ClickHouse tests are not part of `pnpm test`. Run them with:
 
