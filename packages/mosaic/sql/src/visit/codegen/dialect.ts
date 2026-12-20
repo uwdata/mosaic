@@ -201,7 +201,7 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
 
   visitPivot(node: PivotNode): string {
     const { source, aggregates, columns, groupby } = node;
-    const aggs = aggregates.map(a => this.pivotEntry(a)).join(', ');
+    const aggs = aggregates.map(a => this.namedEntry(a)).join(', ');
     const cols = this.mapToString(columns).join(' ');
     const group = groupby.length
       ? ` GROUP BY ${groupby.map(quoteIdentifier).join(', ')}`
@@ -215,7 +215,7 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
     const header = list.length === 1 ? list[0] : `(${list.join(', ')})`;
     const target = enumType != null
       ? quoteIdentifier(enumType)
-      : `(${values.map(v => this.pivotEntry(v)).join(', ')})`;
+      : `(${values.map(v => this.namedEntry(v)).join(', ')})`;
     return `${header} IN ${target}`;
   }
 
@@ -228,14 +228,15 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
 
   visitUnpivotColumn(node: UnpivotColumnNode): string {
     const { names, entries } = node;
-    return `${nameList(names)} IN (${entries.map(e => this.pivotEntry(e)).join(', ')})`;
+    return `${nameList(names)} IN (${entries.map(e => this.namedEntry(e)).join(', ')})`;
   }
 
   /**
-   * Print a pivot aggregate, value or column, with its name if it has one.
-   * Unlike in a SELECT list, a name is never left out.
+   * Print a pivot aggregate, value or column, or an entry of USING KEY,
+   * with its name if it has one. Unlike in a SELECT list, a name is never
+   * left out.
    */
-  pivotEntry(node: PivotEntry): string {
+  namedEntry(node: PivotEntry): string {
     if (node.type !== SELECT_CLAUSE) return this.toString(node);
     const { expr, alias } = node as SelectClauseNode;
     return `${this.toString(expr)} AS ${quoteIdentifier(alias)}`;
@@ -473,7 +474,7 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
       ? `(${columnNames.map(quoteIdentifier).join(', ')})`
       : '';
     const key = usingKey?.length
-      ? ` USING KEY (${this.mapToString(usingKey).join(', ')})`
+      ? ` USING KEY (${usingKey.map(k => this.namedEntry(k)).join(', ')})`
       : '';
     const mat = materialized === true ? 'MATERIALIZED '
       : materialized === false ? 'NOT MATERIALIZED '

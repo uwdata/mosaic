@@ -1,5 +1,6 @@
-import type { ExprNode } from '../ast/node.js';
 import type { Query } from '../ast/query.js';
+import { ExprNode } from '../ast/node.js';
+import { SelectClauseNode } from '../ast/select.js';
 import { WithClauseNode } from '../ast/with.js';
 import { asNode } from '../util/ast.js';
 
@@ -32,9 +33,10 @@ interface RecursiveCTEOptions {
    * The entries of a USING KEY clause: the key columns, and optionally
    * aggregates that combine the rows that share a key. Strings are column
    * names. Without aggregates, a row produced by a later iteration replaces
-   * the row with the same key values.
+   * the row with the same key values. An object gives a name to each of
+   * its entries as its key, as in `{ v: max('v') }` for `max(v) AS v`.
    */
-  usingKey?: (string | ExprNode)[];
+  usingKey?: (string | ExprNode | SelectClauseNode | Record<string, string | ExprNode>)[];
 }
 
 /**
@@ -58,6 +60,10 @@ export function recursive_cte(
     materialized,
     columnNames,
     true,
-    usingKey.map(asNode)
+    usingKey.flatMap(entry => {
+      return entry instanceof SelectClauseNode ? [entry]
+        : typeof entry === 'string' || entry instanceof ExprNode ? [asNode(entry)]
+        : Object.entries(entry).map(([name, v]) => new SelectClauseNode(asNode(v), name));
+    })
   );
 }

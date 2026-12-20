@@ -1,5 +1,5 @@
 import { expect, describe, it } from 'vitest';
-import { Query, add, collectColumns, cte, deepClone, lt, max, recursive_cte, values } from '../src/index.js';
+import { Query, SelectClauseNode, add, collectColumns, column, cte, deepClone, lt, max, recursive_cte, values } from '../src/index.js';
 import { validateQuery } from './util/validate.js';
 
 describe('cte', () => {
@@ -104,5 +104,33 @@ describe('cte', () => {
     const x = recursive_cte('t', q, { columnNames: ['k', 'v'], usingKey: ['k', max('v')] });
     expect(String(x)).toBe(`"t"("k", "v") USING KEY ("k", max("v")) AS (${q})`);
     await validateQuery(`WITH RECURSIVE ${x} SELECT * FROM "t"`);
+  });
+
+  it('supports named entries in a USING KEY clause', async () => {
+    const q = Query.union(
+      Query.select({ k: 1, v: 5 }),
+      Query.select({ k: 'k', v: add('v', 1) }).from('t').where(lt('v', 8))
+    );
+    const x = recursive_cte('t', q, {
+      columnNames: ['k', 'v'],
+      usingKey: ['k', { v: max('v') }]
+    });
+    expect(x.usingKey[1]).toBeInstanceOf(SelectClauseNode);
+    expect(String(x)).toBe(`"t"("k", "v") USING KEY ("k", max("v") AS "v") AS (${q})`);
+    await validateQuery(`WITH RECURSIVE ${x} SELECT * FROM "t"`);
+
+    // a name is written even if it is that of the column it names
+    const y = recursive_cte('t', q, {
+      columnNames: ['k', 'v'],
+      usingKey: [new SelectClauseNode(column('k'), 'k'), { v: 'v' }]
+    });
+    expect(String(y)).toBe(`"t"("k", "v") USING KEY ("k" AS "k", "v" AS "v") AS (${q})`);
+
+    // named entries are part of the tree
+    expect(collectColumns(x).map(c => c.column)).toContain('v');
+    const copy = deepClone(x);
+    expect(copy.usingKey[1]).toBeInstanceOf(SelectClauseNode);
+    expect(copy.usingKey[1]).not.toBe(x.usingKey[1]);
+    expect(String(copy)).toBe(String(x));
   });
 });

@@ -43,7 +43,7 @@ Queries use DuckDB function names. The ClickHouse generator rewrites the functio
 
 Not supported:
 
-- `PIVOT`, `USING SAMPLE`, `VALUES`, positional joins, lambdas, and `USING KEY` in a recursive CTE. The generator throws an error for these and for other constructs it can not express.
+- `PIVOT`, `USING SAMPLE`, `VALUES`, positional joins, lambdas, placeholders, and `USING KEY` in a recursive CTE. The generator throws an error for these and for other constructs it can not express.
 - The `first` and `last` aggregates. Use `arg_min` and `arg_max`.
 - Raw SQL strings, data loading helpers such as `loadParquet`, and spatial functions. These are not rewritten.
 - Fixed-size array types, as in `arrayType("Int32", 3)`. The generator throws an error.

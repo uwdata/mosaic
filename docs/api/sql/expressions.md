@@ -96,7 +96,7 @@ The supported _options_ are:
 
 - _materialized_: The materialization flag, as for `cte`.
 - _columnNames_: An array of column names for the CTE query.
-- _usingKey_: An array of entries for a `USING KEY` clause. The entries are key columns, optionally followed by aggregate expressions that combine the rows that share a key. Without aggregates, a row from a later iteration replaces the row with the same key. Not supported for ClickHouse.
+- _usingKey_: An array of entries for a `USING KEY` clause. The entries are key columns, optionally followed by aggregate expressions that combine the rows that share a key. Without aggregates, a row from a later iteration replaces the row with the same key. An object entry gives names to its values: `{ v: max("v") }` is written `max("v") AS "v"`. Not supported for ClickHouse.
 
 ```js
 const count = recursive_cte('count', Query.unionAll(
@@ -198,6 +198,23 @@ A common use is to avoid division by zero:
 ``` js
 div("total", nullif("count", 0))
 ```
+
+## placeholder
+
+`placeholder(param)`
+
+Create an AST node for a prepared statement parameter, whose value is given when the query is run.
+A number is the 1-based position of a numbered parameter, rendered as `$1`.
+A string is the name of a named parameter, rendered as `$"name"`.
+A query may use numbered or named parameters, but not both.
+Not supported for ClickHouse.
+
+``` js
+// SELECT * FROM "t" WHERE ("x" = $1) LIMIT $2
+Query.from("t").select("*").where(eq("x", placeholder(1))).limit(placeholder(2))
+```
+
+A placeholder differs from a Mosaic `Param`: the value of a `Param` is written into the query text as a literal, while a placeholder stays in the text and the database fills it in.
 
 ## positionalRef
 

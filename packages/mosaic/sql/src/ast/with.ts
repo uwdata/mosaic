@@ -1,4 +1,5 @@
 import type { ExprNode } from './node.js';
+import type { SelectClauseNode } from './select.js';
 import type { Query } from './query.js';
 import { WITH_CLAUSE } from '../constants.js';
 import { SQLNode } from './node.js';
@@ -21,8 +22,9 @@ export class WithClauseNode extends SQLNode {
   /**
    * The entries of a recursive CTE's USING KEY clause: the key columns,
    * and optionally aggregates that combine the rows that share a key.
+   * An entry with a name of its own is a select clause node.
    */
-  readonly usingKey: ExprNode[];
+  readonly usingKey: (ExprNode | SelectClauseNode)[];
 
   /**
    * Instantiate a with clause node for a common table expression (CTE).
@@ -38,7 +40,8 @@ export class WithClauseNode extends SQLNode {
    * @param usingKey The entries of a recursive CTE's USING KEY clause: the
    *  key columns, and optionally aggregates that combine the rows that share
    *  a key. Without aggregates, a row of a later iteration replaces the row
-   *  with the same key.
+   *  with the same key. An entry with a name of its own, as in
+   *  `max(v) AS v`, is a select clause node.
    */
   constructor(
     name: string,
@@ -46,7 +49,7 @@ export class WithClauseNode extends SQLNode {
     materialized: boolean | null = null,
     columnNames: string[] = [],
     recursive: boolean = false,
-    usingKey: ExprNode[] = []
+    usingKey: (ExprNode | SelectClauseNode)[] = []
   ) {
     super(WITH_CLAUSE);
     this.name = name;
