@@ -12,6 +12,7 @@ import type {
   LambdaVarNode,
   NamedArgNode,
   PivotQuery,
+  PlaceholderNode,
   PositionalRefNode,
   QuantifiedOpNode,
   SampleClauseNode,
@@ -22,7 +23,7 @@ import type {
   UnnestNode,
   WindowFunctionNode
 } from '../../ast/index.js';
-import { ARRAY_TYPE, COLUMN_PARAM, COLUMN_REF, FIELD, FUNCTION, LAMBDA_VAR, LIST, POSITIONAL_REF, SLICE, SUBSCRIPT, TYPE, TYPE_FIELD } from '../../constants.js';
+import { ARRAY_TYPE, COLUMN_PARAM, COLUMN_REF, FIELD, FUNCTION, LAMBDA_VAR, LIST, PLACEHOLDER, POSITIONAL_REF, SLICE, SUBSCRIPT, TYPE, TYPE_FIELD } from '../../constants.js';
 import { CALLABLE_ARGUMENT_COUNTS, NON_TYPE_KEYWORDS, RESERVED_KEYWORDS, TYPE_NAME_KEYWORDS, UNCALLABLE_KEYWORDS } from '../../util/keywords.js';
 import { quoteIdentifier, quoteIfNeeded } from '../../util/string.js';
 import { SQLDialectCodeGenerator, isQuery } from './dialect.js';
@@ -166,6 +167,12 @@ export class DuckDBCodeGenerator extends SQLDialectCodeGenerator {
     }
 
     return this.visitQuery(node, sql);
+  }
+
+  visitPlaceholder(node: PlaceholderNode): string {
+    const { param } = node;
+    // a named parameter is quoted, as its name may be any text
+    return `$${typeof param === 'number' ? param : quoteIdentifier(param)}`;
   }
 
   visitPositionalRef(node: PositionalRefNode): string {
@@ -324,7 +331,7 @@ function isQualifierKeyword(word: string) {
   return RESERVED_KEYWORDS.has(word) || TYPE_NAME_KEYWORDS.has(word);
 }
 
-const SUBSCRIPTABLE = new Set([COLUMN_PARAM, COLUMN_REF, FIELD, FUNCTION, LAMBDA_VAR, LIST, POSITIONAL_REF, SLICE, SUBSCRIPT]);
+const SUBSCRIPTABLE = new Set([COLUMN_PARAM, COLUMN_REF, FIELD, FUNCTION, LAMBDA_VAR, LIST, PLACEHOLDER, POSITIONAL_REF, SLICE, SUBSCRIPT]);
 
 function subscriptTarget(visitor: SQLCodeGenerator, expr: ExprNode) {
   const s = visitor.toString(expr);

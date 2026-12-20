@@ -22,6 +22,7 @@ import {
   NamedArgNode,
   OrderByNode,
   PivotQuery,
+  PlaceholderNode,
   PositionalRefNode,
   QuantifiedOpNode,
   Query,
@@ -172,6 +173,10 @@ export class ClickHouseCodeGenerator extends SQLDialectCodeGenerator {
   }
 
   visitNamedArg(node: NamedArgNode): never {
+    throw new Error(`${node.type} is not supported.`);
+  }
+
+  visitPlaceholder(node: PlaceholderNode): never {
     throw new Error(`${node.type} is not supported.`);
   }
 

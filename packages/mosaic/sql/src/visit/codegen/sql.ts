@@ -37,6 +37,7 @@ import type {
   PivotQuery,
   UnpivotColumnNode,
   UnpivotNode,
+  PlaceholderNode,
   PositionalRefNode,
   QuantifiedOpNode,
   DescribeQuery,
@@ -103,6 +104,7 @@ import {
   PIVOT_QUERY,
   UNPIVOT,
   UNPIVOT_COLUMN,
+  PLACEHOLDER,
   POSITIONAL_REF,
   QUANTIFIED_OPERATOR,
   SAMPLE_CLAUSE,
@@ -199,6 +201,7 @@ export abstract class SQLCodeGenerator {
       case PIVOT_QUERY: return this.visitPivotQuery;
       case UNPIVOT: return this.visitUnpivot;
       case UNPIVOT_COLUMN: return this.visitUnpivotColumn;
+      case PLACEHOLDER: return this.visitPlaceholder;
       case POSITIONAL_REF: return this.visitPositionalRef;
       case QUANTIFIED_OPERATOR: return this.visitQuantified;
       case SAMPLE_CLAUSE: return this.visitSampleClause;
@@ -277,6 +280,7 @@ export abstract class SQLCodeGenerator {
   abstract visitPivotQuery(node: PivotQuery): string;
   abstract visitUnpivot(node: UnpivotNode): string;
   abstract visitUnpivotColumn(node: UnpivotColumnNode): string;
+  abstract visitPlaceholder(node: PlaceholderNode): string;
   abstract visitPositionalRef(node: PositionalRefNode): string;
   abstract visitQuantified(node: QuantifiedOpNode): string;
   abstract visitSampleClause(node: SampleClauseNode): string;
