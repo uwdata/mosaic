@@ -31,6 +31,7 @@ export { tableRef } from './functions/table-ref.js';
 export { cube, groupingSets, rollup } from './functions/grouping.js';
 export { arrayType, dataType, structType } from './functions/type.js';
 export { unnest } from './functions/unnest.js';
+export { unpack } from './functions/unpack.js';
 export { coalesce, nullif } from './functions/util.js';
 export { tuple, values } from './functions/values.js';
 export { cume_dist, dense_rank, first_value, lag, last_value, lead, nth_value, ntile, percent_rank, rank, row_number } from './functions/window.js';

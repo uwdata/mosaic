@@ -10,6 +10,7 @@ export const LIST = 'LIST';
 export const COLUMNS = 'COLUMNS';
 export const TUPLE = 'TUPLE';
 export const UNNEST = 'UNNEST';
+export const UNPACK = 'UNPACK';
 export const VALUES = 'VALUES';
 
 export const ORDER_BY = 'ORDER_BY';

@@ -21,6 +21,7 @@ import type {
   TypeFieldNode,
   TypeNode,
   UnnestNode,
+  UnpackNode,
   WindowFunctionNode
 } from '../../ast/index.js';
 import { ARRAY_TYPE, COLUMN_PARAM, COLUMN_REF, FIELD, FUNCTION, LAMBDA_VAR, LIST, PLACEHOLDER, POSITIONAL_REF, SLICE, SUBSCRIPT, TYPE, TYPE_FIELD } from '../../constants.js';
@@ -202,6 +203,10 @@ export class DuckDBCodeGenerator extends SQLDialectCodeGenerator {
   visitSubscript(node: SubscriptNode): string {
     const { expr, index } = node;
     return `${subscriptTarget(this, expr)}[${this.toString(index)}]`;
+  }
+
+  visitUnpack(node: UnpackNode): string {
+    return `UNPACK(${this.toString(node.expr)})`;
   }
 
   visitUnnest(node: UnnestNode): string {

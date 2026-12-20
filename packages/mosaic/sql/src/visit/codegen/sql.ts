@@ -55,6 +55,7 @@ import type {
   UnaryOpNode,
   UnaryPostfixOpNode,
   UnnestNode,
+  UnpackNode,
   ValuesNode,
   VerbatimNode,
   WindowNode,
@@ -121,6 +122,7 @@ import {
   UNARY_OPERATOR,
   UNARY_POSTFIX_OPERATOR,
   UNNEST,
+  UNPACK,
   VALUES,
   VERBATIM,
   WHEN,
@@ -218,6 +220,7 @@ export abstract class SQLCodeGenerator {
       case UNARY_OPERATOR: return this.visitUnary;
       case UNARY_POSTFIX_OPERATOR: return this.visitUnaryPostfix;
       case UNNEST: return this.visitUnnest;
+      case UNPACK: return this.visitUnpack;
       case VALUES: return this.visitValues;
       case VERBATIM: return this.visitVerbatim;
       case WHEN: return this.visitWhen;
@@ -297,6 +300,7 @@ export abstract class SQLCodeGenerator {
   abstract visitUnary(node: UnaryOpNode): string;
   abstract visitUnaryPostfix(node: UnaryPostfixOpNode): string;
   abstract visitUnnest(node: UnnestNode): string;
+  abstract visitUnpack(node: UnpackNode): string;
   abstract visitValues(node: ValuesNode): string;
   abstract visitVerbatim(node: VerbatimNode): string;
   abstract visitWhen(node: WhenNode): string;

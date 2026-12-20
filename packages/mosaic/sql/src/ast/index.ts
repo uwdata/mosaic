@@ -39,6 +39,7 @@ export { TupleNode } from './tuple.js';
 export { ArrayTypeNode, TypeFieldNode, TypeNode, type DataTypeNode } from './type.js';
 export { UnaryOpNode, UnaryPostfixOpNode } from './unary-op.js';
 export { UnnestNode } from './unnest.js';
+export { UnpackNode } from './unpack.js';
 export { ValuesNode } from './values.js';
 export { VerbatimNode } from './verbatim.js';
 export { WindowClauseNode, WindowDefNode, WindowFunctionNode, WindowNode } from './window.js';

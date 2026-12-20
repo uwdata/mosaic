@@ -290,6 +290,20 @@ Create an AST node that references a table or view by name.
 Multiple identifiers form a schema-qualified name, as in `tableRef("schema", "table")`; an array of identifiers is also accepted.
 Upon string coercion, each identifier will be properly quoted.
 
+## unpack
+
+`unpack(expr)`
+
+Create an AST node for a DuckDB `UNPACK` expression, which spreads the entries of _expr_ into the function arguments or list that contains it.
+DuckDB requires _expr_ to contain a [`columns`](#columns) or star expression.
+To unpack a `COLUMNS` expression alone, the _unpack_ flag of `columns` writes the shorter `*COLUMNS(...)`.
+Not supported for ClickHouse.
+
+``` js
+list([unpack(add(columns("^n"), 1)), 0])   // [UNPACK((COLUMNS('^n') + 1)), 0]
+greatest(unpack(cast(columns(star()), "DOUBLE")))  // greatest(UNPACK((COLUMNS(*))::DOUBLE))
+```
+
 ## tryCast
 
 `tryCast(expression, type)`

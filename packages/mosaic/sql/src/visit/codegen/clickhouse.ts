@@ -37,6 +37,7 @@ import {
   type TypeNode,
   UnaryOpNode,
   UnnestNode,
+  UnpackNode,
   ValuesNode,
   WithClauseNode,
   WindowFrameNode,
@@ -145,6 +146,10 @@ export class ClickHouseCodeGenerator extends SQLDialectCodeGenerator {
   }
 
   visitSampleClause(node: SampleClauseNode): never {
+    throw new Error(`${node.type} is not supported.`);
+  }
+
+  visitUnpack(node: UnpackNode): never {
     throw new Error(`${node.type} is not supported.`);
   }
 
