@@ -67,7 +67,7 @@ export interface Grid2DOptions {
 }
 
 /** Options for the raster mark. */
-export interface RasterOptions extends Grid2DOptions, Omit<MarkOptions, 'fill' | 'fillOpacity'> {
+export interface RasterOptions extends Grid2DOptions, MarkOptions {
   /**
    * The [image-rendering attribute][1]; defaults to *auto* (bilinear). The
    * option may be set to *pixelated* to disable bilinear interpolation for a

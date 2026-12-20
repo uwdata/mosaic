@@ -1,25 +1,35 @@
-import { ColumnNameRefNode, FromClauseNode, JoinNode, SelectClauseNode, TableRefNode, isAggregateExpression, isPivotQuery, isSelectQuery, isSetOperation, literal, type ExprNode, type PivotQuery, type Query, type SelectQuery, type SQLNode, type SetOperation, isTableRef } from '@uwdata/mosaic-sql';
+import { ColumnNameRefNode, StarNode, isColumnRef, FromClauseNode, JoinNode, SelectClauseNode, TableRefNode, isPivotQuery, isSelectQuery, isSetOperation, literal, type ExprNode, type PivotQuery, type Query, type SelectQuery, type SQLNode, type SetOperation, isTableRef } from '@uwdata/mosaic-sql';
 import { isStar, isWildcard, nameEquals, queryScope, resolveRelation, starExpression, suffixEquals, tableEquals, type Scope } from './lineage.js';
+import { isAggregateQuery, reaggregableSubquery } from './reaggregate.js';
 
 /**
  * Push selected columns down to subqueries, ensuring they are included as
  * group by dimensions for aggregate expressions. This method mutates
- * the input query, modifying query SELECT and GROUP BY clauses.
+ * the input query, modifying query SELECT and GROUP BY clauses. If a
+ * subquery outputs a different expression under a column's name, the
+ * column is pushed under a fresh alias.
  * @param query The query to push down to.
  * @param source The source relation (base table) containing the selected columns
  * @param cols The column names to push down.
- * @returns False if the columns could not be pushed down, in which case
- *  the query may be left in an invalid state.
+ * @returns A map from each column name to the name under which the FROM
+ *  relations of the query provide it, or null if the columns could not be
+ *  pushed down or if adding them as group by dimensions of a subquery may
+ *  change the query results. In this case, the query may be left in an
+ *  invalid state.
  */
-export function subqueryPushdown(query: Query, source: TableRefNode, cols: string[]): boolean {
-  const memo = new Map<Query, boolean>();
+export function subqueryPushdown(query: Query, source: TableRefNode, cols: string[]): Names | null {
+  cols = [...new Set(cols)];
+  const memo = new Map<Query, Names | undefined>();
+  const identity: Names = new Map(cols.map(c => [c, c]));
+  const reaggregable = reaggregableSubquery(query);
+  let inputs = identity;
   let supported = true;
 
-  const visitQuery = (q: Query, outer: Scope, append?: string[]): boolean => {
-    if (memo.has(q)) return memo.get(q)!;
-    memo.set(q, false);
+  const visitQuery = (q: Query, outer: Scope, append?: Append): Names | undefined => {
+    if (memo.has(q)) return memo.get(q);
+    memo.set(q, undefined);
     const scope = queryScope(q, outer);
-    let result = false;
+    let result: Names | undefined;
     if (isSelectQuery(q)) {
       result = visitSelect(q, scope, append);
     } else if (isSetOperation(q)) {
@@ -31,10 +41,10 @@ export function subqueryPushdown(query: Query, source: TableRefNode, cols: strin
     return result;
   };
 
-  const visitRelation = (node: SQLNode, scope: Scope): boolean => {
+  const visitRelation = (node: SQLNode, scope: Scope): Names | undefined => {
     const rel = resolveRelation(node, scope);
-    if (isTableRef(rel)) return tableEquals(rel, source);
-    return rel ? visitQuery(rel.query, rel.scope) : false;
+    if (isTableRef(rel)) return tableEquals(rel, source) ? identity : undefined;
+    return rel ? visitQuery(rel.query, rel.scope) : undefined;
   };
 
   const visitFrom = (node: SQLNode, scope: Scope, relations: Relation[]): void => {
@@ -42,7 +52,7 @@ export function subqueryPushdown(query: Query, source: TableRefNode, cols: strin
       visitFrom(node.left, scope, relations);
       visitFrom(node.right, scope, relations);
     } else {
-      relations.push({ path: relationPath(node), source: visitRelation(node, scope) });
+      relations.push({ path: relationPath(node), names: visitRelation(node, scope) });
     }
   };
 
@@ -52,22 +62,25 @@ export function subqueryPushdown(query: Query, source: TableRefNode, cols: strin
     return relations;
   };
 
-  const sourcePaths = (relations: Relation[]) =>
-    relations.filter(r => r.source).map(r => r.path);
-
-  const visitSelect = (q: SelectQuery, scope: Scope, append?: string[]): boolean => {
+  const visitSelect = (q: SelectQuery, scope: Scope, append?: Append): Names | undefined => {
     const relations = fromRelations(q, scope);
-    const paths = sourcePaths(relations);
-    if (!paths.length) return false;
+    const sources = relations.filter(r => r.names);
+    if (!sources.length) return;
+    const paths = sources.map(r => r.path);
     const path = relations.length > 1 && paths.length === 1 ? paths[0] : undefined;
-    const ref = (c: string) => new ColumnNameRefNode(c, path && new TableRefNode(path));
+    const names = sources[0].names!;
+    const ref = (c: string) => new ColumnNameRefNode(names.get(c)!, path && new TableRefNode(path));
     const ambiguous = paths.length > 1;
-    const select = (names: string[]) => {
-      if (ambiguous && names.length) supported = false;
-      appendSelect(q, names.map(c => [c, ref(c)]));
+    const select = (pairs: Append) => {
+      if (ambiguous && pairs.length) supported = false;
+      appendSelect(q, pairs.map(([c, alias]) => [alias, ref(c)]));
     };
+    if (q === query) inputs = names;
+    let output: Names = new Map(append);
     if (!append) {
-      select(missingSelect(q, paths));
+      const result = missingSelect(q, paths, names);
+      select(result.append);
+      output = result.output;
     } else if (!q._select.some(isWildcard)) {
       select(append);
     } else if (append.length) {
@@ -75,74 +88,108 @@ export function subqueryPushdown(query: Query, source: TableRefNode, cols: strin
     }
     if (isAggregateQuery(q)) {
       const group = cols.map(ref).filter(c => !hasColumn(q._groupby, c));
-      if (ambiguous && group.length) supported = false;
+      if (group.length && (ambiguous || (q !== query && q !== reaggregable))) {
+        supported = false;
+      }
       q.groupby(group);
     }
-    return true;
+    return output;
   };
 
   // set operation inputs take output names from the first input by
   // position, so all inputs must append the same columns in the same order
-  const visitSetOperation = (q: SetOperation, scope: Scope, append = missing(q.queries[0], scope)): boolean => {
+  const visitSetOperation = (q: SetOperation, scope: Scope, append?: Append): Names | undefined => {
+    let output: Names = new Map(append);
+    if (!append) ({ output, append } = missing(q.queries[0], scope));
     const found = q.queries.map(sub => visitQuery(sub, scope, append));
-    if (!found.some(x => x)) return false;
+    if (!found.some(x => x)) return;
     q.queries.forEach((sub, i) => { if (!found[i]) padNull(sub, append); });
-    return true;
+    return output;
   };
 
-  const visitPivot = (q: PivotQuery, scope: Scope): boolean => {
-    if (!visitRelation(q.source, scope)) return false;
+  const visitPivot = (q: PivotQuery, scope: Scope): Names | undefined => {
+    const names = visitRelation(q.source, scope);
+    if (!names) return;
     // a pivot without GROUP BY implicitly groups by all remaining columns
     if (q._groupby.length) {
-      q.groupby(cols.filter(c => !hasColumn(q._groupby, new ColumnNameRefNode(c))));
+      const group = cols.map(c => new ColumnNameRefNode(names.get(c)!)).filter(c => !hasColumn(q._groupby, c));
+      if (group.length && q !== query) supported = false;
+      q.groupby(group);
     }
-    return true;
+    return names;
   };
 
-  const padNull = (q: Query, append: string[]): void => {
+  const padNull = (q: Query, append: Append): void => {
     if (isSelectQuery(q)) {
       if (append.length && q._select.some(isWildcard)) supported = false;
-      appendSelect(q, append.map(c => [c, literal(null)]));
+      appendSelect(q, append.map(([, alias]) => [alias, literal(null)]));
     } else if (isSetOperation(q)) {
       q.queries.forEach(sub => padNull(sub, append));
     }
   };
 
-  const missing = (q: Query, outer: Scope): string[] => {
+  const missing = (q: Query, outer: Scope): { output: Names, append: Append } => {
     const scope = queryScope(q, outer);
     if (isSelectQuery(q)) {
       const relations = fromRelations(q, scope);
-      const paths = sourcePaths(relations);
-      return missingSelect(q, paths.length ? paths : relations.map(r => r.path));
+      const sources = relations.filter(r => r.names);
+      return sources.length
+        ? missingSelect(q, sources.map(r => r.path), sources[0].names!)
+        : missingSelect(q, relations.map(r => r.path), identity);
     }
-    return isSetOperation(q) ? missing(q.queries[0], scope) : [];
+    if (isSetOperation(q)) return missing(q.queries[0], scope);
+    return { output: visitQuery(q, outer) ?? identity, append: [] };
   };
 
-  const missingSelect = (q: SelectQuery, relations: (string[] | undefined)[]): string[] => {
-    const result = cols.filter(c => !q._select.some(x => nameEquals(x.alias, c))
-      && !starExpression(q, c, relations));
-    if (!q._select.some(c => isWildcard(c) && !isStar(c))) return result;
-    if (result.length && q !== query) supported = false;
-    return [];
+  const missingSelect = (q: SelectQuery, relations: (string[] | undefined)[], names: Names) => {
+    const output: Names = new Map();
+    const append: Append = [];
+    for (const c of cols) {
+      const name = names.get(c)!;
+      const expr = q._select.find(x => nameEquals(x.alias, name))?.expr
+        ?? starExpression(q, name, relations);
+      if (isColumnRef(expr) && nameEquals(expr.column, name)) {
+        output.set(c, name);
+      } else {
+        const alias = expr ? freshAlias(q, c, append) : name;
+        output.set(c, alias);
+        append.push([c, alias]);
+      }
+    }
+    if (!q._select.some(c => isWildcard(c) && !isStar(c))) return { output, append };
+    if (append.length && q !== query) supported = false;
+    return { output, append: [] };
   };
 
   visitQuery(query, new Map());
-  return supported;
-}
-
-interface Relation {
-  path?: string[];
-  source: boolean;
+  return supported ? inputs : null;
 }
 
 /**
- * Test if a query performs aggregation.
- * @param query Select query to test.
- * @returns True if query performs aggregation.
+ * Return an alias for a pushed column that is not output by a select
+ * query's explicit or star-modified clauses, nor already appended to it.
+ * Columns passed through by a plain star are unknown without a schema,
+ * so a source column named like the alias would still collide.
  */
-function isAggregateQuery(query: SelectQuery): boolean {
-  return query._groupby.length > 0
-    || query._select.some(node => isAggregateExpression(node));
+function freshAlias(query: SelectQuery, col: string, append: Append): string {
+  const taken = query._select
+    .flatMap(x => x.expr instanceof StarNode ? [...x.expr.replace, ...x.expr.rename] : [x])
+    .map(x => x.alias)
+    .concat(append.map(([, alias]) => alias));
+  let alias = `__active_${col}`;
+  for (let i = 1; taken.some(t => nameEquals(t, alias)); ++i) alias = `__active_${col}_${i}`;
+  return alias;
+}
+
+/** A map from source column names to the names a relation outputs them as. */
+export type Names = Map<string, string>;
+
+/** Pairs of source column names and the aliases to append them under. */
+type Append = [string, string][];
+
+interface Relation {
+  path?: string[];
+  names?: Names;
 }
 
 /**
