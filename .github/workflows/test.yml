@@ -41,7 +41,7 @@ jobs:
       - run: pnpm run test
 
   docs:
-    name: Check docs and ClickHouse
+    name: Check docs and generated files
 
     runs-on: ubuntu-latest
 
@@ -65,6 +65,30 @@ jobs:
       - run: pnpm run build
       - run: pnpm run docs:build
 
+      - name: Verify generated spec outputs do not change
+        run: |
+          pnpm run docs:examples
+          git diff --exit-code -- specs/esm specs/json specs/ts specs/python docs/public/specs docs/examples
+
+      - name: Verify generated Python API does not change
+        run: |
+          pnpm run generate:python-api
+          git diff --exit-code -- packages/vgplot/vgplot-python/vgplot/_generated packages/vgplot/spec/src/generated
+
+  clickhouse:
+    name: Test with ClickHouse
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - *setup-pnpm
+      - *setup-node
+      - *install-dependencies
+
+      - run: pnpm run build
+
       - name: Install ClickHouse Local
         env:
           CLICKHOUSE_VERSION: "26.11"
@@ -85,16 +109,6 @@ jobs:
         run: pnpm --filter @uwdata/mosaic-spec test:clickhouse
         env:
           CLICKHOUSE_BIN: /tmp/clickhouse
-
-      - name: Verify generated spec outputs do not change
-        run: |
-          pnpm run docs:examples
-          git diff --exit-code -- specs/esm specs/json specs/ts specs/python docs/public/specs docs/examples
-
-      - name: Verify generated Python API does not change
-        run: |
-          pnpm run generate:python-api
-          git diff --exit-code -- packages/vgplot/vgplot-python/vgplot/_generated packages/vgplot/spec/src/generated
 
   browser:
     name: Test in Browser
