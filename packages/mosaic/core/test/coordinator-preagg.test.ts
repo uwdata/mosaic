@@ -1,44 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
-import { count, Query, TableRefNode } from '@uwdata/mosaic-sql';
-import { clausePoint, Coordinator, PreAggregateModeError } from '../src/index.js';
+import { clickHouseCodeGenerator, count, Query, sum, TableRefNode } from '@uwdata/mosaic-sql';
+import { clausePoint, Coordinator, Selection } from '../src/index.js';
+import { ConnectorError } from '../src/connectors/errors.js';
 import { PreAggregateInfo } from '../src/preagg/PreAggregator.js';
+import { voidLogger } from '../src/util/void-logger.js';
 import { aggregateClient, flush, MockPreaggConnector, preaggCoordinator, settled } from './util/preagg-connector.js';
+import { TestClient } from './util/test-client.js';
 
-describe('PreAggregator preagg mode', () => {
-  it('only constructs the registry in preagg mode and keeps exec behavior', async () => {
-    const connector = new MockPreaggConnector();
-    const mc = new Coordinator(connector, { logger: null, preagg: { schema: 'custom' } });
-    expect(mc.preaggregator.mode).toBe('exec');
-    expect(mc.preaggregator.registry).toBeNull();
-    mc.preaggregator.schema = 'changed';
-    expect(mc.preaggregator.schema).toBe('changed');
-    await mc.preaggregator.dropSchema();
-    expect(connector.sql('exec')).toEqual(['DROP SCHEMA IF EXISTS "changed" CASCADE']);
-    mc.preaggregator.reset();
-    expect(connector.requests).toHaveLength(1);
-  });
-
-  it('treats schema assignment as a no-op and rejects dropSchema in preagg mode', async () => {
-    const warn = vi.fn();
-    const mc = new Coordinator(new MockPreaggConnector(), {
-      logger: { ...console, warn },
-      preagg: { mode: 'preagg', schema: 'initial' }
-    });
-    expect(mc.preaggregator.registry).toBeTruthy();
-    mc.preaggregator.schema = 'other';
-    expect(mc.preaggregator.schema).toBe('initial');
-    expect(warn).toHaveBeenCalledTimes(1);
-    await expect(mc.preaggregator.dropSchema()).rejects.toBeInstanceOf(PreAggregateModeError);
-  });
-
+describe('PreAggregator preagg requests', () => {
   it('bounds builds by the coordinator timeout only when one is set', async () => {
     vi.useFakeTimers();
     try {
       for (const timeout of [0, Infinity, 2 ** 31]) {
-        const mc = new Coordinator(new MockPreaggConnector(), {
-          logger: null, timeout, preagg: { mode: 'preagg' }
-        });
-        const build = mc.preaggregator.registry!.request('SELECT 1');
+        const mc = new Coordinator(new MockPreaggConnector(), { logger: null, timeout });
+        const build = mc.preaggregator.registry.request('SELECT 1');
         let settled = false;
         build.then(() => settled = true, () => settled = true);
         await vi.advanceTimersByTimeAsync(10 * 60_000);
@@ -71,9 +46,56 @@ describe('PreAggregator preagg mode', () => {
     expect(results).toHaveLength(2);
   });
 
+  it('builds and reads with the SQL dialect of the coordinator', async () => {
+    const connector = new MockPreaggConnector();
+    const mc = new Coordinator(connector, {
+      logger: null,
+      cache: false,
+      consolidate: false,
+      sqlCodegen: clickHouseCodeGenerator
+    });
+    const sel = Selection.single({ cross: true });
+    const client = new TestClient(Query.from('testData').select({ measure: sum('x') }), sel);
+    mc.connect(client);
+    await client.pending;
+
+    sel.update(clausePoint('dim', 'b', { source: {} }));
+    await flush();
+    expect(connector.preaggRequests[0].sql).toContain('sumOrNull("x")');
+
+    connector.complete();
+    await settled(client);
+    expect(connector.sql().at(-1)).toMatch(/^SELECT sumOrNull\(/);
+  });
+
+  it('falls back when the SQL dialect cannot write the build query', async () => {
+    const connector = new MockPreaggConnector();
+    const warn = vi.fn();
+    const mc = new Coordinator(connector, {
+      logger: { ...voidLogger(), warn },
+      cache: false,
+      consolidate: false,
+      sqlCodegen: clickHouseCodeGenerator,
+      preagg: { useSketches: true }
+    });
+    const sel = Selection.single({ cross: true });
+    const client = new TestClient(Query.from('testData').select({ measure: count('x').distinct() }), sel);
+    mc.connect(client);
+    await client.pending;
+
+    const source = {};
+    for (const value of ['a', 'b']) {
+      sel.update(clausePoint('dim', value, { source }));
+      await settled(client);
+      expect(connector.sql().at(-1)).toContain(`WHERE ("dim" IN ('${value}'))`);
+    }
+    expect(connector.preaggRequests).toHaveLength(0);
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
   it('serves updates from the preagg table with default cache and consolidation', async () => {
     const connector = new MockPreaggConnector();
-    const mc = new Coordinator(connector, { logger: null, preagg: { mode: 'preagg' } });
+    const mc = new Coordinator(connector, { logger: null });
     const { client, sel, results } = await aggregateClient(mc);
     const source = {};
 
@@ -107,7 +129,7 @@ describe('PreAggregator preagg mode', () => {
     expect(connector.open).toHaveLength(1);
     connector.complete();
     await flush();
-    expect(mc.preaggregator.registry!.lookup(connector.preaggRequests[0].sql)).toBeInstanceOf(TableRefNode);
+    expect(mc.preaggregator.registry.lookup(connector.preaggRequests[0].sql)).toBeInstanceOf(TableRefNode);
   });
 
   it('delivers a committed value when another source activates during a build', async () => {
@@ -123,6 +145,27 @@ describe('PreAggregator preagg mode', () => {
     await settled(client);
     expect(results).toHaveLength(2);
     expect(connector.sql().at(-1)).toContain('WHERE ("active0" IN (\'a\'))');
+  });
+
+  it('issues the standard query when the build fails after its client became active', async () => {
+    const connector = new MockPreaggConnector();
+    const mc = preaggCoordinator(connector);
+    const sel = Selection.crossfilter();
+    const a = await aggregateClient(mc, sel);
+    const b = await aggregateClient(mc, sel);
+    const queries = () => connector.sql().filter(sql => sql.includes('WHERE ("dim" IN (\'a\'))'));
+
+    sel.update(clausePoint('dim', 'a', { source: a.client }));
+    await flush();
+    sel.update(clausePoint('dim2', 'z', { source: b.client }));
+    await flush();
+    expect(queries()).toHaveLength(0);
+
+    connector.fail(new Error('build failed'));
+    connector.complete();
+    await settled(a.client, b.client);
+    expect(queries()).toEqual(['SELECT count(*) AS "measure" FROM "testData" WHERE ("dim" IN (\'a\'))']);
+    expect(b.results).toHaveLength(2);
   });
 
   it('drops a suspended update superseded by requestQuery during the wait', async () => {
@@ -177,12 +220,14 @@ describe('PreAggregator preagg mode', () => {
   });
 
   it('falls back and cools down when the connector cannot transport preagg', async () => {
-    const connector = new MockPreaggConnector({ supportsPreagg: false });
+    const connector = new MockPreaggConnector();
     const mc = preaggCoordinator(connector);
     const { client, sel } = await aggregateClient(mc);
 
     const source = {};
     sel.update(clausePoint('dim', 'a', { source }));
+    await flush();
+    connector.fail(new ConnectorError('Unsupported command: preagg', { code: 'unsupported_command' }));
     await settled(client);
     expect(connector.preaggRequests).toHaveLength(1);
     expect(connector.sql().at(-1)).toContain('FROM "testData" WHERE ("dim" IN (\'a\'))');
@@ -193,11 +238,11 @@ describe('PreAggregator preagg mode', () => {
     expect(connector.sql().at(-1)).toContain('FROM "testData" WHERE ("dim" IN (\'b\'))');
   });
 
-  it.each(['reset', 'cache', 'connector'])('preserves bindings until %s', async action => {
+  it.each(['reset', 'cache', 'connector'])('preserves table bindings until %s', async action => {
     const connector = new MockPreaggConnector();
     const mc = preaggCoordinator(connector);
     const { client, sel } = await aggregateClient(mc);
-    const registry = mc.preaggregator.registry!;
+    const registry = mc.preaggregator.registry;
 
     sel.update(clausePoint('dim', 'a', { source: {} }));
     await flush();
@@ -211,13 +256,12 @@ describe('PreAggregator preagg mode', () => {
 
     mc.databaseConnector(connector);
     mc.clear({ cache: false });
-    expect(mc.preaggregator.entries.get(client)).toBe(info);
+    expect(mc.preaggregator.entries.has(client)).toBe(false);
     expect(registry.lookup(sql)).toBe(info.table);
 
     if (action === 'reset') mc.preaggregator.reset();
     else if (action === 'cache') mc.clear({ clients: false });
     else mc.databaseConnector(new MockPreaggConnector());
-    expect(mc.preaggregator.entries.size).toBe(0);
     expect(registry.lookup(sql)).toBeNull();
   });
 
@@ -234,7 +278,7 @@ describe('PreAggregator preagg mode', () => {
     expect(connector.open).toHaveLength(1);
     connector.complete();
     await settled(client);
-    expect(mc.preaggregator.registry!.lookup(connector.preaggRequests[0].sql)).toBeInstanceOf(TableRefNode);
+    expect(mc.preaggregator.registry.lookup(connector.preaggRequests[0].sql)).toBeInstanceOf(TableRefNode);
 
     sel.update(clausePoint('dim', 'b', { source }));
     await settled(client);

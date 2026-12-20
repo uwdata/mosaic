@@ -18,6 +18,8 @@ _DEFAULT_CERT: Final = Path("localhost.pem")
 _DEFAULT_KEY: Final = Path("localhost-key.pem")
 
 ENV_DB_PATH = "MOSAIC_DB_PATH"
+ENV_PREAGG_SCHEMA = "MOSAIC_PREAGG_SCHEMA"
+DEFAULT_PREAGG_SCHEMA = "mosaic"
 IN_MEMORY_DB_NAME = ":memory:"
 
 Url = NewType("Url", str)
@@ -116,6 +118,7 @@ class Args(_BaseArgs):
             description=(
                 f"By default, the server uses an in-memory database where all data is lost when the process finishes.\n"
                 f"For persistent storage, set `${ENV_DB_PATH}` to a value you'd pass to `duckdb.connect(...)`.\n"
+                f"Pre-aggregated tables are created in the `{DEFAULT_PREAGG_SCHEMA}` schema; set `${ENV_PREAGG_SCHEMA}` to use another.\n"
                 f"See also: https://duckdb.org/docs/current/clients/python/overview#connection-options"
             ),
         )

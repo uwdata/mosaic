@@ -1,9 +1,9 @@
 import {
-  ChannelValueSpec, InsetOptions, MarkData, MarkOptions, MarkerOptions
+  ChannelValueSpec, Inset, InsetLeftRight, InsetTopBottom, MarkData, MarkOptions, MarkerOptions
 } from './Marks.js';
 
 /** Options for the tickX mark. */
-export interface TickXOptions extends MarkOptions, MarkerOptions, Omit<InsetOptions, 'insetLeft' | 'insetRight'> {
+export interface TickXOptions extends MarkOptions, MarkerOptions, Inset, InsetTopBottom {
   /**
    * The required horizontal position of the tick; a channel typically bound to
    * the *x* scale.
@@ -22,7 +22,7 @@ export interface TickXOptions extends MarkOptions, MarkerOptions, Omit<InsetOpti
 }
 
 /** Options for the tickY mark. */
-export interface TickYOptions extends MarkOptions, MarkerOptions, Omit<InsetOptions, 'insetTop' | 'insetBottom'> {
+export interface TickYOptions extends MarkOptions, MarkerOptions, Inset, InsetLeftRight {
   /**
    * The required vertical position of the tick; a channel typically bound to
    * the *y* scale.

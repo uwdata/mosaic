@@ -102,10 +102,10 @@ export class Coordinator {
     if (timeout !== undefined) this.manager.timeout(timeout);
     this.manager.consolidate(consolidate);
     if (sqlCodegen) this.manager.sqlCodegen(sqlCodegen);
+    this.preaggregator = new PreAggregator(this, preagg);
     this.databaseConnector(db);
     this.logger(logger);
     this.clear();
-    this.preaggregator = new PreAggregator(this, preagg);
   }
 
   /**
@@ -127,7 +127,7 @@ export class Coordinator {
     }
     if (cache) {
       this.manager.invalidate();
-      this.preaggregator?.reset();
+      this.preaggregator.reset();
     }
   }
 
@@ -141,7 +141,7 @@ export class Coordinator {
   databaseConnector(db: Connector): Connector;
   databaseConnector(db?: Connector): Connector | null {
     if (!db) return this.manager.connector();
-    if (this.manager.connector() !== db) this.preaggregator?.reset();
+    if (this.manager.connector() !== db) this.preaggregator.reset();
     return this.manager.connector(db);
   }
 
@@ -288,12 +288,12 @@ export class Coordinator {
   /**
    * Issue a query request for a client. If the query is null or undefined,
    * the client is simply updated. Otherwise `updateClient` is called. As a
-   * side effect, this method clears the current preaggregator state.
+   * side effect, this method clears the client's pre-aggregation entry.
    * @param client The client to update.
    * @param query The query to issue.
    */
   requestQuery(client: MosaicClient, query?: QueryType | null): Promise<unknown> {
-    this.preaggregator.clear();
+    this.preaggregator.entries.delete(client);
     return query
       ? this.updateClient(client, query)
       : Promise.resolve(client.update());
@@ -337,6 +337,7 @@ export class Coordinator {
     const requests = this.connections.get(client)!;
     this.connections.delete(client);
     this.manager.cancel([...requests]);
+    this.preaggregator.entries.delete(client);
     client.coordinator = null;
 
     const group = filterGroups?.get(client.filterBy!);
@@ -480,6 +481,7 @@ async function updateClientSelection(mc: Coordinator, selection: Selection, clie
   const { active } = selection;
   const info = preaggregator.request(client, selection, active);
   const resetGeneration = preaggregator.resetGeneration;
+  let waited = false;
 
   if (info?.skip) {
     if (!deferred) return;
@@ -497,6 +499,7 @@ async function updateClientSelection(mc: Coordinator, selection: Selection, clie
     // synchronized clients (plot marks) must hold their render for the build
     client.queryPending();
     const built = await info.result.then(() => true, () => false);
+    waited = true;
     if (superseded()) return;
 
     // a reset() during the wait bumps the generation and invalidates info
@@ -505,8 +508,8 @@ async function updateClientSelection(mc: Coordinator, selection: Selection, clie
       const result = await update(info.query(active));
       if (!(result instanceof QueryError)) return;
       if (superseded()) return;
-      // in preagg mode the server may have dropped the table; recover()
-      // rebuilds it when the error names that table, then we retry once
+      // the server may have dropped the table; recover() rebuilds it
+      // when the error names that table, then we retry once
       const recovered = await preaggregator.recover(client, info, table, result.cause);
       if (superseded()) return;
       if (recovered && preaggregator.entries.get(client) === info) {
@@ -518,7 +521,9 @@ async function updateClientSelection(mc: Coordinator, selection: Selection, clie
     // a failed build or select degrades to the standard query rather than an error
   }
 
-  const filter = selection.predicate(client, deferred);
+  // a client that became the active source while it waited still owes a
+  // result for the update it waited on, so it must not skip itself
+  const filter = selection.predicate(client, deferred || waited);
   if (!filter) return;
   await mc.updateClient(client, client.query(filter)!);
 }

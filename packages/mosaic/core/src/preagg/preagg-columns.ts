@@ -3,6 +3,7 @@ import type { AggregateNode, ColumnRefNode, ExprNode, TableRefNode } from '@uwda
 import type { MosaicClient } from '../MosaicClient.js';
 import { resolvePositional } from '../util/positional.js';
 import { baseExpression, baseTable } from './lineage.js';
+import { zeroSums } from './reaggregate.js';
 import { type SketchOptions, isSketchAggregate, sufficientStatistics } from './sufficient-statistics.js';
 
 // result of determining columns for preaggregation optimization
@@ -56,6 +57,7 @@ export function preaggColumns(
     return sql`(SELECT avg(${expr}) FROM ${source})`;
   };
 
+  const zeros = zeroSums(q);
   const aggrs = new Map<AggregateNode, ExprNode>();
   const preagg: Record<string, ExprNode> = {}; // alias -> expr
   const output: Record<string, ExprNode> = {}; // alias -> expr
@@ -66,7 +68,7 @@ export function preaggColumns(
 
     // iterate over select clauses and analyze expressions
     for (const { alias, expr } of select) {
-      const result = analyzeExpression(expr, aggrs, preagg, avg, sketches);
+      const result = analyzeExpression(expr, aggrs, preagg, avg, sketches, zeros);
       if (result) {
         // rewrite original select clause to use preaggregates
         output[alias] = result;
@@ -80,15 +82,15 @@ export function preaggColumns(
 
     // analyze any orderby expressions
     const orderby = q._orderby
-      .map(expr => analyzeExpression(expr, aggrs, preagg, avg, sketches) ?? expr);
+      .map(expr => analyzeExpression(expr, aggrs, preagg, avg, sketches, zeros) ?? expr);
 
     // analyze any having expressions
     const having = q._having
-      .map(expr => analyzeExpression(expr, aggrs, preagg, avg, sketches) ?? expr);
+      .map(expr => analyzeExpression(expr, aggrs, preagg, avg, sketches, zeros) ?? expr);
 
     // analyze any qualify expressions
     const qualify = q._qualify
-      .map(expr => analyzeExpression(expr, aggrs, preagg, avg, sketches) ?? expr);
+      .map(expr => analyzeExpression(expr, aggrs, preagg, avg, sketches, zeros) ?? expr);
 
     // bail if query has no aggregates
     if (!aggrs.size) return null;
@@ -133,7 +135,8 @@ function analyzeExpression(
   aggrs: Map<AggregateNode, ExprNode>,
   preagg: Record<string, ExprNode>,
   avg: (ref: ColumnRefNode) => ExprNode,
-  sketches: SketchOptions
+  sketches: SketchOptions,
+  zeroSums: Set<AggregateNode>
 ) {
   // bail if there is an aggregate we can't analyze
   // a value > 1 indicates an aggregate in verbatim text
@@ -144,7 +147,7 @@ function analyzeExpression(
     for (const node of nodes) {
       // bail if aggregate function is unsupported
       // otherwise add output aggregate to rewrite map
-      const agg = sufficientStatistics(node, preagg, avg, sketches);
+      const agg = sufficientStatistics(node, preagg, avg, sketches, zeroSums);
       if (!agg) throw new Error();
       aggrs.set(node, agg);
     }
