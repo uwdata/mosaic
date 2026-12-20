@@ -397,11 +397,7 @@ export interface MarkOptions {
   title?: ChannelValue;
 
   /** Whether to generate a tooltip for this mark, and any tip options. */
-  tip?:
-    | boolean
-    | TipPointer
-    | (TipOptions & { pointer?: TipPointer })
-    | ParamRef;
+  tip?: Tip;
 
   /**
    * Additional named channels, for example to include in a tooltip.
@@ -820,7 +816,11 @@ export interface TipOptions extends MarkOptions, TextStyles {
 
   /** The padding around the text in pixels; defaults to 8. */
   textPadding?: number | ParamRef;
+
+  pointer?: TipPointer;
 }
+
+export type Tip = boolean | TipPointer | TipOptions | ParamRef;
 
 /** How to interpolate between control points. */
 export type Curve = CurveName;
