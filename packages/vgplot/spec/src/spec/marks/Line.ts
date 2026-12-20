@@ -3,19 +3,7 @@ import {
   MarkData, MarkOptions, MarkerOptions
 } from './Marks.js';
 
-/** Options for the line mark. */
-export interface LineOptions extends MarkOptions, MarkerOptions, CurveAutoOptions {
-  /**
-   * The required horizontal position channel, typically bound to the *x*
-   * scale.
-   */
-  x?: ChannelValueSpec;
-
-  /**
-   * The required vertical position channel, typically bound to the *y* scale.
-   */
-  y?: ChannelValueSpec;
-
+export interface LineBaseOptions extends MarkOptions, MarkerOptions, CurveAutoOptions {
   /**
    * An optional ordinal channel for grouping data into (possibly stacked)
    * series to be drawn as separate lines. If not specified, it defaults to
@@ -24,8 +12,22 @@ export interface LineOptions extends MarkOptions, MarkerOptions, CurveAutoOption
   z?: ChannelValue;
 }
 
-/** Options for the lineX mark. */
-export interface LineXOptions extends LineOptions {
+export interface LineXX {
+  /**
+   * The required horizontal position channel, typically bound to the *x*
+   * scale.
+   */
+  x?: ChannelValueSpec;
+}
+
+export interface LineYY {
+  /**
+   * The required vertical position channel, typically bound to the *y* scale.
+   */
+  y?: ChannelValueSpec;
+}
+
+export interface LineXY {
   /**
    * The vertical position channel, typically bound to the *y* scale;
    * defaults to the zero-based index of the data [0, 1, 2, …].
@@ -33,14 +35,22 @@ export interface LineXOptions extends LineOptions {
   y?: ChannelValueSpec;
 }
 
-/** Options for the lineY mark. */
-export interface LineYOptions extends LineOptions {
+export interface LineYX {
   /**
    * The horizontal position channel, typically bound to the *x* scale;
    * defaults to the zero-based index of the data [0, 1, 2, …].
    */
   x?: ChannelValueSpec;
 }
+
+/** Options for the line mark. */
+export interface LineOptions extends LineBaseOptions, LineXX, LineYY { }
+
+/** Options for the lineX mark. */
+export interface LineXOptions extends LineBaseOptions, LineXX, LineXY { }
+
+/** Options for the lineY mark. */
+export interface LineYOptions extends LineBaseOptions, LineYX, LineYY { }
 
 /** The line mark. */
 export interface Line extends MarkData, LineOptions {
