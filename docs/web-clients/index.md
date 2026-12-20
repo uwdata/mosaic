@@ -89,6 +89,28 @@ The `makeClient` API combined with `$effect` allows the component to update its 
 - Changes to the `table` name.
 - Replacement of the `selection` instance (i.e., when the `selection` is replaced with a new instance of `Selection`).
 
+## Pre-aggregation
+
+By default, `makeClient` clients may be sped up with [pre-aggregated](/api/core/coordinator#constructor) data when a selection filters them.
+Set the `filterStable` option to `false` if filtering changes the groupby domain of the client query.
+`filterStable` may also be a function, called each time the coordinator checks the flag.
+This lets a client decide after an async step, such as inspecting a table schema in `prepare`:
+
+```js
+let stable = false;
+const client = makeClient({
+  coordinator,
+  selection,
+  filterStable: () => stable,
+  prepare: async () => {
+    stable = await canPreaggregate(); // your own check
+  },
+  query: (predicate) => { /* ... */ }
+});
+```
+
+A changed value takes effect the next time pre-aggregation is considered for an active selection clause.
+
 ## React Example
 
 Here is the same example in React:

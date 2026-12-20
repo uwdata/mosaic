@@ -26,7 +26,6 @@ export function clear(api = vg) {
   const { coordinator, namedPlots } = api.context;
   for (const client of coordinator.clients) client.destroy();
   coordinator.clear();
-  coordinator.preaggregator.clear();
   namedPlots.clear();
 }
 
@@ -60,8 +59,7 @@ export async function setDatabaseConnector(type) {
   console.log('Database Connector', type);
   clear();
   coordinator = new Coordinator(connector, {
-    sqlCodegen: type === 'clickhouse' ? clickHouseCodeGenerator : duckDBCodeGenerator,
-    preagg: { enabled: type !== 'clickhouse' }
+    sqlCodegen: type === 'clickhouse' ? clickHouseCodeGenerator : duckDBCodeGenerator
   });
   vg = createAPIContext({ coordinator });
   namedPlots = vg.context.namedPlots;

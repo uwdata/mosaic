@@ -87,6 +87,7 @@ export interface ImageOptions extends MarkOptions {
   imageRendering?: string | ParamRef;
 }
 
+/** The image mark. */
 export interface Image extends MarkData, ImageOptions {
   /**
    * An image mark that draws images as in a scatterplot.
