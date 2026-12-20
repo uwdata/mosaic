@@ -83,14 +83,46 @@ function mergesAggregate(node: AggregateNode, kind: (name: string) => ColumnKind
   const [arg] = node.args;
   if (name === 'sum') return !node.isDistinct && isSumOperand(arg, kind);
   if (name !== 'min' && name !== 'max') return false;
+  const dir = extremum(arg, kind);
+  return dir === 0 || dir === (name === 'max' ? 1 : -1);
+}
+
+/**
+ * Classify an expression by the extremum that survives subdividing the
+ * subquery's groups. Returns 1 if the expression rises with a single max
+ * column or falls with a single min column, so that its maximum is
+ * unchanged, -1 for the reverse, and 0 if it reads group keys only.
+ * Group keys may offset an aggregate column, but only number literals may
+ * scale one, as the sign of a key is unknown. Expressions that combine
+ * aggregate columns or pass one to a function are undefined.
+ */
+function extremum(node: ExprNode, kind: (name: string) => ColumnKind | undefined): number | undefined {
+  if (isColumnRef(node)) {
+    const k = kind(node.column);
+    return k === 'max' ? 1 : k === 'min' ? -1 : k === 'key' ? 0 : undefined;
+  }
+  if (!(node instanceof BinaryOpNode)) return readsKeysOnly(node, kind) ? 0 : undefined;
+  const { op, left, right } = node;
+  const l = extremum(left, kind);
+  const r = extremum(right, kind);
+  if (l === undefined || r === undefined) return;
+  if (l === 0 && r === 0) return 0;
+  if (op === '+') return l === 0 ? r : r === 0 ? l : undefined;
+  if (op === '-') return l === 0 ? -r : r === 0 ? l : undefined;
+  if (op === '*') {
+    return isNumber(right) ? l * Math.sign(right.value)
+      : isNumber(left) ? r * Math.sign(left.value)
+      : undefined;
+  }
+  if (op === '/' && isNumber(right)) return l * Math.sign(right.value);
+}
+
+function readsKeysOnly(node: ExprNode, kind: (name: string) => ColumnKind | undefined): boolean {
   let ok = true;
-  walk(arg, n => {
-    if (unanalyzable(n) || n instanceof AggregateNode || n instanceof WindowNode) {
+  walk(node, n => {
+    if (unanalyzable(n) || n instanceof AggregateNode || n instanceof WindowNode
+      || (isColumnRef(n) && kind(n.column) !== 'key')) {
       return (ok = false, -1);
-    }
-    if (isColumnRef(n)) {
-      const k = kind(n.column);
-      if (k !== 'key' && k !== name) return (ok = false, -1);
     }
   });
   return ok;
@@ -107,7 +139,7 @@ function isSumOperand(node: ExprNode, kind: (name: string) => ColumnKind | undef
   return op === '/' && isNumber(right) && isSumOperand(left, kind);
 }
 
-function isNumber(node: ExprNode): boolean {
+function isNumber(node: ExprNode): node is LiteralNode & { value: number } {
   return node instanceof LiteralNode && typeof node.value === 'number';
 }
 
