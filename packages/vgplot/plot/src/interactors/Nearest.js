@@ -85,7 +85,8 @@ export class Nearest {
     if (param) return;
 
     // clear selection upon pointer exit
-    root.on('pointerleave', () => {
+    root.on('pointerleave', function() {
+      this.valueIndex = -1;
       selection.update(that.clause(undefined));
     });
 
