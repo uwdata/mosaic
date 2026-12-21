@@ -10,6 +10,7 @@ import {
   desc,
   gt,
   join,
+  placeholder,
   min,
   mul,
   positional_join,
@@ -149,6 +150,11 @@ describe('ClickHouse unsupported queries', () => {
   it('rejects percentage limits', () => {
     expect(() => Query.select('*').from('data').limitPercent(10).toString(gen))
       .toThrow(/LIMIT PERCENT is not supported/);
+  });
+
+  it('rejects placeholders', () => {
+    expect(() => Query.select({ x: placeholder(1) }).toString(gen))
+      .toThrow(/PLACEHOLDER is not supported/);
   });
 
   it('rejects unsupported joins', () => {

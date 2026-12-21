@@ -38,7 +38,7 @@ The browser demo requires `server` support; check that `clickhouse server --help
 
 In one terminal, run `pnpm server:clickhouse`. In another, run `pnpm dev` and open `/dev/index.html` at the URL Vite prints. Choose **ClickHouse**, then an enabled example.
 
-The demo supports a subset of examples with pre-aggregation disabled.
+The demo supports a subset of examples.
 
 The ClickHouse tests are not part of `pnpm test`. Run them with:
 
@@ -47,7 +47,7 @@ pnpm --filter @uwdata/mosaic-sql test:clickhouse   # generated SQL, with `clickh
 pnpm --filter @uwdata/mosaic-spec test:clickhouse  # gallery examples, with a temporary server
 ```
 
-Set `CLICKHOUSE_BIN` to use a ClickHouse executable that is not on your path. CI runs both suites against the ClickHouse 26.11 release line.
+Set `CLICKHOUSE_BIN` to use a ClickHouse executable that is not on your path.
 
 ## Documentation
 

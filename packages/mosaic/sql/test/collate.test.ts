@@ -7,4 +7,10 @@ describe('collate', () => {
     await expect(collate(column('txt1'), 'NFC')).toBeValidExpr('"txt1" COLLATE NFC');
     await expect(collate(column('txt1'), 'NOCASE.NOACCENT')).toBeValidExpr('"txt1" COLLATE NOCASE.NOACCENT');
   });
+
+  it('quotes names that can not be read unquoted', async () => {
+    await expect(collate('txt1', 'binary')).toBeValidExpr('"txt1" COLLATE "binary"');
+    expect(`${collate('txt1', 'de.select')}`).toBe('"txt1" COLLATE de."select"');
+    expect(`${collate('txt1', 'my collation')}`).toBe('"txt1" COLLATE "my collation"');
+  });
 });

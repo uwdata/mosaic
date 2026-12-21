@@ -1,10 +1,30 @@
 import {
-  ChannelValue, ChannelValueSpec, CurveOptions,
-  MarkData, MarkOptions, StackOptions
+  ChannelValue,
+  ChannelValueSpec,
+  CurveOptions,
+  MarkData,
+  MarkOptions,
+  StackOptions,
 } from './Marks.js';
 
-/** Options for the area, areaX, and areaY marks. */
-export interface AreaOptions extends MarkOptions, StackOptions, CurveOptions {
+
+export interface AreaYX {
+  /**
+   * The horizontal position channel, typically bound to the *x* scale; defaults
+   * to the zero-based index of the data [0, 1, 2, …].
+   */
+  x?: ChannelValueSpec;
+}
+
+export interface AreaXY {
+  /**
+   * The vertical position channel, typically bound to the *y* scale; defaults
+   * to the zero-based index of the data [0, 1, 2, …].
+   */
+  y?: ChannelValueSpec;
+}
+
+export interface AreaX1X2 {
   /**
    * The required primary (starting, often left) horizontal position channel,
    * representing the area’s baseline, typically bound to the *x* scale. For
@@ -19,7 +39,9 @@ export interface AreaOptions extends MarkOptions, StackOptions, CurveOptions {
    * implicit stackX transform.
    */
   x2?: ChannelValueSpec;
+}
 
+export interface AreaY1Y2 {
   /**
    * The required primary (starting, often bottom) vertical position channel,
    * representing the area’s baseline, typically bound to the *y* scale. For
@@ -34,7 +56,9 @@ export interface AreaOptions extends MarkOptions, StackOptions, CurveOptions {
    * implicit stackY transform.
    */
   y2?: ChannelValueSpec;
+}
 
+export interface AreaBaseOptions extends MarkOptions, StackOptions, CurveOptions {
   /**
    * An optional ordinal channel for grouping data into (possibly stacked)
    * series to be drawn as separate areas; defaults to **fill** if a channel, or
@@ -43,8 +67,11 @@ export interface AreaOptions extends MarkOptions, StackOptions, CurveOptions {
   z?: ChannelValue;
 }
 
+/** Options for the area mark. */
+export interface AreaOptions extends AreaBaseOptions, AreaX1X2, AreaY1Y2 { }
+
 /** Options for the areaX mark. */
-export interface AreaXOptions extends Omit<AreaOptions, 'y1' | 'y2'> {
+export interface AreaXOptions extends AreaBaseOptions, AreaXY, AreaX1X2 {
   /**
    * The horizontal position (or length) channel, typically bound to the *x*
    * scale.
@@ -55,22 +82,10 @@ export interface AreaXOptions extends Omit<AreaOptions, 'y1' | 'y2'> {
    * specified, the other defaults to **x**, which defaults to zero.
    */
   x?: ChannelValueSpec;
-
-  /**
-   * The vertical position channel, typically bound to the *y* scale; defaults
-   * to the zero-based index of the data [0, 1, 2, …].
-   */
-  y?: ChannelValueSpec;
 }
 
 /** Options for the areaY mark. */
-export interface AreaYOptions extends Omit<AreaOptions, 'x1' | 'x2'> {
-  /**
-   * The horizontal position channel, typically bound to the *x* scale; defaults
-   * to the zero-based index of the data [0, 1, 2, …].
-   */
-  x?: ChannelValueSpec;
-
+export interface AreaYOptions extends AreaBaseOptions, AreaYX, AreaY1Y2 {
   /**
    * The vertical position (or length) channel, typically bound to the *y*
    * scale.

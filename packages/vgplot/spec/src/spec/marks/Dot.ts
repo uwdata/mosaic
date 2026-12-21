@@ -5,20 +5,38 @@ import {
   ChannelValueSpec, MarkData, MarkOptions
 } from './Marks.js';
 
-/** Options for the dot mark. */
-export interface DotOptions extends MarkOptions {
+export interface DotXX {
   /**
    * The horizontal position channel specifying the dot’s center, typically
    * bound to the *x* scale.
    */
   x?: ChannelValueSpec;
+}
 
+export interface DotYY {
   /**
    * The vertical position channel specifying the dot’s center, typically bound
    * to the *y* scale.
    */
   y?: ChannelValueSpec;
+}
 
+export interface DotSymbol {
+  /**
+   * The categorical symbol; either a channel or a constant. A constant symbol
+   * can be specified by a valid symbol name such as *star*, or a symbol object
+   * (implementing the draw method); otherwise it is interpreted as a channel.
+   * Defaults to *circle* for the **dot** mark, and *hexagon* for the
+   * **hexagon** mark.
+   *
+   * If the **symbol** channel’s values are all symbols, symbol names, or
+   * nullish, the channel is unscaled (values are interpreted literally);
+   * otherwise, the channel is bound to the *symbol* scale.
+   */
+  symbol?: ChannelValueSpec | SymbolType | ParamRef;
+}
+
+export interface DotBaseOptions extends MarkOptions {
   /**
    * An optional ordinal channel for grouping data into series.
    */
@@ -42,19 +60,6 @@ export interface DotOptions extends MarkOptions {
   rotate?: ChannelValue | number | ParamRef;
 
   /**
-   * The categorical symbol; either a channel or a constant. A constant symbol
-   * can be specified by a valid symbol name such as *star*, or a symbol object
-   * (implementing the draw method); otherwise it is interpreted as a channel.
-   * Defaults to *circle* for the **dot** mark, and *hexagon* for the
-   * **hexagon** mark.
-   *
-   * If the **symbol** channel’s values are all symbols, symbol names, or
-   * nullish, the channel is unscaled (values are interpreted literally);
-   * otherwise, the channel is bound to the *symbol* scale.
-   */
-  symbol?: ChannelValueSpec | SymbolType | ParamRef;
-
-  /**
    * The frame anchor specifies defaults for **x** and **y** based on the plot’s
    * frame; it may be one of the four sides (*top*, *right*, *bottom*, *left*),
    * one of the four corners (*top-left*, *top-right*, *bottom-right*,
@@ -68,8 +73,11 @@ export interface DotOptions extends MarkOptions {
   frameAnchor?: FrameAnchor | ParamRef;
 }
 
+/** Options for the dot mark. */
+export interface DotOptions extends DotBaseOptions, DotXX, DotYY, DotSymbol { }
+
 /** Options for the dotX mark. */
-export interface DotXOptions extends Omit<DotOptions, 'y'> {
+export interface DotXOptions extends DotBaseOptions, DotXX, DotSymbol {
   /**
    * The vertical position of the dot’s center, typically bound to the *y*
    * scale.
@@ -84,7 +92,7 @@ export interface DotXOptions extends Omit<DotOptions, 'y'> {
 }
 
 /** Options for the dotY mark. */
-export interface DotYOptions extends Omit<DotOptions, 'x'> {
+export interface DotYOptions extends DotBaseOptions, DotYY, DotSymbol {
   /**
    * The horizontal position of the dot’s center, typically bound to the *x*
    * scale.
@@ -140,13 +148,13 @@ export interface DotY extends MarkData, DotYOptions {
 }
 
 /** The circle mark. */
-export interface Circle extends MarkData, Exclude<DotOptions, 'symbol'> {
+export interface Circle extends MarkData, DotBaseOptions, DotXX, DotYY {
   /** Like dot, except that the **symbol** option is set to *circle*. */
   mark: 'circle';
 }
 
 /** The hexagon mark. */
-export interface Hexagon extends MarkData, Exclude<DotOptions, 'symbol'> {
+export interface Hexagon extends MarkData, DotBaseOptions, DotXX, DotYY {
   /** Like dot, except that the **symbol** option is set to *hexagon*. */
   mark: 'hexagon';
 }

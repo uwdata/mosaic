@@ -1,15 +1,26 @@
 import { LiteralNode } from '../ast/literal.js';
 import { VerbatimNode } from '../ast/verbatim.js';
+import { Decimal } from '../util/decimal.js';
 
 /**
  * Return a SQL AST node for a literal value. The supported types are
- * null, string, number, boolean, Date, RegExp, arrays (as list values),
- * and plain objects (as struct values). Otherwise, the input value will
- * be directly coerced to a string.
+ * null, string, number, bigint, boolean, Date, RegExp, Decimal, arrays
+ * (as list values), and plain objects (as struct values). Otherwise, the
+ * input value will be directly coerced to a string.
  * @param value The literal value.
  */
 export function literal(value: unknown) {
   return new LiteralNode(value);
+}
+
+/**
+ * Return a SQL AST node for an exact decimal literal, such as 1.50.
+ * Unlike a JavaScript number, the literal keeps every digit as written.
+ * @param text The digits of the number: an optional sign, digits and at
+ *  most one decimal point.
+ */
+export function decimal(text: string) {
+  return new LiteralNode(new Decimal(text));
 }
 
 /**
