@@ -10,6 +10,7 @@ const validator = new Ajv({
   allowUnionTypes: true,
   verbose: true,
   strict: true,
+  strictTuples: false,
 });
 addFormats.default(validator);
 const schema = await loadJSONSchema();
