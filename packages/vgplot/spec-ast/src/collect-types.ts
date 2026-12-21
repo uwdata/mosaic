@@ -8,6 +8,7 @@ import * as tsg from 'ts-json-schema-generator';
 
 import { MarksContext } from './conversion/MarksContext.js';
 import { assertType } from './narrow.js';
+import { overrideNodeParser } from './node-parser.js';
 
 type Roots = { node: tsg.ts.Node; type: tsg.BaseType }[];
 
@@ -145,7 +146,7 @@ export function runTask<Collect, Transform>(
 
   // Disposed at end of scope
   using program = tsg.createProgram(config);
-  const parser = tsg.createParser(program, config);
+  const parser = tsg.createParser(program, config, overrideNodeParser);
   const formatter = tsg.createFormatter(config);
   const generator = new SchemaGenerator(program, parser, formatter, config, true);
   const result = collect(generator);

@@ -40,3 +40,14 @@ export function assertTypes<Ts extends abstract new (...args: any) => any>(
   }
   throw new TypeError(formatError(types.map((t) => t.name).join(' | '), value, message));
 }
+
+export function assertDefined<T>(value: T | undefined): asserts value is T {
+  if (value === undefined) {
+    throw new TypeError('Expected a value but got "undefined"');
+  }
+}
+
+export function ensureDefined<T>(value: T | undefined): T {
+  assertDefined(value);
+  return value;
+}

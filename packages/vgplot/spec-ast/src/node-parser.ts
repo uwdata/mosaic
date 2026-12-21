@@ -2,7 +2,7 @@
 
 import * as tsg from 'ts-json-schema-generator';
 
-import { assertType } from './narrow.js';
+import { assertType, ensureDefined } from './narrow.js';
 
 /**
  * A different take on how to handle utility types.
@@ -53,6 +53,37 @@ import { assertType } from './narrow.js';
 class LazyMappedTypeNodeParser extends tsg.MappedTypeNodeParser {
   constructor(childNodeParser: tsg.NodeParser, additionalProperties: boolean = false) {
     super(childNodeParser, additionalProperties);
+  }
+
+  createType(node: tsg.ts.MappedTypeNode, context: tsg.Context): tsg.BaseType {
+    const constraintType = this.childNodeParser.createType(
+      ensureDefined(node.typeParameter.constraint),
+      context,
+    );
+    const keyListType = tsg.derefType(constraintType);
+    const id = `indexed-type-${tsg.getKey(node, context)}`;
+
+    if (keyListType instanceof tsg.UnionType) {
+      // Key type resolves to a set of known properties
+      return new tsg.ObjectType(
+        id,
+        [],
+        this.getProperties(node, keyListType, context),
+        this.getAdditionalProperties(node, keyListType, context),
+      );
+    }
+
+    if (keyListType instanceof tsg.LiteralType) {
+      // Key type resolves to single known property
+      return new tsg.ObjectType(
+        id,
+        [],
+        this.getProperties(node, new tsg.UnionType([keyListType]), context),
+        this.additionalProperties,
+      );
+    }
+    const type = super.createType(node, context);
+    return type;
   }
 }
 
