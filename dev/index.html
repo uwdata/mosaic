@@ -181,9 +181,9 @@
 
   async function setConnector() {
     if (!await setDatabaseConnector(connectorMenu.value)) return;
+    setPreAggregate();
     setSketches();
     const clickhouse = connectorMenu.value === 'clickhouse';
-    preaggToggle.disabled = clickhouse;
     sketchesToggle.disabled = clickhouse;
     for (const option of exampleMenu.options) {
       option.disabled = clickhouse && option.value !== 'none' && !clickhouseSupports(option.value);
@@ -204,7 +204,7 @@
   }
 
   function setPreAggregate() {
-    vg.coordinator().preaggregator.enabled = connectorMenu.value !== 'clickhouse' && preaggToggle.checked;
+    vg.coordinator().preaggregator.enabled = preaggToggle.checked;
   }
 
   function setSketches() {

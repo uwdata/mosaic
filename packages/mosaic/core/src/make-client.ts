@@ -13,8 +13,11 @@ export interface MakeClientOptions {
   /** A flag (default `true`) indicating if the client should initially be enabled or not. */
   enabled?: boolean;
   /** A flag (default `true`) indicating if client queries can be sped up using pre-aggregated data.
-   * Should be set to `false` if filtering changes the groupby domain of the query. */
-  filterStable?: boolean;
+   * Should be set to `false` if filtering changes the groupby domain of the query.
+   * May be a function, called each time the coordinator reads the flag, for example
+   * to return a value determined in `prepare`. A changed value applies the next time
+   * pre-aggregation is considered for an active selection clause. */
+  filterStable?: boolean | (() => boolean);
   /** An async function to prepare the client before running queries. */
   prepare?: () => Promise<void>;
   /** A function that returns a query from a list of selection predicates. */
@@ -48,7 +51,7 @@ export function makeClient(options: MakeClientOptions): MosaicClient {
  */
 class ProxyClient extends MosaicClient {
   private readonly _methods: Omit<MakeClientOptions, 'coordinator' | 'selection' | 'enabled' | 'filterStable'>;
-  private readonly _filterStable: boolean;
+  private readonly _filterStable: boolean | (() => boolean);
 
   /**
    * @param options The options for making the client.
@@ -66,7 +69,8 @@ class ProxyClient extends MosaicClient {
   }
 
   get filterStable(): boolean {
-    return this._filterStable;
+    const f = this._filterStable;
+    return typeof f === 'function' ? f() : f;
   }
 
   async prepare(): Promise<void> {
