@@ -52,6 +52,6 @@
   },
   "devDependencies": {
     "ts-json-schema-generator": "^3.0.0",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.16"
   }
 }

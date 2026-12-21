@@ -764,7 +764,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "duckdb", specifier = ">=2.0.0" },
+    { name = "duckdb", specifier = ">=2.0.1" },
     { name = "msgspec" },
     { name = "platformdirs", specifier = ">=4.11.14" },
     { name = "pyarrow" },
@@ -1548,7 +1548,7 @@ test = [
 [package.metadata]
 requires-dist = [
     { name = "anywidget", specifier = ">=0.10.0" },
-    { name = "duckdb", specifier = ">=2.0.0" },
+    { name = "duckdb", specifier = ">=2.0.1" },
     { name = "narwhals", specifier = ">=2.8.0" },
     { name = "pyarrow" },
 ]
