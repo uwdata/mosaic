@@ -18,6 +18,17 @@ export class AggregateNode extends ExprNode {
   readonly filter: ExprNode | null;
   /** Order by expression for order-sensitive aggregates. */
   readonly order: ExprNode[];
+  /**
+   * The catalog and schema that qualify the function name, outermost
+   * first. Empty for a function called by name alone.
+   */
+  readonly qualifier: string[];
+  /**
+   * Flag to return the intermediate state of the aggregate, not its final
+   * value, written `EXPORT_STATE`. The states of the same aggregate can
+   * later be combined and finalized.
+   */
+  readonly exportState: boolean;
 
   /**
    * Instantiate an aggregate function node.
@@ -26,13 +37,18 @@ export class AggregateNode extends ExprNode {
    * @param distinct The distinct flag.
    * @param filter Filter expression.
    * @param argOrder Order by expression.
+   * @param qualifier The catalog and schema that qualify the function
+   *  name, outermost first.
+   * @param exportState Flag to return the intermediate aggregate state.
    */
   constructor(
     name: string,
     args: ExprNode[],
     distinct: boolean = false,
     filter: ExprNode | null = null,
-    argOrder: OrderByExpr = []
+    argOrder: OrderByExpr = [],
+    qualifier: string[] = [],
+    exportState: boolean = false
   ) {
     super(AGGREGATE);
     if (distinct && args.length === 0) {
@@ -43,6 +59,8 @@ export class AggregateNode extends ExprNode {
     this.isDistinct = distinct;
     this.filter = filter;
     this.order = nodeList([argOrder]);
+    this.qualifier = qualifier;
+    this.exportState = exportState;
   }
 
   /**
@@ -51,7 +69,7 @@ export class AggregateNode extends ExprNode {
    * @returns A new aggregate node.
    */
   distinct(isDistinct: boolean = true) {
-    return new AggregateNode(this.name, this.args, isDistinct, this.filter, this.order);
+    return new AggregateNode(this.name, this.args, isDistinct, this.filter, this.order, this.qualifier, this.exportState);
   }
 
   /**
@@ -61,7 +79,7 @@ export class AggregateNode extends ExprNode {
    */
   where(filter: ExprNode | string) {
     if (isString(filter)) filter = asVerbatim(filter);
-    return new AggregateNode(this.name, this.args, this.isDistinct, filter, this.order);
+    return new AggregateNode(this.name, this.args, this.isDistinct, filter, this.order, this.qualifier, this.exportState);
   }
 
   /**
@@ -70,7 +88,7 @@ export class AggregateNode extends ExprNode {
    * @returns A new aggregate node.
    */
   argOrder(order: OrderByExpr) {
-    return new AggregateNode(this.name, this.args, this.isDistinct, this.filter, order);
+    return new AggregateNode(this.name, this.args, this.isDistinct, this.filter, order, this.qualifier, this.exportState);
   }
 
   /**
