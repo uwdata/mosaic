@@ -386,6 +386,10 @@ importers:
       d3:
         specifier: ^7.9.0
         version: 7.9.2
+    devDependencies:
+      '@uwdata/mosaic-duckdb':
+        specifier: workspace:^
+        version: link:../../server/duckdb
 
   packages/vgplot/spec:
     dependencies:
