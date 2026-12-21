@@ -115,7 +115,9 @@ export async function predicateFunction(mark: InteractorMark, selection: Selecti
 
   const data = await mark.coordinator.query(q);
   const v = data.getChild?.('__');
-  return !(data.numRows) ? (() => false)
+  // Removing `length` causes all of these tests to fail (https://github.com/uwdata/mosaic/pull/1469)
+  // @ts-expect-error Property 'length' does not exist on type 'Table<TypeMap>'
+  return !(data.numRows || data.length) ? (() => false)
     : v ? (i => v.at(i))
       : (i => data[i].__);
 }
