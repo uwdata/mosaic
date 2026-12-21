@@ -1,1 +1,1 @@
-export type { RootElement, ConcatElement, PlotElement, PlotDirective } from './plot/types.js'
+export type { RootElement, ConcatElement, PlotElement, PlotDirective, Plot } from './plot/types.js'
