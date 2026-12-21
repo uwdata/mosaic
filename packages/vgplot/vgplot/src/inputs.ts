@@ -14,18 +14,18 @@ function input<T extends Input>(
   return input.element;
 }
 
-export function menu(options: ConstructorParameters<typeof Menu>): HTMLElement {
+export function menu(options: any): HTMLElement {
   return input(this, Menu, options);
 }
 
-export function search(options: ConstructorParameters<typeof Search>): HTMLElement {
+export function search(options: any): HTMLElement {
   return input(this, Search, options);
 }
 
-export function slider(options: ConstructorParameters<typeof Slider>): HTMLElement {
+export function slider(options: any): HTMLElement {
   return input(this, Slider, options);
 }
 
-export function table(options: ConstructorParameters<typeof Table>): HTMLElement {
+export function table(options: any): HTMLElement {
   return input(this, Table, options);
 }
