@@ -12,9 +12,11 @@ import type {
   FragmentNode,
   FromClauseNode,
   FunctionNode,
+  GroupingSetsNode,
   InOpNode,
   IntervalNode,
   JoinNode,
+  NearestJoinNode,
   ListNode,
   LiteralNode,
   LogicalOpNode,
@@ -24,7 +26,12 @@ import type {
   DescribeQuery,
   SelectQuery,
   SetOperation,
+  PivotColumnNode,
+  PivotEntry,
+  PivotNode,
   SelectClauseNode,
+  UnpivotColumnNode,
+  UnpivotNode,
   ScalarSubqueryNode,
   StarNode,
   TableRefNode,
@@ -40,9 +47,11 @@ import type {
   WindowFrameNode,
   WithClauseNode
 } from '../../ast/index.js';
+import { isJoinByType } from '../../util/join.js';
 import { isNode } from '../../ast/node.js';
 import { SQLCodeGenerator } from './sql.js';
-import { COLUMN_PARAM, COLUMN_REF, COLUMNS, CURRENT_ROW, FOLLOWING, PIVOT_QUERY, PRECEDING, SELECT_QUERY, SET_OPERATION, TABLE_REF, UNBOUNDED, VERBATIM, WINDOW_EXTENT_EXPR } from '../../constants.js';
+import { COLUMN_PARAM, COLUMN_REF, COLUMNS, CURRENT_ROW, FOLLOWING, FROM_CLAUSE, JOIN_CLAUSE, PIVOT, PIVOT_QUERY, SELECT_CLAUSE, UNPIVOT, PRECEDING, SELECT_QUERY, SET_OPERATION, TABLE_REF, UNBOUNDED, VALUES, VERBATIM, WINDOW_EXTENT_EXPR } from '../../constants.js';
+import { Decimal } from '../../util/decimal.js';
 import { quoteIdentifier } from '../../util/string.js';
 
 // An open `--` comment would swallow whatever the serializer appends next.
@@ -115,8 +124,16 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
   }
 
   visitFromClause(node: FromClauseNode): string {
-    const { expr, alias, columnNames, sample } = node;
-    const ref = isQuery(expr) ? `(${this.toString(expr)})` : `${this.toString(expr)}`;
+    const { expr, alias, columnNames, sample, withOrdinality } = node;
+    // VALUES needs parentheses too: a comma after it would add a row
+    // so does a join given an alias or sample, which would go to its right table
+    // and a pivot given a sample, which would go to its source table
+    const source = isQuery(expr) || expr.type === VALUES
+        || (expr.type === JOIN_CLAUSE && (alias || sample))
+        || (isPivot(expr) && sample)
+      ? `(${this.toString(expr)})`
+      : `${this.toString(expr)}`;
+    const ref = withOrdinality ? `${source} WITH ORDINALITY` : source;
 
     let from: string;
     if (alias && (columnNames?.length || !(isTableRef(expr) && expr.name === alias))) {
@@ -131,9 +148,25 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
     return `${from}${sample ? ` TABLESAMPLE ${this.toString(sample)}` : ''}`;
   }
 
+  visitGroupingSets(node: GroupingSetsNode): string {
+    const { sets } = node;
+    return `GROUPING SETS (${this.mapToString(sets).join(', ')})`;
+  }
+
   visitFunction(node: FunctionNode): string {
-    const { name, args } = node;
-    return `${name}(${this.mapToString(args).join(', ')})`;
+    const { name, args, qualifier } = node;
+    return `${this.functionName(name, args.length, qualifier)}(${this.mapToString(args).join(', ')})`;
+  }
+
+  /**
+   * Write the name of a function for a function call. Dialects override
+   * this method to quote names that can not be called as-is.
+   * @param name The function name.
+   * @param argCount The number of arguments of the call.
+   * @param qualifier The catalog and schema that qualify the name, if any.
+   */
+  protected functionName(name: string, _argCount: number, qualifier: string[] = []): string {
+    return [...qualifier, name].join('.');
   }
 
   visitIn(node: InOpNode): string {
@@ -148,18 +181,86 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
 
   visitJoinClause(node: JoinNode): string {
     const { left, right, joinVariant, joinType, condition, using, sample } = node;
-    const variant = joinVariant === 'REGULAR' ? '' : `${joinVariant} `;
+    const nearest = joinVariant === 'NEAREST';
+    const variant = joinVariant === 'REGULAR' || nearest ? '' : `${joinVariant} `;
     let type = '';
+    let by = '';
     let cond = '';
 
     if (joinVariant !== 'CROSS') {
-      type = joinType !== 'INNER' ? `${joinType} ` : '';
+      if (isJoinByType(joinType)) {
+        // a type with no keyword of its own
+        by = ` BY (TYPE ${joinType})`;
+      } else {
+        type = joinType !== 'INNER' ? `${joinType} ` : '';
+      }
       cond = condition ? ` ON ${this.toString(condition)}`
         : using ? ` USING (${this.mapToString(using).join(', ')})`
         : '';
     }
+    if (nearest) {
+      const { ranking, count, similarity, approximate } = node as NearestJoinNode;
+      cond = `${approximate ? ' APPROX' : ''} NEAREST ${count} BY `
+        + `${similarity ? 'SIMILARITY' : 'DISTANCE'} ${this.toString(ranking)}`;
+    }
     const samp = sample ? ` USING SAMPLE ${this.toString(sample)}` : '';
-    return `${this.toString(left)} ${variant}${type}JOIN ${this.toString(right)}${cond}${samp}`;
+    // joins group to the left, so a join on the right needs parentheses
+    const r = isBareJoin(right) || isBarePivot(right)
+      ? `(${this.toString(right)})`
+      : this.toString(right);
+    return `${this.toString(left)} ${variant}${type}JOIN${by} ${r}${cond}${samp}`;
+  }
+
+  visitPivot(node: PivotNode): string {
+    const { source, aggregates, columns, groupby } = node;
+    const aggs = aggregates.map(a => this.namedEntry(a)).join(', ');
+    const cols = this.mapToString(columns).join(' ');
+    const group = groupby.length
+      ? ` GROUP BY ${groupby.map(quoteIdentifier).join(', ')}`
+      : '';
+    return `${this.toString(source)} PIVOT (${aggs} FOR ${cols}${group})`;
+  }
+
+  visitPivotColumn(node: PivotColumnNode): string {
+    const { exprs, values, enumType, query } = node;
+    const list = this.mapToString(exprs);
+    const header = list.length === 1 ? list[0] : `(${list.join(', ')})`;
+    const target = query ? `(${this.toString(query)})`
+      : enumType != null
+      ? quoteIdentifier(enumType)
+      : `(${values.map(v => this.namedEntry(v)).join(', ')})`;
+    return `${header} IN ${target}`;
+  }
+
+  visitUnpivot(node: UnpivotNode): string {
+    const { source, valueNames, columns, includeNulls } = node;
+    const nulls = includeNulls ? ' INCLUDE NULLS' : '';
+    const cols = this.mapToString(columns).join(' ');
+    return `${this.toString(source)} UNPIVOT${nulls} (${nameList(valueNames)} FOR ${cols})`;
+  }
+
+  visitUnpivotColumn(node: UnpivotColumnNode): string {
+    const { names, entries } = node;
+    return `${nameList(names)} IN (${entries.map(e => this.namedEntry(e)).join(', ')})`;
+  }
+
+  /**
+   * Test if a FROM entry prints as a join or a pivot with no parentheses
+   * around it.
+   */
+  isBareJoinOrPivot(node: SQLNode): boolean {
+    return isBareJoin(node) || isBarePivot(node);
+  }
+
+  /**
+   * Print a pivot aggregate, value or column, or an entry of USING KEY,
+   * with its name if it has one. Unlike in a SELECT list, a name is never
+   * left out.
+   */
+  namedEntry(node: PivotEntry): string {
+    if (node.type !== SELECT_CLAUSE) return this.toString(node);
+    const { expr, alias } = node as SelectClauseNode;
+    return `${this.toString(expr)} AS ${quoteIdentifier(alias)}`;
   }
 
   visitList(node: ListNode): string {
@@ -208,7 +309,9 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
 
     // WITH
     if (_with.length) {
-      sql.push(`WITH ${this.mapToString(_with).join(', ')}`);
+      // RECURSIVE applies to the full list of CTEs
+      const recursive = _with.some(w => w.recursive) ? 'RECURSIVE ' : '';
+      sql.push(`WITH ${recursive}${this.mapToString(_with).join(', ')}`);
     }
 
     // QUERY BODY
@@ -267,11 +370,6 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
       sql.push(`FROM ${this.mapToString(_from).join(', ')}`);
     }
 
-    // SAMPLE
-    if (_sample) {
-      sql.push(`USING SAMPLE ${this.toString(_sample)}`);
-    }
-
     // WHERE
     if (_where.length) {
       const clauses = this.mapToString(_where).filter(x => x).join(' AND ');
@@ -298,6 +396,11 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
     if (_qualify.length) {
       const clauses = this.mapToString(_qualify).filter(x => x).join(' AND ');
       if (clauses) sql.push(`QUALIFY ${clauses}`);
+    }
+
+    // SAMPLE: written last, though it samples the FROM result before WHERE
+    if (_sample) {
+      sql.push(`USING SAMPLE ${this.toString(_sample)}`);
     }
 
     return this.visitQuery(node, sql);
@@ -387,14 +490,17 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
   }
 
   visitWithClause(node: WithClauseNode): string {
-    const { name, query, materialized, columnNames } = node;
+    const { name, query, materialized, columnNames, usingKey } = node;
     const aliases = columnNames?.length
       ? `(${columnNames.map(quoteIdentifier).join(', ')})`
+      : '';
+    const key = usingKey?.length
+      ? ` USING KEY (${usingKey.map(k => this.namedEntry(k)).join(', ')})`
       : '';
     const mat = materialized === true ? 'MATERIALIZED '
       : materialized === false ? 'NOT MATERIALIZED '
       : '';
-    return `${quoteIdentifier(name)}${aliases} AS ${mat}(${this.toString(query)})`;
+    return `${quoteIdentifier(name)}${aliases}${key} AS ${mat}(${this.toString(query)})`;
   }
 
   literalToSQL(value: unknown): string {
@@ -405,6 +511,8 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
         return `'${value.replaceAll('\'', '\'\'')}'`;
       case 'boolean':
         return value ? 'TRUE' : 'FALSE';
+      case 'bigint':
+        return `${value}`;
       default:
         if (value == null) {
           return 'NULL';
@@ -417,6 +525,8 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
           return ts === Date.UTC(y, m, d)
             ? `DATE '${y}-${padZero(m+1)}-${padZero(d)}'`
             : this.dateTimeToSQL(ts);
+        } else if (value instanceof Decimal) {
+          return value.text;
         } else if (value instanceof RegExp) {
           return `'${value.source}'`;
         } else {
@@ -506,4 +616,34 @@ function isCompoundQuery(query: Query) {
     || query._orderby.length > 0
     || query._limit != null
     || query._offset != null;
+}
+
+/** Print one name, or a parenthesized list of names. */
+function nameList(names: string[]): string {
+  const list = names.map(quoteIdentifier);
+  return list.length === 1 ? list[0] : `(${list.join(', ')})`;
+}
+
+function isPivot(node: SQLNode): boolean {
+  return node.type === PIVOT || node.type === UNPIVOT;
+}
+
+/**
+ * Test if a FROM entry prints as a pivot with no parentheses around it.
+ */
+function isBarePivot(node: SQLNode): boolean {
+  if (isPivot(node)) return true;
+  if (node.type !== FROM_CLAUSE) return false;
+  const { expr, sample } = node as FromClauseNode;
+  return !sample && isBarePivot(expr);
+}
+
+/**
+ * Test if a FROM entry prints as a join with no parentheses around it.
+ */
+function isBareJoin(node: SQLNode): boolean {
+  if (node.type === JOIN_CLAUSE) return true;
+  if (node.type !== FROM_CLAUSE) return false;
+  const { expr, alias, sample } = node as FromClauseNode;
+  return !alias && !sample && isBareJoin(expr);
 }

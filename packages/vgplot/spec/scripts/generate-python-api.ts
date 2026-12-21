@@ -111,7 +111,10 @@ function generateMarks(defs) {
       (p) => p !== 'mark' && p !== 'data' && /^[A-Za-z][A-Za-z0-9]*$/.test(p),
     );
     const params = props.map((p) => `    ${ident(p)}: ChannelValue | UNSET = UNSET,`);
-    const doc = docline(description, `The ${mark} mark.`);
+    if (!description) {
+      throw new Error(`Missing JSDoc for ${fn} mark`);
+    }
+    const doc = docline(description, '');
     out.push(
       `def ${fn}(`,
       '    data: MarkData = None,',

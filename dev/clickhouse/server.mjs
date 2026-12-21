@@ -53,7 +53,7 @@ export async function startClickHouse({ port, signal }) {
   <background_schedule_pool_size>16</background_schedule_pool_size>
   <profiles>
     <default><max_threads>4</max_threads></default>
-    <demo><readonly>2</readonly><max_threads>4</max_threads></demo>
+    <demo><max_threads>4</max_threads></demo>
   </profiles>
   <users>
     <default>
@@ -65,6 +65,10 @@ export async function startClickHouse({ port, signal }) {
       <password></password>
       <networks><ip>127.0.0.1</ip></networks>
       <profile>demo</profile><quota>default</quota>
+      <grants>
+        <query>GRANT SELECT ON *.*</query>
+        <query>GRANT CREATE DATABASE, CREATE TABLE, DROP TABLE, INSERT ON mosaic.*</query>
+      </grants>
     </demo>
   </users>
   <quotas><default></default></quotas>

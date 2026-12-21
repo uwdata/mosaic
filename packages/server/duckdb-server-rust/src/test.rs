@@ -176,6 +176,21 @@ async fn concurrent_preaggs_share_builds() -> Result<()> {
 }
 
 #[tokio::test]
+async fn queries_yield_to_the_runtime() -> Result<()> {
+    let db = ConnectionPool::new(":memory:", 1)?;
+    let yielded = tokio::select! {
+        biased;
+        result = db.execute("select count(*) from range(100000000)") => {
+            result?;
+            false
+        }
+        _ = tokio::task::yield_now() => true,
+    };
+    assert!(yielded);
+    Ok(())
+}
+
+#[tokio::test]
 async fn preagg_builds_in_the_configured_schema() -> Result<()> {
     let db = ConnectionPool::new(":memory:", 1)?.with_preagg_schema("my \"aggs\"");
     let reference = db.preagg("select 1 as foo").await?;
