@@ -5,6 +5,7 @@ import type { PivotColumnNode } from './ast/pivot.js';
 import { TableRefNode } from './ast/table-ref.js';
 import { Query } from './ast/query.js';
 import { WithClauseNode } from './ast/with.js';
+import type { Decimal } from './util/decimal.js';
 
 /**
  * Interface representing a dynamic parameter value.
@@ -18,10 +19,12 @@ export interface ParamLike {
   removeEventListener(type: string, callback: EventCallback): void;
 }
 
+export type LiteralValue = string | number | boolean | bigint | Date | RegExp | Decimal | null | undefined;
+
 /**
  * Expression value input to SQL builder method.
  */
-export type ExprValue = ExprNode | ParamLike | string | number | boolean | Date | null;
+export type ExprValue = ExprNode | ParamLike | LiteralValue;
 
 /**
  * Expression values that may be nested in arrays.

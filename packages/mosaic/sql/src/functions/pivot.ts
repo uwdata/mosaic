@@ -1,24 +1,21 @@
 import type { FromNode } from '../ast/from.js';
-import type { ExprNode } from '../ast/node.js';
+import { isNode, type ExprNode } from '../ast/node.js';
 import { isQuery, type Query } from '../ast/query.js';
 import { PivotColumnNode, PivotNode, UnpivotColumnNode, UnpivotNode, type PivotEntry } from '../ast/pivot.js';
 import { SelectClauseNode } from '../ast/select.js';
 import { asFrom, asNode } from '../util/ast.js';
 import { literal } from './literal.js';
+import type { ExprValue } from '../types.js';
 
 type TableArg = string | string[] | FromNode;
-type MaybeArray<T> = T | T[];
 
-/** Named entries: an object from names to values, or a list of entries. */
-type Entries = unknown[] | Record<string, unknown>;
-
-function entries(value: Entries, map: (value: unknown) => ExprNode): PivotEntry[] {
+function entries<T>(value: readonly T[] | Record<string, T>, map: (value: T) => ExprNode): PivotEntry[] {
   return Array.isArray(value)
     ? value.map(v => v instanceof SelectClauseNode ? v : map(v))
     : Object.entries(value).map(([name, v]) => new SelectClauseNode(map(v), name));
 }
 
-const asValue = (value: unknown) => value instanceof Object ? asNode(value) : literal(value);
+const asValue = (value: ExprValue) => value instanceof Object ? asNode(value) : literal(value);
 
 /**
  * Create one set of pivot columns, for use with `pivot`: a column for each
@@ -31,8 +28,8 @@ const asValue = (value: unknown) => value instanceof Object ? asNode(value) : li
  *  values as its rows, which only the `ON` clause of a `PivotQuery` takes.
  */
 export function pivotColumn(
-  expr: MaybeArray<string | ExprNode>,
-  values: Entries | string | Query
+  expr: string | ExprNode | readonly (string | ExprNode)[],
+  values: string | Query | readonly (ExprValue)[] | Record<string, ExprValue>
 ) {
   const exprs = [expr].flat().map(asNode);
   return typeof values === 'string'
@@ -53,13 +50,13 @@ export function pivotColumn(
  */
 export function pivot(
   source: TableArg,
-  aggregates: MaybeArray<ExprNode> | Record<string, ExprNode>,
-  columns: MaybeArray<PivotColumnNode>,
+  aggregates: ExprNode | readonly ExprNode[] | Record<string, ExprNode>,
+  columns: PivotColumnNode | PivotColumnNode[],
   groupby: string[] = []
 ) {
-  const aggs = aggregates instanceof Object && !Array.isArray(aggregates) && !('type' in aggregates)
-    ? aggregates as Record<string, ExprNode>
-    : [aggregates as MaybeArray<ExprNode>].flat();
+  const aggs = aggregates instanceof Object && !Array.isArray(aggregates) && !(isNode(aggregates))
+    ? aggregates
+    : [aggregates].flat();
   return new PivotNode(asFrom(source), entries(aggs, asNode), [columns].flat(), groupby);
 }
 
@@ -83,7 +80,7 @@ export interface UnpivotOptions {
  */
 export function unpivot(
   source: TableArg,
-  columns: Entries,
+  columns: readonly ExprValue[] | Record<string, ExprValue>,
   options: UnpivotOptions = {}
 ) {
   const { value = 'value', name = 'name', includeNulls = false } = options;

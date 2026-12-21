@@ -15,6 +15,7 @@ import { isTableRef, TableRefNode } from './table-ref.js';
 import { VerbatimNode } from './verbatim.js';
 import { WindowClauseNode, type WindowDefNode } from './window.js';
 import { WithClauseNode } from './with.js';
+import { Decimal } from '../util/decimal.js';
 
 export type PivotSource = string | string[] | SQLNode;
 
@@ -334,6 +335,8 @@ export class PivotQuery extends Query {
         || isNode(e)
         || isParamLike(e)
         || e instanceof Date
+        || e instanceof Decimal
+        || e instanceof RegExp
         || typeof e !== 'object'
       ) {
         add(e);

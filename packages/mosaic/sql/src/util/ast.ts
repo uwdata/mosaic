@@ -10,11 +10,9 @@ import { tableRef } from '../functions/table-ref.js';
 import { parseIdentifier } from './string.js';
 import { isArray, isParamLike, isString } from './type-check.js';
 import type { LiteralNode } from '../ast/literal.js';
-import type { ParamLike } from '../types.js';
+import type { LiteralValue, ParamLike } from '../types.js';
 
-export type IntoLiteral = string | number | boolean | Date | RegExp | null
-
-function paramOrLiteral(value: ParamLike | IntoLiteral): ParamNode | LiteralNode {
+function paramOrLiteral(value: ParamLike | LiteralValue): ParamNode | LiteralNode {
   return isParamLike(value) ? new ParamNode(value) : literal(value)
 }
 
@@ -25,7 +23,7 @@ function paramOrLiteral(value: ParamLike | IntoLiteral): ParamNode | LiteralNode
  * while existing AST nodes are left as-is.
  * @param value The value to interpret as a SQL AST node.
  */
-export function asNode(value: ExprNode | string | ParamLike | IntoLiteral): ExprNode {
+export function asNode(value: ExprNode | string | ParamLike | LiteralValue): ExprNode {
   return value instanceof ExprNode ? value : isString(value) ? column(value) : paramOrLiteral(value);
 }
 
@@ -45,7 +43,7 @@ export function asColumnRef(value: string | ColumnRefNode): ColumnRefNode {
  * as param AST nodes, while existing AST nodes are left as-is.
  * @param value The value to interpret as a verbatim AST node.
  */
-export function asVerbatim(value: ExprNode | string | ParamLike | IntoLiteral): ExprNode {
+export function asVerbatim(value: ExprNode | string | ParamLike | LiteralValue): ExprNode {
   return value instanceof ExprNode ? value : isString(value)
     ? verbatim(value)
     : paramOrLiteral(value);
@@ -57,7 +55,7 @@ export function asVerbatim(value: ExprNode | string | ParamLike | IntoLiteral): 
  * as param AST nodes, while existing AST nodes are left as-is.
  * @param value The value to interpret as a literal AST node.
  */
-export function asLiteral(value: ExprNode | ParamLike | IntoLiteral): ExprNode {
+export function asLiteral(value: ExprNode | ParamLike | LiteralValue): ExprNode {
   return value instanceof ExprNode ? value : paramOrLiteral(value)
 }
 
