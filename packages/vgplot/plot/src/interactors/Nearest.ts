@@ -97,7 +97,8 @@ export class Nearest implements Interactor, mc.Activatable {
     if (param) return;
 
     // clear selection upon pointer exit
-    root.on('pointerleave', function() {
+    root.on('pointerleave', function () {
+      // @ts-expect-error Property 'valueIndex' does not exist on type 'SVG'.
       this.valueIndex = -1;
       selection.update(that.clause(undefined));
     });
