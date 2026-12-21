@@ -206,8 +206,8 @@ export interface MarkDataOptional {
   data?: PlotMarkData;
 }
 
-/** Shared options for all marks. */
-export interface MarkOptions {
+/** Shared options for all marks and tip. */
+interface BaseOptions {
   /**
    * Applies a transform to filter the mark’s index according to the given
    * channel values; only truthy values are retained.
@@ -396,9 +396,6 @@ export interface MarkOptions {
    */
   title?: ChannelValue;
 
-  /** Whether to generate a tooltip for this mark, and any tip options. */
-  tip?: Tip;
-
   /**
    * Additional named channels, for example to include in a tooltip.
    * Consists of (channel name, data field name) key-value pairs.
@@ -579,6 +576,12 @@ export interface MarkOptions {
   target?: string | ParamRef;
 }
 
+/** Shared options for all marks. */
+export interface MarkOptions extends BaseOptions {
+  /** Whether to generate a tooltip for this mark, and any tip options. */
+  tip?: Tip;
+}
+
 export interface Inset {
   /**
    * Shorthand to set the same default for all four insets: **insetTop**,
@@ -735,7 +738,7 @@ export interface TextStyles {
 export type TipFormat = { [name in ChannelName]?: boolean | string | ParamRef };
 
 /** Options for the tip mark. */
-export interface TipOptions extends MarkOptions, TextStyles {
+export interface TipOptions extends BaseOptions, TextStyles {
   /**
    * The horizontal position channel specifying the tip’s anchor, typically
    * bound to the *x* scale.
