@@ -1,12 +1,17 @@
 import { ParamRef } from '../Param.js';
 import { Interval } from '../PlotTypes.js';
 import {
-  ChannelValueIntervalSpec, ChannelValueSpec, InsetOptions,
-  MarkDataOptional, MarkOptions, MarkerOptions
+  ChannelValueIntervalSpec,
+  ChannelValueSpec,
+  Inset,
+  InsetLeftRight,
+  InsetTopBottom,
+  MarkDataOptional,
+  MarkOptions,
+  MarkerOptions
 } from './Marks.js';
 
-/** Options for the ruleX and ruleY marks. */
-interface RuleOptions extends MarkOptions, MarkerOptions {
+interface RuleInterval {
   /**
    * How to convert a continuous value (**y** for ruleX, or **x** for ruleY)
    * into an interval (**y1** and **y2** for ruleX, or **x1** and **x2** for
@@ -18,8 +23,7 @@ interface RuleOptions extends MarkOptions, MarkerOptions {
   interval?: Interval | ParamRef;
 }
 
-/** Options for the ruleX mark. */
-export interface RuleXOptions extends RuleOptions, Omit<InsetOptions, 'insetLeft' | 'insetRight'> {
+export interface RuleXBaseOptions extends MarkOptions, MarkerOptions, Inset, InsetTopBottom { 
   /**
    * The horizontal position of the tick; an optional channel bound to the *x*
    * scale. If not specified, the rule will be horizontally centered in the
@@ -51,8 +55,7 @@ export interface RuleXOptions extends RuleOptions, Omit<InsetOptions, 'insetLeft
   y2?: ChannelValueSpec;
 }
 
-/** Options for the ruleY mark. */
-export interface RuleYOptions extends RuleOptions, Omit<InsetOptions, 'insetTop' | 'insetBottom'> {
+export interface RuleYBaseOptions extends MarkOptions, MarkerOptions, Inset, InsetLeftRight {
   /**
    * Shorthand for specifying both the primary and secondary horizontal position
    * of the tick as the bounds of the containing interval; can only be used in
@@ -83,6 +86,12 @@ export interface RuleYOptions extends RuleOptions, Omit<InsetOptions, 'insetTop'
    */
   y?: ChannelValueSpec;
 }
+
+/** Options for the ruleX mark. */
+export interface RuleXOptions extends RuleXBaseOptions, RuleInterval { }
+
+/** Options for the ruleY mark. */
+export interface RuleYOptions extends RuleYBaseOptions, RuleInterval { }
 
 /** The ruleX mark. */
 export interface RuleX extends MarkDataOptional, RuleXOptions {

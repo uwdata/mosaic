@@ -1,4 +1,4 @@
-import { ExprNode, ScaleOptions, SelectQuery, Query, ExprValue, MaybeArray, FunctionNode, TableRefNode, SelectClauseNode, OrderByNode, and, asNode, ceil, collectColumns, float64, floor, isBetween, isInDistinct, int32, literal, mul, round, scaleTransform, sub, rewrite, deepClone } from '@uwdata/mosaic-sql';
+import { ColumnNameRefNode, ExprNode, ScaleOptions, SelectQuery, Query, ExprValue, MaybeArray, FunctionNode, TableRefNode, SelectClauseNode, OrderByNode, and, asNode, ceil, collectColumns, float64, floor, isBetween, isInDistinct, int32, literal, mul, round, scaleTransform, sub, rewrite, deepClone } from '@uwdata/mosaic-sql';
 import type { BinMethod, ClauseDimension, ClauseSource, CompositeMetadata, IntervalDimension, IntervalMetadata, SelectionClause } from '../clause/index.js';
 import type { Coordinator } from '../Coordinator.js';
 import type { MosaicClient } from '../MosaicClient.js';
@@ -22,7 +22,7 @@ export interface PreAggregateOptions {
   /**
    * Approximate distinct count and quantile aggregates using mergeable
    * sketches from the DuckDB `datasketches` extension (default false). The
-   * extension must be installed; this manager only loads it. Use
+   * extension must already be loaded. Use
    * `true` to enable both, or an object with `distinct` and `quantile` flags
    * to enable them individually (unspecified flags default to false). This
    * setting can be updated later via the `useSketches` property.
@@ -65,6 +65,7 @@ export class PreAggregator {
   public entries: Map<MosaicClient, PreAggregateInfo | typeof Skip | null>;
   public readonly registry: PreAggregateRegistry;
   public resetGeneration = 0;
+  private mc: Coordinator;
   private active: ActiveColumnsResult | null;
   private _enabled: boolean;
   private _useSketches: Required<SketchOptions>;
@@ -78,6 +79,7 @@ export class PreAggregator {
     enabled = true,
     useSketches = false
   }: PreAggregateOptions = {}) {
+    this.mc = coordinator;
     this.entries = new Map();
     this.active = null;
     this._enabled = enabled;
@@ -111,8 +113,8 @@ export class PreAggregator {
    * Set the sketch approximation state of this manager. Selected distinct
    * count and quantile aggregates are approximated using mergeable sketches
    * from the DuckDB `datasketches` extension, enabling pre-aggregation for
-   * these otherwise unsupported aggregates. The extension must be installed;
-   * this manager only loads it. Use `true`
+   * these otherwise unsupported aggregates. The extension must already be
+   * loaded. Use `true`
    * or `false` to enable or disable both, or an object with `distinct` and
    * `quantile` flags (unspecified flags default to false). Upon changes, any
    * local state is cleared.
@@ -184,7 +186,7 @@ export class PreAggregator {
     // if we have cached active columns, check for updates or exit
     if (this.active) {
       // if the active clause source or its active columns changed, clear the state
-      // this cancels outstanding requests and clears the local cache
+      // this clears the local cache
       // a clear also sets this.active to null
       if (
         this.active.source !== source ||
@@ -236,7 +238,7 @@ export class PreAggregator {
         client.query(filter) as SelectQuery,
         active, preaggCols
       );
-      if (!_info) {
+      if (!_info || !this.writeSQL(_info)) {
         entries.set(client, null);
         return null;
       }
@@ -258,17 +260,28 @@ export class PreAggregator {
     if (this.entries.get(client) !== info) return false;
     if (!isMissingTableError(error, table)) return false;
 
-    this.registry.invalidate(info.create.toString(), table);
+    this.registry.invalidate(info.sql, table);
     return this.materialize(info).then(() => true, () => false);
   }
 
   private isCurrent(info: PreAggregateInfo): boolean {
     return info.result !== null
-      && (info.table === null || this.registry.lookup(info.create.toString()) === info.table);
+      && (info.table === null || this.registry.lookup(info.sql) === info.table);
+  }
+
+  private writeSQL(info: PreAggregateInfo): boolean {
+    try {
+      info.sql = info.create.toString(this.mc.manager.sqlCodegen());
+      return true;
+    } catch (error) {
+      // a dialect may lack what the build query needs, such as sketches on ClickHouse
+      this.mc.manager.logger().warn('Preagg query not supported by the SQL dialect', error);
+      return false;
+    }
   }
 
   private materialize(info: PreAggregateInfo): Promise<void> {
-    const result = this.registry.request(info.create.toString()).then(table => info.bind(table));
+    const result = this.registry.request(info.sql).then(table => info.bind(table));
     result.catch(() => {
       if (info.result === result) info.result = null;
     });
@@ -481,12 +494,18 @@ function preaggregateInfo(
   const selectClauses = query._select;
 
   // top-level select and group by changes are overwritten below
-  const pushed = subqueryPushdown(
+  const names = subqueryPushdown(
     query,
     source,
     Object.values(columns).flatMap(c => collectColumns(c).map(c => c.column))
   );
-  if (!pushed) return null;
+  if (!names) return null;
+  const inputs = Object.fromEntries(Object.entries(columns).map(([key, expr]) => {
+    const renamed = collectColumns(expr)
+      .filter(c => names.get(c.column) !== c.column)
+      .map(c => [c, new ColumnNameRefNode(names.get(c.column)!)] as [ExprNode, ExprNode]);
+    return [key, renamed.length ? rewrite(expr, new Map(renamed))! : expr];
+  }));
 
   // build materialized view construction query
   const create = Query
@@ -494,7 +513,7 @@ function preaggregateInfo(
     .with(query._with)
     .sample(query._sample)
     .where(query._where)
-    .select({ ...preagg, ...columns })
+    .select({ ...preagg, ...inputs })
     .groupby(groupby, Object.keys(columns));
 
   // generate preaggregate select query from original query
@@ -548,6 +567,8 @@ export class PreAggregateInfo {
   table: TableRefNode | null;
   /** The SQL query used to generate the materialized view. */
   create: SelectQuery;
+  /** The text of `create`, which keys the registry. */
+  sql = '';
   /**
    * A result promise returned for the materialized view creation query.
    * Null values indicate that a creation query failed and there is no view.
