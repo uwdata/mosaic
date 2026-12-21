@@ -1,5 +1,5 @@
 import { expect, describe, it } from 'vitest';
-import { asTableRef, column, desc, gt, lt, max, min, sql, Query, sum, lead, over, cte, add, FromClauseNode, SampleClauseNode, frameRows, div, mul, unnest, list, deepClone, isDescribeQuery, isPivotQuery, isSelectQuery, isSetOperation } from '../src/index.js';
+import { asTableRef, clickHouseCodeGenerator, column, FunctionNode, literal, desc, gt, lt, max, min, sql, Query, sum, lead, over, cte, add, FromClauseNode, SampleClauseNode, frameRows, div, mul, unnest, list, deepClone, isDescribeQuery, isPivotQuery, isSelectQuery, isSetOperation } from '../src/index.js';
 import { validateQuery } from './util/validate.js';
 
 describe('Query', () => {
@@ -365,6 +365,20 @@ describe('Query', () => {
     ).toBeValidQuery(query);
   });
 
+  it('selects from a table function with ordinality', async () => {
+    const range = new FunctionNode('range', [literal(3)]);
+    await expect(
+      Query.select('*').from(new FromClauseNode(range, undefined, undefined, [], true))
+    ).toBeValidQuery('SELECT * FROM range(3) WITH ORDINALITY');
+
+    const named = new FromClauseNode(range, 'r', undefined, ['x', 'n'], true);
+    await expect(
+      Query.select('x', 'n').from(named)
+    ).toBeValidQuery('SELECT "x", "n" FROM range(3) WITH ORDINALITY AS "r"("x", "n")');
+    expect(named.as('s').withOrdinality).toBe(true);
+    expect(() => clickHouseCodeGenerator.toString(named)).toThrow(/WITH ORDINALITY/);
+  });
+
   it('selects sampled rows', async () => {
     await expect(
       Query
@@ -393,6 +407,35 @@ describe('Query', () => {
         .from('t1')
         .sample(0.1, 'bernoulli', 12345)
     ).toBeValidQuery('SELECT * FROM "t1" USING SAMPLE bernoulli (10%) REPEATABLE (12345)');
+
+    // a seed or size past 2^53 is given as a bigint
+    await expect(
+      Query
+        .select('*')
+        .from('t1')
+        .sample(0.1, 'bernoulli', 9223372036854775807n)
+    ).toBeValidQuery('SELECT * FROM "t1" USING SAMPLE bernoulli (10%) REPEATABLE (9223372036854775807)');
+    expect(`${new SampleClauseNode(9007199254740993n)}`).toBe('(9007199254740993 ROWS)');
+
+    // the sample is written after the other clauses of the SELECT
+    await expect(
+      Query
+        .select('num1')
+        .from('t1')
+        .where(gt('num1', 0))
+        .sample(10)
+    ).toBeValidQuery('SELECT "num1" FROM "t1" WHERE ("num1" > 0) USING SAMPLE (10 ROWS)');
+
+    await expect(
+      Query
+        .select('num1', { total: sum('num2') })
+        .from('t1')
+        .groupby('num1')
+        .having(gt(sum('num2'), 0))
+        .sample(10)
+        .orderby('num1')
+        .limit(5)
+    ).toBeValidQuery('SELECT "num1", sum("num2") AS "total" FROM "t1" GROUP BY "num1" HAVING (sum("num2") > 0) USING SAMPLE (10 ROWS) ORDER BY "num1" LIMIT 5');
 
     await expect(
       Query
