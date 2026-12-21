@@ -18,8 +18,10 @@ describe('nearest', () => {
     );
     await clientsReady(el);
 
-    const svg = /** @type {any} */ (el.querySelector('svg'));
+    const svg = el.querySelector('svg')!;
+    //@ts-expect-error Property 'scale' does not exist on type 'SVGSVGElement'.
     const clientX = svg.scale('x').apply(1);
+    //@ts-expect-error Property 'scale' does not exist on type 'SVGSVGElement'.
     const clientY = svg.scale('y').apply(1);
     const pointer = type => svg.dispatchEvent(
       new MouseEvent(type, { clientX, clientY })
