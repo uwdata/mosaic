@@ -10,7 +10,6 @@ export const clickhouseUnsupported = {
   'us-county-map': 'spatial data',
   'us-state-map': 'spatial data',
   'walmart-openings': 'spatial data',
-  'window-frame': 'RANGE frames with date intervals',
 };
 
 export const clickhouseRemoteExamples = ['flights-10m', 'gaia', 'linear-regression-10m'];
