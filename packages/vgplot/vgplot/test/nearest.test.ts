@@ -23,7 +23,7 @@ describe('nearest', () => {
     const clientX = svg.scale('x').apply(1);
     //@ts-expect-error Property 'scale' does not exist on type 'SVGSVGElement'.
     const clientY = svg.scale('y').apply(1);
-    const pointer = type => svg.dispatchEvent(
+    const pointer = (type: string) => svg.dispatchEvent(
       new MouseEvent(type, { clientX, clientY })
     );
 
