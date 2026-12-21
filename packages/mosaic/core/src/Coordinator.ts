@@ -257,13 +257,17 @@ export class Coordinator {
     const current = () => this.connections.get(client) === connection;
     const request = this.query(query, { priority });
     connection?.add(request);
-    const update = request
+    // Ordering waits on the prior delivery, not on the prior update: a plot
+    // mark's update resolves only once the plot renders, and the plot will not
+    // render while that same mark has a later query pending.
+    let updated: unknown;
+    const delivery = request
       .finally(() => connection?.delete(request))
       .then(
         async data => {
           await prior;
           if (!current()) return;
-          return client.queryResult(data).update();
+          updated = client.queryResult(data).update();
         },
         async err => {
           await prior;
@@ -281,7 +285,10 @@ export class Coordinator {
         }
       )
       .catch(err => this._logger?.error(err));
-    this.lastUpdate.set(client, update);
+    const update = delivery
+      .then(e => e ?? updated)
+      .catch(err => this._logger?.error(err));
+    this.lastUpdate.set(client, delivery);
     return client._pending = update;
   }
 

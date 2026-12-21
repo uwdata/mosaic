@@ -42,10 +42,10 @@
     "prepublishOnly": "tsc --build"
   },
   "dependencies": {
-    "@duckdb/node-api": "~2.0.0-r.1"
+    "@duckdb/node-api": "~2.0.1-r.2"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "@uwdata/flechette": "catalog:"
   }
 }
