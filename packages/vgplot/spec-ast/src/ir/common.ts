@@ -24,6 +24,11 @@ export class Interface {
       yield ensureType(base, tsg.DefinitionType, SAFETY_OBJECT_BASES_DEF);
     }
   }
+  *iterBaseNames(): Generator<string> {
+    for (const base of this.type.getBaseTypes()) {
+      yield base.getName();
+    }
+  }
 
   /**
    * Convert from a {@link tsg.DefinitionType}, assuming it does not contain aliases or type

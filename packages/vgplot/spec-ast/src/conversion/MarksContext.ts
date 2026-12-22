@@ -28,6 +28,14 @@ function expandInterfaceBases(type: Interface, seen: Map<string, Interface>): vo
   }
 }
 
+function logExpanded(type: Interface): void {
+  const message =
+    type.bases.length === 0
+      ? type.name
+      : `${type.name} extends ${[...type.iterBaseNames()].join(', ')}`;
+  console.log(message);
+}
+
 export class MarksContext {
   /**
    * A union member that resolves to a single interface.
@@ -112,7 +120,7 @@ export class MarksContext {
       return this.visitMarks(members);
     }
   }
-
+  // oxlint-disable unicorn/no-array-for-each
   /**
    * Recursively convert the base types of each mark, flattening unique types into
    * {@link interfacesBases}.
@@ -129,8 +137,13 @@ export class MarksContext {
     }
 
     if (this.logging === 'expand' || this.logging === 'all') {
-      console.log('Finished interfaces bases expansion', seen);
+      console.log('Finished interfaces bases expansion\nInterfaces lineage:');
+      this.interfaces.values().forEach(logExpanded);
+
+      console.log('\nBases lineage:');
+      this.interfacesBases.values().forEach(logExpanded);
     }
     return this;
   }
+  // oxlint-enable unicorn/no-array-for-each
 }
