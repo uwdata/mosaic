@@ -41,6 +41,15 @@ export function assertTypes<Ts extends abstract new (...args: any) => any>(
   throw new TypeError(formatError(types.map((t) => t.name).join(' | '), value, message));
 }
 
+export function ensureTypes<Ts extends abstract new (...args: any) => any>(
+  value: any,
+  types: readonly Ts[],
+  message?: string,
+): InstanceType<Ts> {
+  assertTypes(value, types, message);
+  return value;
+}
+
 export function assertDefined<T>(value: T | undefined): asserts value is T {
   if (value === undefined) {
     throw new TypeError('Expected a value but got "undefined"');

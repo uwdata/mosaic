@@ -1,8 +1,9 @@
-// oxlint-disable no-console unicorn/max-nested-calls no-continue max-statements no-use-before-define
+// oxlint-disable no-console unicorn/max-nested-calls
 import * as tsg from 'ts-json-schema-generator';
 
+import { Interface } from '../ir/common.js';
 import { InterfaceMark, IntersectionsMark } from '../ir/marks.js';
-import { assertType, assertTypes, ensureType } from '../narrow.js';
+import { assertType, ensureType } from '../narrow.js';
 
 export type Logging = 'each-mark' | 'collect' | 'all' | 'expand' | 'none';
 
@@ -11,118 +12,29 @@ interface TypeDoc {
   jsdoc: string;
 }
 
-interface ObjectBase {
-  readonly name: string;
-  readonly type: tsg.ObjectType;
-  readonly jsdoc: string;
-}
-
-type SeenNames = Set<string>;
-
 function unwrapAnnotatedType(type: tsg.AnnotatedType): TypeDoc {
   const annotations = type.getAnnotations();
   const jsdoc = typeof annotations?.description === 'string' ? annotations.description : '';
   return { type: type.getType(), jsdoc };
 }
 
-const SAFETY_OBJECT_BASES_DEF =
-  '`ObjectTypes.getBaseTypes()` has only returned `DefinitionType` at depths {1, 2}.';
-
-/** Insert logging into each step of `getBaseTypes` iteration. */
-function* iterLogBases(
-  name: string,
-  type: tsg.ObjectType,
-  shouldLog: boolean,
-  seen: SeenNames,
-): Generator<tsg.DefinitionType> {
-  if (seen.has(name)) {
-    if (shouldLog) {
-      console.log(`Skipped seen ObjectType: ${name}`);
+function expandInterfaceBases(type: Interface, seen: Map<string, Interface>): void {
+  seen.set(type.name, type);
+  for (const base of type.iterBases()) {
+    const baseName = base.getName();
+    if (!seen.has(baseName)) {
+      expandInterfaceBases(Interface.fromDefUnsafe(base), seen);
     }
-    return;
-  }
-  if (!shouldLog) {
-    for (const base of type.getBaseTypes()) {
-      yield ensureType(base, tsg.DefinitionType, SAFETY_OBJECT_BASES_DEF);
-    }
-  } else {
-    const bases = type.getBaseTypes();
-    if (bases.length) {
-      console.log(`Bases for: ${name}`);
-      for (const base of bases) {
-        const defn = ensureType(base, tsg.DefinitionType, SAFETY_OBJECT_BASES_DEF);
-        const defnName = defn.getName();
-        if (seen.has(defnName)) {
-          console.log(` - Skipped seen ${defnName}`);
-          return;
-        } else {
-          console.log(' -', base);
-          yield defn;
-        }
-      }
-    } else {
-      console.log(`No bases: ${name}`);
-    }
-  }
-}
-
-function recurseDefinitionBases(defn: tsg.DefinitionType, seen: SeenNames): void {
-  const baseName = defn.getName();
-  seen.add(baseName);
-  const baseType = defn.getType();
-  assertTypes(baseType, [tsg.AnnotatedType, tsg.ObjectType, tsg.AliasType]);
-  if (baseType instanceof tsg.AnnotatedType) {
-    const { type: maybeObj, jsdoc } = unwrapAnnotatedType(baseType);
-    assertTypes(maybeObj, [tsg.ObjectType, tsg.AliasType]);
-    if (maybeObj instanceof tsg.ObjectType) {
-      return recurseObjectBases({ name: baseName, type: maybeObj, jsdoc }, seen);
-    }
-    return recurseAliasType(maybeObj, seen);
-  } else if (baseType instanceof tsg.ObjectType) {
-    return recurseObjectBases({ name: baseName, type: baseType, jsdoc: '' }, seen);
-  } else {
-    return recurseAliasType(baseType, seen);
-  }
-}
-
-/**
- * Defn name is marked as seen before the call.
- *
- * ObjectType is different as it passes that name down (since everything else is wrappers)
- */
-function recurseAliasType(type: tsg.AliasType, seen: SeenNames): void {
-  const aliasName = type.getName();
-  if (seen.has(aliasName)) {
-    return;
-  }
-  seen.add(aliasName);
-  const innerType = type.getType();
-  // got an ObjectType for `AreaXOptions extends Omit<AreaOptions, 'y1' | 'y2'>`
-  assertTypes(innerType, [tsg.DefinitionType, tsg.ObjectType], `in: '${aliasName}'`);
-  if (innerType instanceof tsg.DefinitionType) {
-    return recurseDefinitionBases(innerType, seen);
-  }
-  // getName() -> indexed-type-...
-  // These objects are the `Omit`/`Pick` cases and they've already been expanded
-  console.log(`       Found aliased object with ${innerType.getProperties().length} properties`);
-  recurseObjectBases({ name: innerType.getName(), type: innerType, jsdoc: '' }, seen);
-}
-
-/**
- * Incredibly rough heritage traversal.
- *
- * - Doesn't do anything beyond log everything new that's seen
- * - Writing this made it clear that the problem needs to be solved in `MappedTypeNodeParser` instead
- */
-function recurseObjectBases({ name, type }: ObjectBase, seen: SeenNames): void {
-  for (const baseDefn of iterLogBases(name, type, true, seen)) {
-    recurseDefinitionBases(baseDefn, seen);
   }
 }
 
 export class MarksContext {
   /** A union member that resolves to a single interface. */
   readonly interfaces = new Map<string, InterfaceMark>();
+
+  /** Unique interfaces that appear anywhere the lineage of {@link interfaces}. */
+  readonly interfacesBases = new Map<string, Interface>();
+
   /** A union member that expands an into intersection of anonymous interfaces. */
   readonly intersections = new Map<string, IntersectionsMark>();
   readonly logging: Logging;
@@ -196,44 +108,24 @@ export class MarksContext {
     }
   }
 
-  expand(): this {
-    const { interfaces } = this;
-    const shouldLog = this.logging === 'expand' || this.logging === 'all';
-
-    /** TODO @dangotbanned: decide which level of unwrapped defn goes here. */
-    const seen: SeenNames = new Set();
-    for (const mark of interfaces.values()) {
-      for (const base of iterLogBases(mark.name, mark.type, shouldLog, seen)) {
+  // TODO @dangotbanned: handle the `intersections` bases too.
+  /**
+   * Recursively convert the base types of each mark, flattening unique types into
+   * {@link interfacesBases}.
+   */
+  expandBases(): this {
+    const seen = this.interfacesBases;
+    for (const mark of this.interfaces.values()) {
+      for (const base of mark.iterBases()) {
         const baseName = base.getName();
         if (!seen.has(baseName)) {
-          const annOrObject = base.getType();
-          // TODO @dangotbanned: track what's been seen, wrap both in the same interface style, next layer is when type manipulation comes in?
-          assertTypes(annOrObject, [tsg.AnnotatedType, tsg.ObjectType]);
-
-          let obj: tsg.ObjectType;
-          let annOrObjectUnwrap: tsg.BaseType | undefined;
-          let jsdoc = '';
-          if (annOrObject instanceof tsg.AnnotatedType) {
-            ({ type: annOrObjectUnwrap, jsdoc } = unwrapAnnotatedType(annOrObject));
-            if (!(annOrObjectUnwrap instanceof tsg.ObjectType)) {
-              assertType(annOrObjectUnwrap, tsg.AliasType);
-              /* See (https://github.com/uwdata/mosaic/pull/1486)
-               * - `Exclude<DotOptions,"symbol">`is equivalent to `DotOptions`
-               * - Need to handle (`Circle`,`Hexagon`) eventually
-               * - But this means we can assume `Exclude` will not appear in this position
-               */
-              console.log(
-                `Temporarily skipping uwdata/mosaic#1486 bug for '${mark.name}' base '${baseName}'`,
-              );
-              continue;
-            }
-            obj = annOrObjectUnwrap;
-          } else {
-            obj = annOrObject;
-          }
-          recurseObjectBases({ name: baseName, type: obj, jsdoc }, seen);
+          expandInterfaceBases(Interface.fromDefUnsafe(base), seen);
         }
       }
+    }
+
+    if (this.logging === 'expand' || this.logging === 'all') {
+      console.log('Finished interfaces bases expansion', seen);
     }
     return this;
   }

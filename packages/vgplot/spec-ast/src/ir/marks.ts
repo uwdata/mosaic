@@ -1,28 +1,9 @@
 import * as tsg from 'ts-json-schema-generator';
 
 import { ensureType } from '../narrow.js';
+import { Interface } from './common.js';
 
-export class InterfaceMark {
-  constructor(
-    readonly name: string,
-    readonly type: tsg.ObjectType,
-    readonly jsdoc: string,
-  ) {}
-
-  /** Reconstruct the definition the interface came from, optionally replacing the interface type. */
-  intoDef(replacement?: tsg.ObjectType): tsg.DefinitionType {
-    const { name, type, jsdoc: description } = this;
-    const annotated = new tsg.AnnotatedType(replacement ?? type, { description }, false);
-    return new tsg.DefinitionType(name, annotated);
-  }
-
-  get bases(): readonly tsg.BaseType[] {
-    return this.type.getBaseTypes();
-  }
-  get properties(): readonly tsg.ObjectProperty[] {
-    return this.type.getProperties();
-  }
-
+export class InterfaceMark extends Interface {
   static fromIntersectionMember(type: tsg.BaseType, jsdoc: string): InterfaceMark {
     const obj = ensureType(ensureType(type, tsg.DefinitionType).getType(), tsg.ObjectType);
     return new InterfaceMark(type.getName(), obj, jsdoc);

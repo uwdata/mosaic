@@ -165,13 +165,13 @@ export function exploreMarks(): void {
 /**
  * Single root, all `*Options` should be reachable via bases.
  *
- * TODO dangotbanned: ~~flatten out~~ and find bases
+ * TODO dangotbanned: ~~flatten out~~ and find bases (~~interfaces~~, intersections)
  */
 export function explorePlotMark(): void {
   runTask(
     'PlotMark.ts',
     (g) => g.parseRootNodes('PlotMark'),
-    (roots: Roots) => new MarksContext({ logging: 'none' }).collect(roots[0].type).expand(),
+    (roots: Roots) => new MarksContext({ logging: 'expand' }).collect(roots[0].type).expandBases(),
   );
 }
 
