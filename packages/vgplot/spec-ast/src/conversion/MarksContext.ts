@@ -2,7 +2,7 @@
 import * as tsg from 'ts-json-schema-generator';
 
 import { Interface } from '../ir/common.js';
-import { InterfaceMark, IntersectionsMark } from '../ir/marks.js';
+import { synthesizeInterfacesFromIntersections } from '../ir/marks.js';
 import { assertType, ensureType } from '../narrow.js';
 
 export type Logging = 'each-mark' | 'collect' | 'all' | 'expand' | 'none';
@@ -29,14 +29,16 @@ function expandInterfaceBases(type: Interface, seen: Map<string, Interface>): vo
 }
 
 export class MarksContext {
-  /** A union member that resolves to a single interface. */
-  readonly interfaces = new Map<string, InterfaceMark>();
+  /**
+   * A union member that resolves to a single interface.
+   *
+   * An intersection is synthesized into an interface with 2 parents.
+   */
+  readonly interfaces = new Map<string, Interface>();
 
   /** Unique interfaces that appear anywhere the lineage of {@link interfaces}. */
   readonly interfacesBases = new Map<string, Interface>();
 
-  /** A union member that expands an into intersection of anonymous interfaces. */
-  readonly intersections = new Map<string, IntersectionsMark>();
   readonly logging: Logging;
 
   constructor({ logging }: { logging: Logging }) {
@@ -55,7 +57,7 @@ export class MarksContext {
     }
 
     if (maybeInterface instanceof tsg.ObjectType) {
-      this.interfaces.set(name, new InterfaceMark(name, maybeInterface, jsdoc));
+      this.interfaces.set(name, new Interface(name, maybeInterface, jsdoc));
       return;
     }
     let maybeUnion: tsg.BaseType;
@@ -63,7 +65,10 @@ export class MarksContext {
       maybeInterface instanceof tsg.AliasType &&
       (maybeUnion = maybeInterface.getType()) instanceof tsg.UnionType
     ) {
-      this.intersections.set(name, IntersectionsMark.fromUnion(name, maybeUnion, jsdoc));
+      for (const rewritten of synthesizeInterfacesFromIntersections(name, maybeUnion, jsdoc)) {
+        this.interfaces.set(rewritten.name, rewritten);
+      }
+
       return;
     }
     const got = maybeInterface.constructor.name;
@@ -108,7 +113,6 @@ export class MarksContext {
     }
   }
 
-  // TODO @dangotbanned: handle the `intersections` bases too.
   /**
    * Recursively convert the base types of each mark, flattening unique types into
    * {@link interfacesBases}.
