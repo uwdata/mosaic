@@ -7,6 +7,7 @@ import { ConnectorError, ConnectorErrorCode } from '../connectors/errors.js';
 import { resolvePositional } from '../util/positional.js';
 import { preaggColumns, PreAggColumnsResult } from './preagg-columns.js';
 import { PreAggregateRegistry } from './PreAggregateRegistry.js';
+import { filterTarget, type FilterTarget } from './filter-target.js';
 import { subqueryPushdown } from './subquery-pushdown.js';
 import type { SketchOptions } from './sufficient-statistics.js';
 
@@ -233,10 +234,12 @@ export class PreAggregator {
       info = Skip;
     } else {
       // generate materialized view table
+      // clients may retain state from their last query call, so probe first
+      const target = filterTarget(client, Object.values(active.columns!));
       const filter = selection.remove(source).predicate(client);
       const _info = preaggregateInfo(
         client.query(filter) as SelectQuery,
-        active, preaggCols
+        active, preaggCols, target
       );
       if (!_info || !this.writeSQL(_info)) {
         entries.set(client, null);
@@ -480,26 +483,28 @@ function binInterval(
  * @param query The original client query.
  * @param active Active (selected) columns.
  * @param preaggCols Pre-aggregation columns.
+ * @param target The relation that client filters apply to.
  * @returns Pre-aggregation information, or null if the active columns
- *  can not be pushed down to the source table.
+ *  can not be resolved or pushed down to the source table.
  */
 function preaggregateInfo(
   query: SelectQuery,
   active: ActiveColumnsResult,
-  preaggCols: PreAggColumnsResult
+  preaggCols: PreAggColumnsResult,
+  target: FilterTarget
 ): PreAggregateInfo | null {
   query = deepClone(query);
   const { groupby, having, orderby, output, preagg, qualify, source } = preaggCols;
   const { columns = {} } = active;
   const selectClauses = query._select;
 
+  const cols = Object.values(columns).flatMap(c => collectColumns(c).map(c => c.column));
   // top-level select and group by changes are overwritten below
-  const names = subqueryPushdown(
-    query,
-    source,
-    Object.values(columns).flatMap(c => collectColumns(c).map(c => c.column))
-  );
+  const names = target === 'input'
+    ? new Map(cols.map(c => [c, c]))
+    : subqueryPushdown(query, source, cols);
   if (!names) return null;
+  if (target === 'unknown' && cols.some(c => names.get(c) !== c)) return null;
   const inputs = Object.fromEntries(Object.entries(columns).map(([key, expr]) => {
     const renamed = collectColumns(expr)
       .filter(c => names.get(c.column) !== c.column)

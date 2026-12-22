@@ -328,6 +328,58 @@ describe('PreAggregator', () => {
     expect(await run(query)).toStrictEqual([3.5, true]);
   });
 
+  describe('with a subquery output that shadows a base column', () => {
+    const derived = () => Query.from('testData').select({ x: mul('x', 2), y: 'y' });
+    const outer = (q: Query, filter: FilterExpr) =>
+      Query.from(q).select({ measure: count() }).where(filter);
+    const compare = async (query: (filter?: FilterExpr) => Query) => {
+      const clause = () => clauseInterval('x', [3, 8], {
+        source: {},
+        scale: { type: 'identity', domain: [0, 10], range: [0, 10] }
+      });
+      const direct = await runQuery(query, clause(), { enabled: false });
+      const preagg = await runQuery(query, clause());
+      expect(preagg.value).toBe(direct.value);
+      return [preagg.value, !!preagg.info];
+    };
+
+    it('filters subquery output columns', async () => {
+      expect(await compare((f = []) => outer(derived(), f))).toStrictEqual([3, true]);
+    });
+
+    it('filters base columns with filter pushdown', async () => {
+      expect(await compare((f = []) => filterPushdown(outer(derived(), []), 'testData', f)))
+        .toStrictEqual([2, true]);
+    });
+
+    it('filters base columns within the subquery', async () => {
+      expect(await compare((f = []) => outer(derived().where(f), [])))
+        .toStrictEqual([2, true]);
+    });
+
+    it('does not optimize filters of an intermediate subquery', async () => {
+      expect(await compare((f = []) => outer(Query.from(derived()).select('y').where(f), [])))
+        .toStrictEqual([3, false]);
+    });
+
+    it('leaves the client query as the last query generated', async () => {
+      const queries: string[] = [];
+      const { info } = await runQuery((f: FilterExpr = []) => {
+        const q = outer(derived(), f);
+        queries.push(`${q}`);
+        return q;
+      }, clausePoint('x', 4, { source: {} }));
+      expect(info).toBeTruthy();
+      expect(queries.some(q => q.includes('IS NOT NULL'))).toBe(true);
+      expect(queries.at(-1)).not.toContain('IS NOT NULL');
+    });
+
+    it('does not optimize filters at multiple levels', async () => {
+      expect(await compare((f = []) => outer(derived().where(f), f)))
+        .toStrictEqual([2, false]);
+    });
+  });
+
   it('supports queries with params', async () => {
     const p = Param.value(2);
     const query = (predicate: FilterExpr = []) => {
