@@ -2,7 +2,7 @@
 
 import * as tsg from 'ts-json-schema-generator';
 
-import { assertType, ensureDefined } from './narrow.js';
+import { ensureDefined } from './narrow.js';
 
 /**
  * A different take on how to handle utility types.
@@ -50,7 +50,7 @@ import { assertType, ensureDefined } from './narrow.js';
  * doing, but doesn't actually create each new `ObjectType`. Resolving the keys for a `Omit` expands
  * an `Exclude` - which may be unavoidable here.
  */
-class LazyMappedTypeNodeParser extends tsg.MappedTypeNodeParser {
+export class LazyMappedTypeNodeParser extends tsg.MappedTypeNodeParser {
   constructor(childNodeParser: tsg.NodeParser, additionalProperties: boolean = false) {
     super(childNodeParser, additionalProperties);
   }
@@ -88,7 +88,4 @@ class LazyMappedTypeNodeParser extends tsg.MappedTypeNodeParser {
 }
 
 /** Hook for {@link tsg.createParser}'s `augmentor` parameter. */
-export function overrideNodeParser(parser: tsg.MutableParser): void {
-  assertType(parser, tsg.ChainNodeParser);
-  parser.addNodeParser(new LazyMappedTypeNodeParser(parser));
-}
+export function overrideNodeParser(_parser: tsg.MutableParser): void {}
