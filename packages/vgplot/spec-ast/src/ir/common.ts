@@ -2,6 +2,11 @@ import * as tsg from 'ts-json-schema-generator';
 
 import { ensureType, ensureTypes } from '../narrow.js';
 
+interface Annotations extends tsg.Annotations {
+  description: string;
+  'x-base-names'?: tsg.EnumType;
+}
+
 const SAFETY_OBJECT_BASES_DEF =
   '`ObjectType.getBaseTypes()` has only ever returned `DefinitionType`s.';
 
@@ -13,11 +18,16 @@ export class Interface {
     readonly jsdoc: string = '',
   ) {}
 
-  /** Reconstruct the definition the interface came from, optionally replacing the interface type. */
-  intoDef(replacement?: tsg.ObjectType): tsg.DefinitionType {
-    const { name, type, jsdoc: description } = this;
-    const annotated = new tsg.AnnotatedType(replacement ?? type, { description }, false);
-    return new tsg.DefinitionType(name, annotated);
+  /** Reconstruct the original definition, omitting `baseTypes`. */
+  intoDef(): tsg.DefinitionType {
+    const { name } = this;
+    const annotations: Annotations = { description: this.jsdoc };
+    let { type } = this;
+    if (this.bases.length) {
+      annotations['x-base-names'] = new tsg.EnumType(`${name}-bases`, [...this.iterBaseNames()]);
+      type = new tsg.ObjectType(type.getId(), [], this.properties, false);
+    }
+    return new tsg.DefinitionType(name, new tsg.AnnotatedType(type, annotations, false));
   }
   *iterBases(): Generator<tsg.DefinitionType> {
     for (const base of this.type.getBaseTypes()) {

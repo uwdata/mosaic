@@ -109,6 +109,37 @@ class SchemaGenerator extends tsg.SchemaGenerator {
 
     return rootsTSG;
   }
+
+  public createSchemaFromDefinitions(defs: tsg.DefinitionType[]): tsg.Schema {
+    // @ts-expect-error `ts.Node` is required here, but it is only passed to error messages and there it is optional
+    const rootTypeDefinitions = defs.map((d) => this.getRootTypeDefinition(d, undefined));
+    const definitions: tsg.StringMap<tsg.Definition> = {};
+
+    for (const d of defs) {
+      try {
+        this.appendRootChildDefinitions(d, definitions);
+      } catch (error) {
+        throw tsg.UnhandledError.from(
+          'Unhandled error while appending Child Type Definition.',
+          undefined,
+          error,
+        );
+      }
+    }
+
+    // TODO @dangotbanned: Probably remove this?
+    // oxlint-disable-next-line unicorn/no-array-reduce
+    const reachableDefinitions = rootTypeDefinitions.reduce<tsg.StringMap<tsg.Definition>>(
+      (acc, def) => Object.assign(acc, tsg.removeUnreachable(def, definitions)),
+      {},
+    );
+
+    return {
+      ...(this.config?.schemaId ? { $id: this.config.schemaId } : {}),
+      $schema: 'http://json-schema.org/draft-07/schema#',
+      definitions: reachableDefinitions,
+    };
+  }
 }
 
 /**
@@ -137,7 +168,7 @@ export const HOW_GEN_WORKS = '';
 export function runTask<Collect, Transform>(
   specSubModule: 'Spec.ts' | 'marks/index.ts' | `${string}.ts`,
   collect: (gen: SchemaGenerator) => Collect,
-  transform?: (collected: Collect) => Transform,
+  transform?: (gen: SchemaGenerator, collected: Collect) => Transform,
   expose: 'all' | 'export' = 'all',
 ): Collect | Transform {
   const p = `${SPEC_SPEC_DIR}/${specSubModule}`;
@@ -150,7 +181,7 @@ export function runTask<Collect, Transform>(
   const formatter = tsg.createFormatter(config);
   const generator = new SchemaGenerator(program, parser, formatter, config, true);
   const result = collect(generator);
-  return transform ? transform(result) : result;
+  return transform ? transform(generator, result) : result;
 }
 
 export function exploreSpec(): void {
@@ -167,7 +198,14 @@ export function explorePlotMark(): void {
   runTask(
     'PlotMark.ts',
     (g) => g.parseRootNodes('PlotMark'),
-    (roots: Roots) => new MarksContext({ logging: 'expand' }).collect(roots[0].type).expandBases(),
+    (g, roots: Roots) => {
+      const schema = g.createSchemaFromDefinitions(
+        new MarksContext({ logging: 'none' }).collect(roots[0].type).expandBases().finish(),
+      );
+      // 281 defs from PlotMark
+      console.log(`Finished schema (${Object.keys(schema.definitions ?? {}).length} defs):`);
+      console.log(schema);
+    },
   );
 }
 
