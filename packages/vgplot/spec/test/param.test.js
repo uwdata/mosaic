@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { astToESM, parseSpec } from '../src/index.js';
 
 /**
- * @param {any} param A param definition.
+ * @param {import('../src/index.js').ParamDefinition} param A param definition.
  * @returns {any} A spec that defines the param.
  */
 const spec = param => ({ params: { p: param }, hspace: 10 });
 
 describe('Param parsing', () => {
   it('rejects an unknown select type', () => {
+    // @ts-expect-error invalid spec
     expect(() => parseSpec(spec({ select: 'bogus' }))).toThrow('Unrecognized param type: bogus');
   });
 
