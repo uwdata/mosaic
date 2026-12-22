@@ -162,11 +162,7 @@ export function exploreMarks(): void {
   runTask('marks/index.ts', (g) => g.parseRootNodes());
 }
 
-/**
- * Single root, all `*Options` should be reachable via bases.
- *
- * TODO dangotbanned: ~~flatten out~~ and find bases (~~interfaces~~, intersections)
- */
+/** Single root, all `*Options` should be reachable via bases. */
 export function explorePlotMark(): void {
   runTask(
     'PlotMark.ts',
