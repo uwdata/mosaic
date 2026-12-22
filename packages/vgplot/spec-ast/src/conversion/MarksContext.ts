@@ -1,4 +1,4 @@
-// oxlint-disable no-console unicorn/max-nested-calls
+// oxlint-disable no-console
 import * as tsg from 'ts-json-schema-generator';
 
 import { Interface } from '../ir/common.js';
@@ -11,6 +11,8 @@ interface TypeDoc {
   type: tsg.BaseType;
   jsdoc: string;
 }
+
+type ReplacePlotMark = (members: readonly tsg.DefinitionType[]) => tsg.DefinitionType;
 
 function unwrapAnnotatedType(type: tsg.AnnotatedType): TypeDoc {
   const annotations = type.getAnnotations();
@@ -48,6 +50,22 @@ export class MarksContext {
   readonly interfacesBases = new Map<string, Interface>();
 
   readonly logging: Logging;
+
+  private _replacePlotMark:
+    | ((members: readonly tsg.DefinitionType[]) => tsg.DefinitionType)
+    | undefined = undefined;
+
+  /** Returns a closure over the original `PlotMark`, to substitute in new members. */
+  get replacePlotMark(): ReplacePlotMark {
+    if (this._replacePlotMark) {
+      return this._replacePlotMark;
+    }
+    throw new TypeError('replacePlotMark() requested before initialized');
+  }
+
+  set replacePlotMark(fn: ReplacePlotMark) {
+    this._replacePlotMark = fn;
+  }
 
   constructor({ logging }: { logging: Logging }) {
     this.logging = logging;
@@ -105,14 +123,21 @@ export class MarksContext {
    */
   collect(plotMark: tsg.BaseType): this {
     assertType(plotMark, tsg.DefinitionType);
-    const members = ensureType(
-      ensureType(
-        ensureType(plotMark.getType(), tsg.AnnotatedType).getType(),
-        tsg.AliasType,
-      ).getType(),
-      tsg.UnionType,
-    ).getTypes();
-    console.log(`Found ${members.length} members in ${plotMark.getName()}`);
+    const plotMarkName = plotMark.getName();
+    const plotMarkType = ensureType(plotMark.getType(), tsg.AnnotatedType);
+    const plotMarkAnnotations = plotMarkType.getAnnotations();
+    const plotMarkAlias = plotMarkType.getType();
+    const plotMarkAliasId = plotMarkAlias.getId();
+    assertType(plotMarkAlias, tsg.AliasType);
+    const members = ensureType(plotMarkAlias.getType(), tsg.UnionType).getTypes();
+
+    this.replacePlotMark = (unionMembers): tsg.DefinitionType => {
+      const alias = new tsg.AliasType(plotMarkAliasId, new tsg.UnionType(unionMembers));
+      const annotated = new tsg.AnnotatedType(alias, plotMarkAnnotations, false);
+      return new tsg.DefinitionType(plotMarkName, annotated);
+    };
+
+    console.log(`Found ${members.length} members in ${plotMarkName}`);
     if (this.logging === 'collect' || this.logging === 'all') {
       console.log(`Finished collection:\n\n`, this.visitMarks(members));
       return this;
@@ -146,4 +171,17 @@ export class MarksContext {
     return this;
   }
   // oxlint-enable unicorn/no-array-for-each
+
+  /**
+   * Take lineage info and rewrite everything as having 0 bases.
+   *
+   * Any definition that had bases removed will list them under their `x-base-names`.
+   */
+  finish(): tsg.DefinitionType[] {
+    const plotMarkTypes = Array.from(this.interfaces.values(), (mark) => mark.intoDef());
+    return [
+      this.replacePlotMark(plotMarkTypes),
+      ...this.interfacesBases.values().map((base) => base.intoDef()),
+    ];
+  }
 }
