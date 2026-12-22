@@ -122,7 +122,13 @@ function selectExpression(query: SelectQuery, expr: ExprNode | undefined, outer:
   return baseExpression(query, expr, outer);
 }
 
-function outputNames(query: Query): string[] | undefined {
+/**
+ * Return the output column names of a query, or undefined if unknown.
+ * Names for a set operation are those of its first input, excluding any
+ * columns that only later BY NAME inputs provide.
+ * @param query The query.
+ */
+export function outputNames(query: Query): string[] | undefined {
   if (isSelectQuery(query)) {
     return query._select.some(isWildcard) ? undefined : query._select.map(c => c.alias);
   }

@@ -1,5 +1,5 @@
 import { ColumnNameRefNode, StarNode, isColumnRef, FromClauseNode, JoinNode, SelectClauseNode, TableRefNode, isPivotQuery, isSelectQuery, isSetOperation, isWindowExpression, literal, type ExprNode, type PivotQuery, type Query, type SelectQuery, type SQLNode, type SetOperation, isTableRef } from '@uwdata/mosaic-sql';
-import { isStar, isWildcard, nameEquals, queryScope, resolveRelation, starExpression, suffixEquals, tableEquals, type Scope } from './lineage.js';
+import { isStar, isWildcard, nameEquals, outputNames, queryScope, resolveRelation, starExpression, suffixEquals, tableEquals, type Scope } from './lineage.js';
 import { isAggregateQuery, reaggregableSubquery } from './reaggregate.js';
 
 /**
@@ -100,11 +100,11 @@ export function subqueryPushdown(query: Query, source: TableRefNode, cols: strin
     return output;
   };
 
-  // set operation inputs take output names from the first input by
-  // position, so all inputs must append the same columns in the same order
+  // inputs are matched by position or name, so all inputs must append the
+  // same columns in the same order
   const visitSetOperation = (q: SetOperation, scope: Scope, append?: Append): Names | undefined => {
     let output: Names = new Map(append);
-    if (!append) ({ output, append } = missing(q.queries[0], scope));
+    if (!append) ({ output, append } = missingInputs(q, scope));
     const found = q.queries.map(sub => visitQuery(sub, scope, append));
     if (!found.some(x => x)) return;
     if (!q.op.startsWith('UNION ALL')) supported = false;
@@ -133,17 +133,61 @@ export function subqueryPushdown(query: Query, source: TableRefNode, cols: strin
     }
   };
 
-  const missing = (q: Query, outer: Scope): { output: Names, append: Append } => {
-    const scope = queryScope(q, outer);
-    if (isSelectQuery(q)) {
-      const relations = fromRelations(q, scope);
-      const sources = relations.filter(r => r.names);
-      return sources.length
-        ? missingSelect(q, sources.map(r => r.path), sources[0].names!)
-        : missingSelect(q, relations.map(r => r.path), identity);
+  const sourceNames = (q: SelectQuery, scope: Scope): Names | undefined =>
+    fromRelations(q, scope).find(r => r.names)?.names;
+
+  const missingInputs = (q: SetOperation, scope: Scope): { output: Names, append: Append } => {
+    const inputs = selectInputs(q, scope);
+    if (!inputs) {
+      supported = false;
+      return { output: identity, append: [] };
     }
-    if (isSetOperation(q)) return missing(q.queries[0], scope);
-    return { output: visitQuery(q, outer) ?? identity, append: [] };
+
+    const [first] = inputs;
+    if (inputs.some(({ query }) => query._select.some(isWildcard))) {
+      if (!inputs.every(input => sameColumns(input, first))) {
+        supported = false;
+        return { output: identity, append: [] };
+      }
+      const sources = fromRelations(first.query, first.scope).filter(r => r.names);
+      return missingSelect(first.query, sources.map(r => r.path), sources[0]?.names ?? identity);
+    }
+
+    const names = sourceNames(first.query, first.scope) ?? identity;
+    const aliases = first.query._select.map(x => x.alias);
+    const taken = hasByName(q)
+      ? inputs.flatMap(({ query }) => query._select.map(x => x.alias))
+      : aliases;
+    const output: Names = new Map();
+    const append: Append = [];
+    for (const c of cols) {
+      const name = names.get(c)!;
+      const index = aliases.findIndex(a => nameEquals(a, name));
+      if (suppliesColumn(q, scope, c, index)) {
+        output.set(c, name);
+      } else {
+        const alias = taken.some(t => nameEquals(t, name)) ? freshAlias(taken, c, append) : name;
+        output.set(c, alias);
+        append.push([c, alias]);
+      }
+    }
+    return { output, append };
+  };
+
+  // test if every row of a query has the source column at an output index
+  const suppliesColumn = (q: Query, scope: Scope, col: string, index: number): boolean => {
+    if (isSelectQuery(q)) {
+      const expr = q._select[index]?.expr;
+      const name = sourceNames(q, scope)?.get(col);
+      return !!name && isColumnRef(expr) && nameEquals(expr.column, name);
+    }
+    if (!isSetOperation(q)) return false;
+    const name = outputNames(q)?.[index];
+    if (name == null) return false;
+    return q.queries.every(sub => {
+      const i = isByName(q) ? outputNames(sub)?.findIndex(n => nameEquals(n, name)) ?? -1 : index;
+      return suppliesColumn(sub, queryScope(sub, scope), col, i);
+    });
   };
 
   const missingSelect = (q: SelectQuery, relations: (string[] | undefined)[], names: Names) => {
@@ -156,7 +200,7 @@ export function subqueryPushdown(query: Query, source: TableRefNode, cols: strin
       if (isColumnRef(expr) && nameEquals(expr.column, name)) {
         output.set(c, name);
       } else {
-        const alias = expr ? freshAlias(q, c, append) : name;
+        const alias = expr ? freshAlias(selectAliases(q), c, append) : name;
         output.set(c, alias);
         append.push([c, alias]);
       }
@@ -171,19 +215,55 @@ export function subqueryPushdown(query: Query, source: TableRefNode, cols: strin
 }
 
 /**
- * Return an alias for a pushed column that is not output by a select
- * query's explicit or star-modified clauses, nor already appended to it.
- * Columns passed through by a plain star are unknown without a schema,
- * so a source column named like the alias would still collide.
+ * Return an alias for a pushed column that is not among the given output
+ * aliases, nor already appended. Columns passed through by a plain star
+ * are unknown without a schema, so a source column named like the alias
+ * would still collide.
  */
-function freshAlias(query: SelectQuery, col: string, append: Append): string {
-  const taken = query._select
-    .flatMap(x => x.expr instanceof StarNode ? [...x.expr.replace, ...x.expr.rename] : [x])
-    .map(x => x.alias)
-    .concat(append.map(([, alias]) => alias));
+function freshAlias(aliases: string[], col: string, append: Append): string {
+  const taken = aliases.concat(append.map(([, alias]) => alias));
   let alias = `__active_${col}`;
   for (let i = 1; taken.some(t => nameEquals(t, alias)); ++i) alias = `__active_${col}_${i}`;
   return alias;
+}
+
+/** Return the aliases of a query's explicit or star-modified clauses. */
+function selectAliases(query: SelectQuery): string[] {
+  return query._select
+    .flatMap(x => x.expr instanceof StarNode ? [...x.expr.replace, ...x.expr.rename] : [x])
+    .map(x => x.alias);
+}
+
+interface SelectInput {
+  query: SelectQuery;
+  scope: Scope;
+}
+
+/**
+ * Return the select queries combined by a possibly nested set operation,
+ * or undefined if any input is another type of query.
+ */
+function selectInputs(query: Query, scope: Scope): SelectInput[] | undefined {
+  if (isSelectQuery(query)) return [{ query, scope }];
+  if (!isSetOperation(query)) return;
+  const inputs = query.queries.map(q => selectInputs(q, queryScope(q, scope)));
+  return inputs.every(x => x) ? inputs.flatMap(x => x!) : undefined;
+}
+
+// star columns are unknown without a schema, so only trust stars to align
+// if queries have the same text and the same visible CTEs
+function sameColumns(a: SelectInput, b: SelectInput): boolean {
+  return a.scope === b.scope
+    && `${a.query._select}` === `${b.query._select}`
+    && `${a.query._from}` === `${b.query._from}`;
+}
+
+function isByName(query: SetOperation): boolean {
+  return query.op.endsWith('BY NAME');
+}
+
+function hasByName(query: Query): boolean {
+  return isSetOperation(query) && (isByName(query) || query.queries.some(hasByName));
 }
 
 /** A map from source column names to the names a relation outputs them as. */

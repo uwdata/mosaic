@@ -320,6 +320,48 @@ describe('subqueryPushdown', () => {
     );
   });
 
+  it('appends columns that only some set operation inputs output', () => {
+    const push = (q: Query) => pushdown(q, 'data', ['a']);
+    expect(push(Query.unionAll(
+      Query.select('a', 'b').from('data'),
+      Query.select('b', 'a').from('data')
+    ))).toBe(
+      'SELECT "a", "b", "a" AS "__active_a" FROM "data" UNION ALL SELECT "b", "a", "a" AS "__active_a" FROM "data"'
+    );
+    expect(push(Query.unionAll(
+      Query.select('a').from('data'),
+      Query.unionAll(Query.select('a').from('data'), Query.select('b').from('data'))
+    )).match(/"a" AS "__active_a"/g)).toHaveLength(3);
+  });
+
+  it('matches BY NAME set operation inputs by name', () => {
+    const push = (q: Query) => pushdown(q, 'data', ['a']);
+    expect(push(Query.unionAllByName(
+      Query.select('a', 'b').from('data'),
+      Query.select('b', 'a').from('data')
+    ))).toBe(
+      'SELECT "a", "b" FROM "data" UNION ALL BY NAME SELECT "b", "a" FROM "data"'
+    );
+    expect(push(Query.unionAllByName(
+      Query.select('b').from('data'),
+      Query.select('a', { __active_a: 'c' }).from('data')
+    ))).toBe(
+      'SELECT "b", "a" AS "__active_a_1" FROM "data" UNION ALL BY NAME SELECT "a", "c" AS "__active_a", "a" AS "__active_a_1" FROM "data"'
+    );
+  });
+
+  it('reports failure to align set operation inputs with differing stars', () => {
+    const push = (a: Query, b: Query) => subqueryPushdown(
+      Query.unionAll(a, b), new TableRefNode('data'), ['a']
+    );
+    expect(push(Query.select('*').from('data'), Query.select('b', 'a').from('data'))).toBeNull();
+    expect(push(Query.select('*').from('data'), Query.select('b', '*').from('data'))).toBeNull();
+    expect(push(
+      Query.select('*').from('data'),
+      Query.select('*').from(Query.select('b', 'a').from('data'))
+    )).toBeNull();
+  });
+
   it('pushes columns shadowed by output aliases under fresh aliases', () => {
     const sub = Query.select({ a: sql`a * 2` }).from('data');
     const q = Query.select({ n: count() }).from(sub);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { CreateQuery, ExprNode, FilterExpr, ScaleOptions, SelectQuery } from '@uwdata/mosaic-sql';
+import type { CreateQuery, ExprNode, FilterExpr, ScaleOptions, SelectExpr, SelectQuery } from '@uwdata/mosaic-sql';
 import { Query, add, argmax, argmin, asTableRef, avg, corr, count, covarPop, covariance, cte, desc, eq, filterPushdown, geomean, gt, literal, loadObjects, max, min, mul, neq, product, regrAvgX, regrAvgY, regrCount, regrIntercept, regrR2, regrSXX, regrSXY, regrSYY, regrSlope, sql, stddev, stddevPop, sum, upper, varPop, columns, cpcEstimate, cpcSketch, hllEstimate, hllSketch, hllUnion, kllQuantile, kllSketch, median, quantile, variance, groupingSets, lt, lte, rank, row_number } from '@uwdata/mosaic-sql';
 import { clauseComposite, clauseInterval, clauseIntervals, clausePoint, type CompositeMetadata, Coordinator, Param, Selection, SelectionClause } from '../src/index.js';
 import type { PreAggregateInfo, PreAggregateOptions } from '../src/preagg/PreAggregator.js';
@@ -397,7 +397,7 @@ describe('PreAggregator', () => {
       const direct = await runQuery(measure, clause(), { enabled: false }, load);
       const preagg = await runQuery(measure, clause(), {}, load);
       expect(preagg.value).toBe(direct.value);
-      return !!preagg.info;
+      return !!preagg.info?.result;
     };
 
     it.each<[string, () => Query]>([
@@ -422,6 +422,38 @@ describe('PreAggregator', () => {
       ['DISTINCT with active columns', () => big('grp').select('weight').distinct()]
     ])('optimizes %s subqueries', async (_, derived) => {
       expect(await compare(derived())).toBe(true);
+    });
+
+    describe('with set operation inputs that differ', () => {
+      type Input = (...select: SelectExpr[]) => Query;
+      const from: Input = (...select) => Query.from('big').select(...select);
+      const double = { weight: mul('weight', 2) };
+      const { unionAll, unionAllByName } = Query;
+
+      it.each<[string, Query, string, boolean]>([
+        ['the same column', unionAll(from('weight'), from('weight')), 'weight', true],
+        ['another column', unionAll(from('weight'), from('grp')), 'weight', true],
+        ['another first column', unionAll(from('grp'), from('weight')), 'grp', true],
+        ['reordered columns', unionAll(from('weight', 'grp'), from('grp', 'weight')), 'weight', true],
+        ['a shadowed column', unionAll(from('weight'), from(double)), 'weight', true],
+        ['a shadowed first column', unionAll(from(double), from('weight')), 'weight', true],
+        ['a nested shadowed column', unionAll(from('weight'), Query.from(from(double)).select('weight')), 'weight', true],
+        ['a renamed column', unionAll(from('weight'), from({ w: 'weight' })), 'weight', true],
+        ['a nested union', unionAll(from('weight'), unionAll(from('weight'), from('grp'))), 'weight', true],
+        ['a nested first union', unionAll(unionAll(from('weight'), from('grp')), from('weight')), 'weight', true],
+        ['stars', unionAll(from('*'), from('*')), 'weight', true],
+        ['a star and columns', unionAll(from('*'), from('weight', 'grp', 'id')), 'weight', false],
+        ['reordered names', unionAllByName(from('weight', 'grp'), from('grp', 'weight')), 'weight', true],
+        ['a missing name', unionAllByName(from('weight'), from('grp')), 'weight', true],
+        ['a missing first name', unionAllByName(from('grp'), from('weight')), 'weight', true],
+        ['a shadowed name', unionAllByName(from('weight'), from({ weight: 'grp' })), 'weight', true],
+        ['a shadowed later name', unionAllByName(from('grp'), from(double)), 'weight', true],
+        ['positional input to names', unionAllByName(from('weight'), unionAll(from('weight'), from('grp'))), 'weight', true],
+        ['named input to positions', unionAll(from('weight', 'grp'), unionAllByName(from('weight', 'grp'), from('grp', 'weight'))), 'grp', true]
+      ])('matches %s', async (_, union, x, optimized) => {
+        expect(await compare(Query.from(union).select({ x }))).toBe(optimized);
+        expect(await compare(Query.from(union).select({ x: sql`1` }))).toBe(optimized);
+      });
     });
 
     it('optimizes filters over the output of a LIMIT subquery', async () => {
