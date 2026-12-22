@@ -68,6 +68,32 @@ export function isAggregateExpression(root: SQLNode) {
 }
 
 /**
+ * Indicate if the input AST contains a window function expression.
+ * The string content of verbatim nodes is analyzed to try to identify
+ * unparsed window function calls within SQL strings. Window functions
+ * within scalar subquery nodes are ignored, but those within verbatim
+ * subquery text are not.
+ * @param root The root of the AST to search.
+ */
+export function isWindowExpression(root: SQLNode): boolean {
+  let found = false;
+  walk(root, node => {
+    switch (node.type) {
+      case WINDOW:
+        found = true;
+        return -1;
+      case FRAGMENT:
+      case VERBATIM:
+        found ||= windowRegExp.test(`${node}`.toLowerCase());
+        return 1;
+      case SCALAR_SUBQUERY:
+        return 1;
+    }
+  });
+  return found;
+}
+
+/**
  * Collect all aggregate function nodes.
  * @param root The root of the AST to search.
  */

@@ -430,6 +430,15 @@ describe('subqueryPushdown', () => {
     expect(subqueryPushdown(pivot(['g', 'a']), new TableRefNode('data'), ['a'])).not.toBeNull();
   });
 
+  it('reports failure to push down into fixed-size samples', () => {
+    const push = (size: number) => subqueryPushdown(
+      Query.select({ n: count() }).from(Query.select('x').from('data').sample(size)),
+      new TableRefNode('data'), ['a']
+    );
+    expect(push(100)).toBeNull();
+    expect(push(0.5)).not.toBeNull();
+  });
+
   it('ignores scalar subqueries', () => {
     const q = Query
       .select('x', { m: new ScalarSubqueryNode(Query.select({ m: sum('y') }).from('data')) })

@@ -1,4 +1,4 @@
-import { ColumnNameRefNode, StarNode, isColumnRef, FromClauseNode, JoinNode, SelectClauseNode, TableRefNode, isPivotQuery, isSelectQuery, isSetOperation, literal, type ExprNode, type PivotQuery, type Query, type SelectQuery, type SQLNode, type SetOperation, isTableRef } from '@uwdata/mosaic-sql';
+import { ColumnNameRefNode, StarNode, isColumnRef, FromClauseNode, JoinNode, SelectClauseNode, TableRefNode, isPivotQuery, isSelectQuery, isSetOperation, isWindowExpression, literal, type ExprNode, type PivotQuery, type Query, type SelectQuery, type SQLNode, type SetOperation, isTableRef } from '@uwdata/mosaic-sql';
 import { isStar, isWildcard, nameEquals, queryScope, resolveRelation, starExpression, suffixEquals, tableEquals, type Scope } from './lineage.js';
 import { isAggregateQuery, reaggregableSubquery } from './reaggregate.js';
 
@@ -13,9 +13,10 @@ import { isAggregateQuery, reaggregableSubquery } from './reaggregate.js';
  * @param cols The column names to push down.
  * @returns A map from each column name to the name under which the FROM
  *  relations of the query provide it, or null if the columns could not be
- *  pushed down or if adding them as group by dimensions of a subquery may
- *  change the query results. In this case, the query may be left in an
- *  invalid state.
+ *  pushed down, if adding them to a subquery may change the query results,
+ *  or if a subquery's rows depend on which other rows are present, such
+ *  that filtering its input and its output differ. In these cases, the
+ *  query may be left in an invalid state.
  */
 export function subqueryPushdown(query: Query, source: TableRefNode, cols: string[]): Names | null {
   cols = [...new Set(cols)];
@@ -37,6 +38,7 @@ export function subqueryPushdown(query: Query, source: TableRefNode, cols: strin
     } else if (isPivotQuery(q)) {
       result = visitPivot(q, scope);
     }
+    if (result && q !== query && (q._limit || q._offset)) supported = false;
     memo.set(q, result);
     return result;
   };
@@ -72,10 +74,12 @@ export function subqueryPushdown(query: Query, source: TableRefNode, cols: strin
     const ref = (c: string) => new ColumnNameRefNode(names.get(c)!, path && new TableRefNode(path));
     const ambiguous = paths.length > 1;
     const select = (pairs: Append) => {
-      if (ambiguous && pairs.length) supported = false;
+      if (pairs.length && (ambiguous || (q._distinct && q !== query))) supported = false;
       appendSelect(q, pairs.map(([c, alias]) => [alias, ref(c)]));
     };
     if (q === query) inputs = names;
+    else if (q._distinctOn.length || q._qualify.length || q._select.some(isWindowExpression)) supported = false;
+    if (q._sample && !q._sample.perc) supported = false;
     let output: Names = new Map(append);
     if (!append) {
       const result = missingSelect(q, paths, names);
@@ -103,6 +107,7 @@ export function subqueryPushdown(query: Query, source: TableRefNode, cols: strin
     if (!append) ({ output, append } = missing(q.queries[0], scope));
     const found = q.queries.map(sub => visitQuery(sub, scope, append));
     if (!found.some(x => x)) return;
+    if (!q.op.startsWith('UNION ALL')) supported = false;
     q.queries.forEach((sub, i) => { if (!found[i]) padNull(sub, append); });
     return output;
   };
