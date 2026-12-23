@@ -147,7 +147,7 @@ class SchemaGenerator extends tsg.SchemaGenerator {
       }
     }
 
-    // TODO @dangotbanned: Probably remove this?
+    // TODO @dangotbanned: Probably remove this? (removing it preserves `{Aggregate,Window}Options`)
     // oxlint-disable-next-line unicorn/no-array-reduce
     const reachableDefinitions = rootTypeDefinitions.reduce<tsg.StringMap<tsg.Definition>>(
       (acc, def) => Object.assign(acc, tsg.removeUnreachable(def, definitions)),
@@ -225,7 +225,7 @@ export function exploreMarks(): void {
 }
 
 /** Single root, all `*Options` should be reachable via bases. */
-export function explorePlotMark(): void {
+export function explorePlotMark(file?: string): void {
   runTask(
     'PlotMark.ts',
     (g) => g.parseRootNodes('PlotMark'),
@@ -235,7 +235,7 @@ export function explorePlotMark(): void {
       );
 
       console.log('Finished building schema');
-      g.writeSchema(schema);
+      g.writeSchema(schema, file);
       // 281 defs from PlotMark
       console.log(
         `Finished writing schema (${Object.keys(schema.definitions ?? {}).length} defs):`,
@@ -244,4 +244,4 @@ export function explorePlotMark(): void {
   );
 }
 
-explorePlotMark();
+explorePlotMark('dist/plot-mark-schema-1.json');
