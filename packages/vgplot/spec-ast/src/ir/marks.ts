@@ -14,7 +14,6 @@ function extractIntersection(member: tsg.BaseType): [WrapsObjectType, WrapsObjec
       assertType(ensureType(t, tsg.DefinitionType).getType(), tsg.ObjectType);
       return t as WrapsObjectType;
     });
-  // oxlint-disable-next-line no-magic-numbers
   if (types.length !== 2) {
     const got = types.map((o) => o.getName()).join(', ');
     throw new TypeError(`Expected an intersection with 2 members, but got: ${got}`);

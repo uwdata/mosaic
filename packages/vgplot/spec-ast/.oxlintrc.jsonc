@@ -76,7 +76,8 @@
             {
                 "ignore": [
                     0,
-                    1
+                    1,
+                    2
                 ],
                 "ignoreNumericLiteralTypes": true,
                 "ignoreEnums": true
