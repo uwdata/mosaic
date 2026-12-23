@@ -23,19 +23,13 @@
     "overrides": [
         {
             "files": [
-                "**/scripts/*"
+                "src/main.ts",
+                "src/orchestrator.ts",
+                "src/generator.ts"
             ],
             "rules": {
                 "no-console": "off",
-                "unicorn/no-null": "off"
-            }
-        },
-        {
-            "files": [
-                "src/collect-types.ts"
-            ],
-            "rules": {
-                "no-console": "off"
+                "no-sequences": "off"
             }
         }
     ],
@@ -115,7 +109,12 @@
         "typescript/consistent-type-definitions": "error",
         "typescript/consistent-type-imports": "error",
         "typescript/explicit-module-boundary-types": "warn",
-        "typescript/explicit-function-return-type": "warn",
+        "typescript/explicit-function-return-type": [
+            "warn",
+            {
+                "allowExpressions": true
+            }
+        ],
         "typescript/explicit-member-accessibility": "off",
         "typescript/no-inferrable-types": "off",
         "typescript/no-explicit-any": "off",
