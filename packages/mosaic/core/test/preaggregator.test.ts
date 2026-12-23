@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import type { CreateQuery, ExprNode, FilterExpr, ScaleOptions } from '@uwdata/mosaic-sql';
-import { Query, add, argmax, argmin, asTableRef, avg, corr, count, covarPop, covariance, cte, desc, eq, filterPushdown, geomean, gt, literal, loadObjects, max, min, mul, neq, product, regrAvgX, regrAvgY, regrCount, regrIntercept, regrR2, regrSXX, regrSXY, regrSYY, regrSlope, sql, stddev, stddevPop, sum, upper, varPop, columns, cpcEstimate, cpcSketch, hllEstimate, hllSketch, hllUnion, kllQuantile, kllSketch, median, quantile, variance, groupingSets } from '@uwdata/mosaic-sql';
+import type { CreateQuery, ExprNode, FilterExpr, ScaleOptions, SelectExpr, SelectQuery } from '@uwdata/mosaic-sql';
+import { Query, add, argmax, argmin, asTableRef, avg, corr, count, covarPop, covariance, cte, desc, eq, filterPushdown, geomean, gt, literal, loadObjects, max, min, mul, neq, product, regrAvgX, regrAvgY, regrCount, regrIntercept, regrR2, regrSXX, regrSXY, regrSYY, regrSlope, sql, stddev, stddevPop, sum, upper, varPop, columns, cpcEstimate, cpcSketch, hllEstimate, hllSketch, hllUnion, kllQuantile, kllSketch, median, quantile, variance, groupingSets, lt, lte, rank, row_number } from '@uwdata/mosaic-sql';
 import { clauseComposite, clauseInterval, clauseIntervals, clausePoint, type CompositeMetadata, Coordinator, Param, Selection, SelectionClause } from '../src/index.js';
 import type { PreAggregateInfo, PreAggregateOptions } from '../src/preagg/PreAggregator.js';
 import { preaggColumns } from '../src/preagg/preagg-columns.js';
@@ -326,6 +326,140 @@ describe('PreAggregator', () => {
       return filterPushdown(q, 'testData', filter);
     };
     expect(await run(query)).toStrictEqual([3.5, true]);
+  });
+
+  describe('with a subquery output that shadows a base column', () => {
+    const derived = () => Query.from('testData').select({ x: mul('x', 2), y: 'y' });
+    const outer = (q: Query, filter: FilterExpr) =>
+      Query.from(q).select({ measure: count() }).where(filter);
+    const compare = async (query: (filter?: FilterExpr) => Query) => {
+      const clause = () => clauseInterval('x', [3, 8], {
+        source: {},
+        scale: { type: 'identity', domain: [0, 10], range: [0, 10] }
+      });
+      const direct = await runQuery(query, clause(), { enabled: false });
+      const preagg = await runQuery(query, clause());
+      expect(preagg.value).toBe(direct.value);
+      return [preagg.value, !!preagg.info];
+    };
+
+    it('filters subquery output columns', async () => {
+      expect(await compare((f = []) => outer(derived(), f))).toStrictEqual([3, true]);
+    });
+
+    it('filters base columns with filter pushdown', async () => {
+      expect(await compare((f = []) => filterPushdown(outer(derived(), []), 'testData', f)))
+        .toStrictEqual([2, true]);
+    });
+
+    it('filters base columns within the subquery', async () => {
+      expect(await compare((f = []) => outer(derived().where(f), [])))
+        .toStrictEqual([2, true]);
+    });
+
+    it('does not optimize filters of an intermediate subquery', async () => {
+      expect(await compare((f = []) => outer(Query.from(derived()).select('y').where(f), [])))
+        .toStrictEqual([3, false]);
+    });
+
+    it('leaves the client query as the last query generated', async () => {
+      const queries: string[] = [];
+      const { info } = await runQuery((f: FilterExpr = []) => {
+        const q = outer(derived(), f);
+        queries.push(`${q}`);
+        return q;
+      }, clausePoint('x', 4, { source: {} }));
+      expect(info).toBeTruthy();
+      expect(queries.some(q => q.includes('IS NOT NULL'))).toBe(true);
+      expect(queries.at(-1)).not.toContain('IS NOT NULL');
+    });
+
+    it('does not optimize filters at multiple levels', async () => {
+      expect(await compare((f = []) => outer(derived().where(f), f)))
+        .toStrictEqual([2, false]);
+    });
+  });
+
+  describe('with filter pushdown below a subquery', () => {
+    const load = `CREATE TABLE big AS
+      SELECT i AS id, i % 6 AS grp, 50 + (i * 7) % 40 AS weight FROM range(300) t(i)`;
+    const big = (x: string) => Query.from('big').select({ x });
+    const compare = async (
+      derived: Query,
+      query = (q: Query, f: FilterExpr) => filterPushdown(q, 'big', f)
+    ) => {
+      const measure = (f: FilterExpr = []) =>
+        query(Query.from(derived).select({ measure: sum('x') }), f);
+      const clause = () => clauseInterval('weight', [60, 75], {
+        source: {},
+        scale: { type: 'identity', domain: [0, 300], range: [0, 300] }
+      });
+      const direct = await runQuery(measure, clause(), { enabled: false }, load);
+      const preagg = await runQuery(measure, clause(), {}, load);
+      expect(preagg.value).toBe(direct.value);
+      return !!preagg.info?.result;
+    };
+
+    it.each<[string, () => Query]>([
+      ['LIMIT', () => big('id').orderby('id').limit(40)],
+      ['OFFSET', () => big('id').orderby('id').offset(50)],
+      ['DISTINCT', () => big('grp').distinct()],
+      ['DISTINCT ON', () => big('id').distinctOn('grp').orderby('grp', 'id')],
+      ['window functions', () => Query.from('big').select({ x: rank().orderby('id') })],
+      ['verbatim window functions', () => Query.from('big').select({ x: sql`rank() OVER (ORDER BY id)` })],
+      ['QUALIFY', () => big('id').qualify(lte(row_number().partitionby('grp').orderby('id'), 3))],
+      ['UNION', () => Query.union(big('grp'), big('grp'))],
+      ['EXCEPT', () => Query.except(big('grp'), big('grp').where(lt('id', 3)))],
+      ['INTERSECT', () => Query.intersect(big('grp'), big('grp').where(lt('id', 20)))],
+      ['UNION ALL with LIMIT', () => Query.unionAll(big('id'), big('grp')).orderby('x').limit(40)]
+    ])('does not optimize %s subqueries', async (_, derived) => {
+      expect(await compare(derived())).toBe(false);
+    });
+
+    it.each<[string, () => Query]>([
+      ['UNION ALL', () => Query.unionAll(big('id'), big('grp'))],
+      ['projection', () => Query.from('big').select({ x: mul('weight', 2) })],
+      ['DISTINCT with active columns', () => big('grp').select('weight').distinct()]
+    ])('optimizes %s subqueries', async (_, derived) => {
+      expect(await compare(derived())).toBe(true);
+    });
+
+    describe('with set operation inputs that differ', () => {
+      type Input = (...select: SelectExpr[]) => Query;
+      const from: Input = (...select) => Query.from('big').select(...select);
+      const double = { weight: mul('weight', 2) };
+      const { unionAll, unionAllByName } = Query;
+
+      it.each<[string, Query, string, boolean]>([
+        ['the same column', unionAll(from('weight'), from('weight')), 'weight', true],
+        ['another column', unionAll(from('weight'), from('grp')), 'weight', true],
+        ['another first column', unionAll(from('grp'), from('weight')), 'grp', true],
+        ['reordered columns', unionAll(from('weight', 'grp'), from('grp', 'weight')), 'weight', true],
+        ['a shadowed column', unionAll(from('weight'), from(double)), 'weight', true],
+        ['a shadowed first column', unionAll(from(double), from('weight')), 'weight', true],
+        ['a nested shadowed column', unionAll(from('weight'), Query.from(from(double)).select('weight')), 'weight', true],
+        ['a renamed column', unionAll(from('weight'), from({ w: 'weight' })), 'weight', true],
+        ['a nested union', unionAll(from('weight'), unionAll(from('weight'), from('grp'))), 'weight', true],
+        ['a nested first union', unionAll(unionAll(from('weight'), from('grp')), from('weight')), 'weight', true],
+        ['stars', unionAll(from('*'), from('*')), 'weight', true],
+        ['a star and columns', unionAll(from('*'), from('weight', 'grp', 'id')), 'weight', false],
+        ['reordered names', unionAllByName(from('weight', 'grp'), from('grp', 'weight')), 'weight', true],
+        ['a missing name', unionAllByName(from('weight'), from('grp')), 'weight', true],
+        ['a missing first name', unionAllByName(from('grp'), from('weight')), 'weight', true],
+        ['a shadowed name', unionAllByName(from('weight'), from({ weight: 'grp' })), 'weight', true],
+        ['a shadowed later name', unionAllByName(from('grp'), from(double)), 'weight', true],
+        ['positional input to names', unionAllByName(from('weight'), unionAll(from('weight'), from('grp'))), 'weight', true],
+        ['named input to positions', unionAll(from('weight', 'grp'), unionAllByName(from('weight', 'grp'), from('grp', 'weight'))), 'grp', true]
+      ])('matches %s', async (_, union, x, optimized) => {
+        expect(await compare(Query.from(union).select({ x }))).toBe(optimized);
+        expect(await compare(Query.from(union).select({ x: sql`1` }))).toBe(optimized);
+      });
+    });
+
+    it('optimizes filters over the output of a LIMIT subquery', async () => {
+      const derived = big('id').select('weight').orderby('id').limit(40);
+      expect(await compare(derived, (q, f) => (q as SelectQuery).where(f))).toBe(true);
+    });
   });
 
   it('supports queries with params', async () => {

@@ -241,6 +241,7 @@ Interpolated values may be strings, other SQL expressions (such as [`column` ref
 The snippet below creates a dynamic expression that adds a Param value to a column.
 Contained column references can be extracted using the `collectColumns` method.
 Contained Param values can be extracted using the `collectParams` method.
+Use `isWindowExpression` to test if an expression contains a window function, including one written as SQL text.
 
 ``` js
 const param = Param.value(5);

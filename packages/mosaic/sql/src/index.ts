@@ -39,7 +39,7 @@ export { currentRow, following, frameGroups, frameRange, frameRows, preceding } 
 
 export { deepClone } from './visit/clone.js';
 export { rewrite } from './visit/rewrite.js';
-export { collectAggregates, collectColumns, collectParams, isAggregateExpression } from './visit/visitors.js';
+export { collectAggregates, collectColumns, collectParams, isAggregateExpression, isWindowExpression } from './visit/visitors.js';
 export { walk, type VisitorCallback, type VisitorResult } from './visit/walk.js';
 export { SQLCodeGenerator } from './visit/codegen/sql.js';
 export { DuckDBCodeGenerator, duckDBCodeGenerator } from './visit/codegen/duckdb.js';

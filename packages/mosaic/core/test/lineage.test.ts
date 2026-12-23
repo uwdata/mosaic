@@ -202,6 +202,11 @@ describe('baseExpression', () => {
       .from(Query.select({ s: sum('x').window() }).from('data'));
     expect(baseExpression(win, column('s'))).toBe(undefined);
 
+    const verbatimWin = Query
+      .select('r')
+      .from(Query.select({ r: sql`rank() OVER (ORDER BY x)` }).from('data'));
+    expect(baseExpression(verbatimWin, column('r'))).toBe(undefined);
+
     const missing = Query.select('z').from(Query.select('x').from('data'));
     expect(baseExpression(missing, column('z'))).toBe(undefined);
   });

@@ -1,4 +1,4 @@
-import { AggregateNode, BinaryOpNode, ColumnsNode, FragmentNode, LiteralNode, PositionalRefNode, ScalarSubqueryNode, VerbatimNode, WindowNode, isAggregateExpression, isColumnRef, isQuery, isSelectQuery, isTableRef, walk, type ExprNode, type Query, type SelectQuery, type SQLNode } from '@uwdata/mosaic-sql';
+import { AggregateNode, BinaryOpNode, ColumnsNode, FragmentNode, LiteralNode, PositionalRefNode, ScalarSubqueryNode, VerbatimNode, WindowNode, isAggregateExpression, isColumnRef, isQuery, isSelectQuery, isTableRef, isWindowExpression, walk, type ExprNode, type Query, type SelectQuery, type SQLNode } from '@uwdata/mosaic-sql';
 import { isWildcard, nameEquals, queryScope, resolveRelation } from './lineage.js';
 
 type ColumnKind = 'key' | 'count' | 'sum' | 'min' | 'max' | 'opaque';
@@ -92,7 +92,7 @@ function subqueryColumns(q: SelectQuery): [string, ColumnKind][] | undefined {
   if (!isAggregateQuery(q) || q._having.length || q._qualify.length
     || q._window.length || q._distinct || q._distinctOn.length || q._limit || q._offset
     || q._select.some(isWildcard)
-    || q._select.some(c => hasWindow(c.expr))) return;
+    || q._select.some(isWindowExpression)) return;
   return q._select.map(({ alias, expr }) => [alias, columnKind(expr)]);
 }
 
@@ -182,12 +182,4 @@ function unanalyzable(node: SQLNode): boolean {
   return node instanceof VerbatimNode || node instanceof FragmentNode
     || node instanceof ScalarSubqueryNode || node instanceof ColumnsNode
     || node instanceof PositionalRefNode || isQuery(node);
-}
-
-function hasWindow(expr: ExprNode): boolean {
-  let found = false;
-  walk(expr, node => {
-    if (node instanceof WindowNode) return (found = true, -1);
-  });
-  return found;
 }
