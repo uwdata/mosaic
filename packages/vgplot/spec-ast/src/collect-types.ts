@@ -4,13 +4,22 @@
  * Run with `pnpm collect-types`
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
+
 import * as tsg from 'ts-json-schema-generator';
+import type { Program } from 'typescript/sync';
 
 import { MarksContext } from './conversion/MarksContext.js';
 import { assertType } from './narrow.js';
 import { overrideNodeParser } from './node-parser.js';
+import { toJSON } from './to-json.js';
 
 type Roots = { node: tsg.ts.Node; type: tsg.BaseType }[];
+
+type RequireKeys = 'definitions' | '$schema';
+
+type Schema = Required<Pick<tsg.Schema, RequireKeys>> & Omit<tsg.Schema, RequireKeys>;
 
 const SPEC_DIR = '../spec';
 const SPEC_SPEC_DIR = `${SPEC_DIR}/src/spec`;
@@ -28,6 +37,17 @@ const BASE_CONFIG: tsg.CompletedConfig = {
 };
 
 class SchemaGenerator extends tsg.SchemaGenerator {
+  declare protected readonly config: tsg.Config;
+  constructor(
+    program: Program,
+    nodeParser: tsg.NodeParser,
+    typeFormatter: tsg.TypeFormatter,
+    config: tsg.Config,
+    ownsProgram = false,
+  ) {
+    super(program, nodeParser, typeFormatter, config, ownsProgram);
+  }
+
   /** Subclassing provides access to `getRootNodes`, which handles everything TSC-side. */
   public exploreSpec(): void {
     console.log('Getting root node');
@@ -110,7 +130,7 @@ class SchemaGenerator extends tsg.SchemaGenerator {
     return rootsTSG;
   }
 
-  public createSchemaFromDefinitions(defs: tsg.DefinitionType[]): tsg.Schema {
+  public createSchemaFromDefinitions(defs: tsg.DefinitionType[]): Schema {
     // @ts-expect-error `ts.Node` is required here, but it is only passed to error messages and there it is optional
     const rootTypeDefinitions = defs.map((d) => this.getRootTypeDefinition(d, undefined));
     const definitions: tsg.StringMap<tsg.Definition> = {};
@@ -139,6 +159,17 @@ class SchemaGenerator extends tsg.SchemaGenerator {
       $schema: 'http://json-schema.org/draft-07/schema#',
       definitions: reachableDefinitions,
     };
+  }
+
+  /** Writes the schema to the file, or to stdout. */
+  public writeSchema(schema: Schema, file?: string): void {
+    const schemaString = toJSON(schema, this.config);
+    if (file) {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, schemaString);
+    } else {
+      console.log(schemaString);
+    }
   }
 }
 
@@ -202,9 +233,13 @@ export function explorePlotMark(): void {
       const schema = g.createSchemaFromDefinitions(
         new MarksContext({ logging: 'none' }).collect(roots[0].type).expandBases().finish(),
       );
+
+      console.log('Finished building schema');
+      g.writeSchema(schema);
       // 281 defs from PlotMark
-      console.log(`Finished schema (${Object.keys(schema.definitions ?? {}).length} defs):`);
-      console.log(schema);
+      console.log(
+        `Finished writing schema (${Object.keys(schema.definitions ?? {}).length} defs):`,
+      );
     },
   );
 }
