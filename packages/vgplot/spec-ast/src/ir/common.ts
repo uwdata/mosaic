@@ -4,7 +4,12 @@ import { ensureType, ensureTypes } from '../narrow.js';
 
 interface Annotations extends tsg.Annotations {
   description: string;
-  'x-base-names'?: tsg.EnumType;
+
+  /**
+   * An ordered array of base definition names that the definition directly inherits properties
+   * from.
+   */
+  'x-base-names'?: string[];
 }
 
 const SAFETY_OBJECT_BASES_DEF =
@@ -24,7 +29,7 @@ export class Interface {
     const annotations: Annotations = { description: this.jsdoc };
     let { type } = this;
     if (this.bases.length) {
-      annotations['x-base-names'] = new tsg.EnumType(`${name}-bases`, [...this.iterBaseNames()]);
+      annotations['x-base-names'] = [...this.iterBaseNames()];
       type = new tsg.ObjectType(type.getId(), [], this.properties, false);
     }
     return new tsg.DefinitionType(name, new tsg.AnnotatedType(type, annotations, false));
