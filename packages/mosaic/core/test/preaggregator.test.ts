@@ -932,6 +932,79 @@ describe('PreAggregator invalidation', () => {
   });
 });
 
+describe('PreAggregator with changes to other clauses', () => {
+  const A = {};
+  const B = {};
+  const a = (y?: number) => clausePoint('y', y, { source: A });
+  const b = (x?: number) => clausePoint('x', x, { source: B });
+
+  async function connect(sel: Selection) {
+    const mc = await setup(loadQuery);
+    let value: number | null | undefined;
+    const client = new TestClient(
+      Query.from('testData').select({ measure: sum('x') }), sel, {
+        queryResult(data: Iterable<Datum>) {
+          value = Array.from(data)[0].measure;
+          return this;
+        }
+      }
+    );
+    mc.connect(client);
+    await client.pending;
+    sel.update(a(9));
+    await expect.poll(() => value).toBe(1);
+    return { mc, client, value: () => value };
+  }
+
+  const selections: [string, () => Selection][] = [
+    ['crossfilter', () => Selection.crossfilter()],
+    ['intersect', () => Selection.intersect()]
+  ];
+
+  for (const [name, create] of selections) {
+    it(`drops cleared clauses of skipped updates (${name})`, async () => {
+      const sel = create();
+      const { value } = await connect(sel);
+      sel.update(b(1));
+      sel.update(a());
+      sel.update(b());
+      await expect.poll(value).toBe(10);
+    });
+
+    it(`applies changed clauses of skipped updates (${name})`, async () => {
+      const sel = create();
+      const { value } = await connect(sel);
+      sel.update(b(1));
+      sel.update(a(8));
+      sel.update(b(2));
+      await expect.poll(value).toBe(2);
+    });
+  }
+
+  it('drops clauses removed by a selection reset', async () => {
+    const sel = Selection.crossfilter();
+    const { value, client } = await connect(sel);
+    sel.update(b(1));
+    await client.pending;
+    sel.reset(sel.clauses.filter(c => c.source === A));
+    await client.pending;
+    sel.update(b(2));
+    await expect.poll(value).toBe(2);
+  });
+
+  it('keeps entries while other clauses are unchanged', async () => {
+    const sel = Selection.crossfilter();
+    const { mc, client, value } = await connect(sel);
+    sel.update(b(2));
+    await expect.poll(value).toBeNull();
+    const entry = mc.preaggregator.entries.get(client);
+    expect(entry).toBeDefined();
+    sel.update(b(1));
+    await expect.poll(value).toBe(1);
+    expect(mc.preaggregator.entries.get(client)).toBe(entry);
+  });
+});
+
 describe('PreAggregator sketches', () => {
   const sketchLoadQuery = `
     SET allow_extension_repositories = 'allowed';
