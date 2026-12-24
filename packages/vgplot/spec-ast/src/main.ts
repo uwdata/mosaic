@@ -17,7 +17,7 @@ function logJobEnd(state: InterJobState): InterJobState {
     .map(([name, types]) => `  ${name} (${types.length} types)`)
     .toArray()
     .join('\n');
-  console.log(`End of ${jobPath}\n${visualize}`);
+  console.log(`Finished job '${jobPath}'\n${visualize}`);
   return state;
 }
 

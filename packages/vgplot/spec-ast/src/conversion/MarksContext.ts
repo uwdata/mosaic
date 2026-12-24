@@ -137,13 +137,12 @@ export class MarksContext {
       return new tsg.DefinitionType(plotMarkName, annotated);
     };
 
-    console.log(`Found ${members.length} members in ${plotMarkName}`);
     if (this.logging === 'collect' || this.logging === 'all') {
+      console.log(`Found ${members.length} members in ${plotMarkName}`);
       console.log(`Finished collection:\n\n`, this.visitMarks(members));
       return this;
-    } else {
-      return this.visitMarks(members);
     }
+    return this.visitMarks(members);
   }
   // oxlint-disable unicorn/no-array-for-each
   /**
