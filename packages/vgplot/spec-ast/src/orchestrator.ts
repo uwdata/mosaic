@@ -46,21 +46,18 @@ export class Orchestrator {
       output,
     );
   }
-  private runJob(
-    { rootNames, afterNodesInspected, afterNodesParsed }: Job,
-    generator: SchemaGenerator,
-  ): tsg.BaseType[] {
-    const inspected = generator.getRootNodes(rootNames);
-    const rootNodes = afterNodesInspected(inspected);
+  private runJob(job: Job, generator: SchemaGenerator): tsg.BaseType[] {
+    console.log(`Starting job '${job.path}'`);
+    const inspected = generator.getRootNodes(job.rootNames);
+    const rootNodes = job.afterNodesInspected(inspected);
     const { parser } = generator;
 
-    const rootsTSG = rootNodes.map((node) => {
-      const result = { node, type: parser.createType(node, new tsg.Context()) };
-      console.log('Finished root node:\n', result.type);
-      return result;
-    });
+    const rootsTSG = rootNodes.map((node) => ({
+      node,
+      type: parser.createType(node, new tsg.Context()),
+    }));
 
-    return afterNodesParsed(rootsTSG);
+    return job.afterNodesParsed(rootsTSG);
   }
   run(): void {
     const { upstreamConfig: config } = this;

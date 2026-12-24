@@ -27,13 +27,13 @@ export class SchemaGenerator extends tsg.SchemaGenerator {
     return this.nodeParser;
   }
 
-  /** TODO dangotbanned: this logging is excessive */
-  public getRootNodes(fullNames: string[] | undefined): tsg.ts.Node[] {
-    console.log('Getting root node(s)');
+  public getRootNodes(fullNames: string[]): tsg.ts.Node[] {
+    console.log('Inspecting roots:', fullNames);
     const roots = super.getRootNodes(fullNames);
-    console.log(`Found ${roots.length} root node(s)`);
-    console.log(roots.map((n) => `  kind: ${formatSyntaxKind(n.kind)}`).join('\n'));
-    console.log('Parsing into `ts-json-schema-generator` representation');
+    const render = roots
+      .map((n, index) => `  ${fullNames[index]}: ts.${formatSyntaxKind(n.kind)}`)
+      .join('\n');
+    console.log(render);
     return roots;
   }
 
