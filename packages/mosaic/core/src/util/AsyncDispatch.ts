@@ -1,14 +1,13 @@
-type EventCallback<T = unknown> = (value: T) => void | Promise<unknown>;
+type EventCallback<T> = (value: T) => Promise<void> | void;
 
-interface DispatchEntry<T = unknown> {
-  callbacks: Set<EventCallback<T>>;
-  pending: Promise<unknown> | null;
-  queue: DispatchQueue<T>;
+class DispatchEntry<T> {
+  public callbacks = new Set<EventCallback<T>>();
+  public pending: Promise<void> | undefined = undefined;
+  public queue = new DispatchQueue<T>();
 }
 
-interface QueueNode<T = unknown> {
-  value: T;
-  next?: QueueNode<T> | null;
+class QueueNode<T> {
+  constructor(readonly value: T, public next: QueueNode<T> | undefined = undefined) {}
 }
 
 /**
@@ -16,15 +15,8 @@ interface QueueNode<T = unknown> {
  * callback returns a Promise, the dispatcher waits for all such Promises
  * to settle before dispatching future events of the same type.
  */
-export class AsyncDispatch<T> {
-  _callbacks: Map<string, DispatchEntry<T>>;
-
-  /**
-   * Create a new asynchronous dispatcher instance.
-   */
-  constructor() {
-    this._callbacks = new Map();
-  }
+export abstract class AsyncDispatch<V, A, WillEmit extends V | A> {
+  _callbacks = new Map<string, DispatchEntry<V | A>>();
 
   /**
    * Add an event listener callback for the provided event type.
@@ -33,15 +25,12 @@ export class AsyncDispatch<T> {
    *  callback function to add. If the callback has already been
    *  added for the event type, this method has no effect.
    */
-  addEventListener(type: string, callback: EventCallback<T>): void {
-    if (!this._callbacks.has(type)) {
-      this._callbacks.set(type, {
-        callbacks: new Set<EventCallback<T>>(),
-        pending: null,
-        queue: new DispatchQueue<T>()
-      });
+  addEventListener(type: string, callback: EventCallback<V | A>): void {
+    let entry = this._callbacks.get(type);
+    if (!entry) {
+      entry = new DispatchEntry();
+      this._callbacks.set(type, entry);
     }
-    const entry = this._callbacks.get(type)!;
     entry.callbacks.add(callback);
   }
 
@@ -51,11 +40,8 @@ export class AsyncDispatch<T> {
    * @param callback The event handler
    *  callback function to remove.
    */
-  removeEventListener(type: string, callback: EventCallback<T>): void {
-    const entry = this._callbacks.get(type);
-    if (entry) {
-      entry.callbacks.delete(callback);
-    }
+  removeEventListener(type: string, callback: EventCallback<V | A>): void {
+    this._callbacks.get(type)?.callbacks.delete(callback);
   }
 
   /**
@@ -67,9 +53,7 @@ export class AsyncDispatch<T> {
    * @param value The event value.
    * @returns The (possibly transformed) event value to emit.
    */
-  willEmit(type: string, value: T): T {
-    return value;
-  }
+  abstract willEmit(type: string, value: V | A): WillEmit;
 
   /**
    * Lifecycle method that returns a filter function for updating the
@@ -82,21 +66,14 @@ export class AsyncDispatch<T> {
    * @returns A dispatch queue filter
    *  function, or null if all unemitted event values should be filtered.
    */
-  emitQueueFilter(
-    _type: string, // eslint-disable-line @typescript-eslint/no-unused-vars
-    _value: unknown // eslint-disable-line @typescript-eslint/no-unused-vars
-  ): ((value: unknown) => boolean | null) | null {
-    // removes all pending items
-    return null;
-  }
+  abstract emitQueueFilter(_type: string, _value: any): ((value: any) => boolean | null) | null;
 
   /**
    * Cancel all unemitted event values for the given event type.
    * @param type The event type.
    */
   cancel(type: string): void {
-    const entry = this._callbacks.get(type);
-    entry?.queue.clear();
+    this._callbacks.get(type)?.queue.clear();
   }
 
   /**
@@ -119,8 +96,8 @@ export class AsyncDispatch<T> {
    * @param type The event type.
    * @param value The event value.
    */
-  emit(type: string, value: T): void {
-    const entry = this._callbacks.get(type) || {} as DispatchEntry<T>;
+  emit(type: string, value: V | A): void {
+    const entry = this._callbacks.get(type) ?? new DispatchEntry<V | A>();
     if (entry.pending) {
       // an earlier emit is still processing
       // enqueue the current update, possibly filtering other pending updates
@@ -133,9 +110,10 @@ export class AsyncDispatch<T> {
         // wait until promises resolve, then process pending updates
         const callbackValues = Array.from(callbacks, cb => cb(event));
         entry.pending = Promise.allSettled(callbackValues).then(() => {
-          entry.pending = null;
-          if (!queue.isEmpty()) {
-            this.emit(type, queue.dequeue()!);
+          entry.pending = undefined;
+          const nextValue = queue.dequeue();
+          if (nextValue !== undefined) {
+            this.emit(type, nextValue);
           }
         });
       }
@@ -146,21 +124,14 @@ export class AsyncDispatch<T> {
 /**
  * Queue for managing unemitted event values.
  */
-export class DispatchQueue<T = unknown> {
-  next: QueueNode<T> | null = null;
-
-  /**
-   * Create a new dispatch queue instance.
-   */
-  constructor() {
-    this.clear();
-  }
+export class DispatchQueue<T> {
+  next: QueueNode<T> | undefined = undefined;
 
   /**
    * Clear the queue state of all event values.
    */
   clear(): void {
-    this.next = null;
+    this.next = undefined;
   }
 
   /**
@@ -183,7 +154,7 @@ export class DispatchQueue<T = unknown> {
    *  otherwise the entry is removed.
    */
   enqueue(value: T, filter?: ((value: T) => boolean | null) | null): void {
-    const tail: QueueNode<T> = { value };
+    const tail = new QueueNode(value);
     if (filter && this.next) {
       // eslint-disable-next-line @typescript-eslint/no-this-alias
       let curr: QueueNode<T> | DispatchQueue<T> = this;
@@ -205,8 +176,10 @@ export class DispatchQueue<T = unknown> {
    * @returns The next event value in the queue.
    */
   dequeue(): T | undefined {
-    const { next } = this;
-    this.next = next?.next || null;
-    return next?.value;
+    if (this.next) {
+      const { next } = this;
+      this.next = next.next;
+      return next.value;
+    }
   }
 }
