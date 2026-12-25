@@ -22,19 +22,16 @@ export class ParamNode<
   constructor() {
     super(PARAM);
   }
-  // oxlint-disable-next-line class-methods-use-this
   protected prefix(ctx: CodegenContext): string {
     return `${ctx.ns()}Param`;
   }
 
-  // oxlint-disable-next-line class-methods-use-this
   instantiate(ctx: InstantiateContext): mc.Param<V> {
     return new ctx.api.Param();
   }
   codegen(ctx: CodegenContext): string {
     return `new ${this.prefix(ctx)}()`;
   }
-  // oxlint-disable-next-line class-methods-use-this
   toJSON(): J {
     // @ts-expect-error undefined is not assignable to `ParamDefinition`
     return;

@@ -2,7 +2,6 @@ import type {
   ArrowQueryRequest,
   Connector,
   ConnectorQueryOptions,
-  ConnectorQueryRequest,
   ConnectorRequest,
   ExecQueryRequest,
   PreaggRequest,

@@ -1,4 +1,3 @@
-// oxlint-disable typescript/explicit-module-boundary-types
 import type { Mark, Plot } from '@uwdata/mosaic-plot';
 import {
   Highlight,

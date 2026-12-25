@@ -12,14 +12,3 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - "@uwdata/flechette"
   - "@uwdata/wk-geojson"
-  - ts-json-schema-generator@3.0.0
-  - "@duckdb/node-api@2.0.1-r.2"
-  - "@duckdb/node-bindings-darwin-arm64@2.0.1-r.2"
-  - "@duckdb/node-bindings-darwin-x64@2.0.1-r.2"
-  - "@duckdb/node-bindings-linux-arm64-musl@2.0.1-r.2"
-  - "@duckdb/node-bindings-linux-arm64@2.0.1-r.2"
-  - "@duckdb/node-bindings-linux-x64-musl@2.0.1-r.2"
-  - "@duckdb/node-bindings-linux-x64@2.0.1-r.2"
-  - "@duckdb/node-bindings-win32-arm64@2.0.1-r.2"
-  - "@duckdb/node-bindings-win32-x64@2.0.1-r.2"
-  - "@duckdb/node-bindings@2.0.1-r.2"

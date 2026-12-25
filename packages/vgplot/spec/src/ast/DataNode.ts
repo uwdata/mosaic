@@ -1,4 +1,4 @@
-// oxlint-disable no-unused-vars no-use-before-define
+// oxlint-disable no-unused-vars
 import type { CreateQuery } from '@uwdata/mosaic-sql';
 import { createTable } from '@uwdata/mosaic-sql';
 
@@ -52,7 +52,6 @@ const dataFormats = new Map<Format, ParseFn>([
 export function parseData(name: string, spec: DataDefinition, ctx: ParseContext): ParsedData {
   const def = resolveDataSpec(spec, ctx);
   // (`def.type` has been narrowed to all that exist)
-  // oxlint-disable-next-line typescript/no-non-null-assertion
   const parse = dataFormats.get(def.type)!;
   return parse(name, def, ctx);
 }
@@ -264,7 +263,6 @@ export class LiteralJSONDataNode extends QueryDataNode<'json'> {
   codegenQuery(ctx: CodegenContext): string {
     const { name, data, options } = this;
     const opt = options ? `,${options.codegen(ctx)}` : '';
-    // oxlint-disable-next-line no-shadow
     const d = `[\n    ${data.map((d) => JSON.stringify(d)).join(',\n    ')}\n  ]`;
     return `${ctx.ns()}loadObjects("${name}", ${d}${opt})`;
   }

@@ -20,7 +20,6 @@ export class OptionsNode extends ASTNode<Record<string, unknown>, Record<string,
   instantiate(ctx: InstantiateContext): Record<string, unknown> {
     const { options } = this;
     const opt: Record<string, unknown> = {};
-    // oxlint-disable-next-line guard-for-in
     for (const key in options) {
       opt[key] = options[key].instantiate(ctx);
     }
@@ -30,7 +29,6 @@ export class OptionsNode extends ASTNode<Record<string, unknown>, Record<string,
   codegen(ctx: CodegenContext): string {
     const { options } = this;
     const opt: string[] = [];
-    // oxlint-disable-next-line guard-for-in
     for (const key in options) {
       opt.push(`${key}: ${options[key].codegen(ctx)}`);
     }
@@ -40,7 +38,6 @@ export class OptionsNode extends ASTNode<Record<string, unknown>, Record<string,
   toJSON(): Record<string, JSONValue> {
     const { options } = this;
     const opt: Record<string, JSONValue> = {};
-    // oxlint-disable-next-line guard-for-in
     for (const key in options) {
       opt[key] = options[key].toJSON();
     }
@@ -54,7 +51,6 @@ export function parseOptions(
   parsers: Record<string, (value: any, ctx: ParseContext) => any> = {},
 ): OptionsNode {
   const options: Record<string, ASTNode> = {};
-  // oxlint-disable-next-line guard-for-in
   for (const key in spec) {
     const value = spec[key];
     options[key] = key in parsers ? parsers[key](value, ctx) : ctx.maybeSelection(value);

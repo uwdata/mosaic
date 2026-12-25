@@ -1,5 +1,3 @@
-// `Transform` is defined recursively, so there is no possible order that avoids use before define
-// oxlint-disable no-use-before-define
 import type * as vg from '@uwdata/vgplot';
 
 import type { InstantiateContext } from '../ast-to-dom.js';
@@ -88,11 +86,9 @@ function parseArgs(value: TransformField | TransformField[], ctx: ParseContext):
 }
 
 function simplify<T>(array: T[]): T | T[] | '' {
-  // oxlint-disable-next-line no-nested-ternary
   return array.length === 0 ? '' : array.length === 1 ? array[0] : array;
 }
 
-// oxlint-disable no-undefined unicorn/no-null
 export function parseTransform(
   spec: TransformAny,
   ctx: ParseContext,
@@ -149,8 +145,6 @@ function parseWindowOptions(spec: TransformAny, ctx: ParseContext): TransformOpt
   options.frame = parseWindowFrame(spec, ctx);
   return options;
 }
-
-// oxlint-enable no-undefined unicorn/no-null
 
 export class TransformNode extends ASTNode<SQLExpr, NotBin> {
   constructor(

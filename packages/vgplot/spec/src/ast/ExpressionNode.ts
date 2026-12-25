@@ -12,7 +12,6 @@ import type { ParamRefNode } from './ParamRefNode.js';
 
 type Params = (ColumnParamRefNode | ParamRefNode | LiteralNode<string>)[];
 
-// oxlint-disable-next-line prefer-named-capture-group
 const tokenRegExp = /(\\'|\\"|"(?:\\"|[^"])*"|'(?:\\'|[^'])*'|\${1,2}\w+)/g;
 
 export function parseExpression(spec: SQLExpression, ctx: ParseContext): ExpressionNode {
@@ -21,22 +20,18 @@ export function parseExpression(spec: SQLExpression, ctx: ParseContext): Express
   const spans = [''];
   const params: Params = [];
 
-  // oxlint-disable-next-line no-plusplus
   for (let i = 0, k = 0; i < tokens.length; ++i) {
     const tok = tokens[i];
     if (tok.startsWith('$')) {
       params[k] = tok.startsWith('$$')
-        ? // oxlint-disable-next-line no-magic-numbers
-          new ColumnParamRefNode(ctx.paramRef(tok.slice(2)))
+        ? new ColumnParamRefNode(ctx.paramRef(tok.slice(2)))
         : ctx.maybeParam(tok);
-      // oxlint-disable-next-line no-plusplus
       spans[++k] = '';
     } else {
       spans[k] += tok;
     }
   }
 
-  // oxlint-disable-next-line no-use-before-define
   return new ExpressionNode(expr, spans, params);
 }
 
@@ -62,7 +57,6 @@ export class ExpressionNode extends ASTNode<FragmentNode, SQLExpression> {
     // Reconstitute expression string
     let str = '';
     const n = params.length;
-    // oxlint-disable-next-line no-plusplus
     for (let i = 0; i < n; ++i) {
       str += `${spans[i]}\${${params[i].codegen(ctx)}}`;
     }
