@@ -4,6 +4,9 @@ import { Query, column, count, eq, literal } from '@uwdata/mosaic-sql';
 import { predicateFunction } from '../src/interactors/Highlight.js';
 
 describe('Highlight predicateFunction', () => {
+  /**
+   * @type {DuckDB}
+   */
   let db;
 
   beforeAll(async () => {
@@ -14,8 +17,8 @@ describe('Highlight predicateFunction', () => {
 
   afterAll(() => db.close());
 
-  const coordinator = { query: q => db.query(String(q)) };
-  const selection = pred => ({ predicate: () => pred });
+  const coordinator = { query: (/** @type {any} */ q) => db.query(String(q)) };
+  const selection = (/** @type {import("@uwdata/mosaic-sql").BinaryOpNode[]} */ pred) => ({ predicate: () => pred });
   const barMark = () => ({
     coordinator,
     query: () => Query.from({ source: 't' })
