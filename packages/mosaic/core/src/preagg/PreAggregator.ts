@@ -44,6 +44,7 @@ interface PreAggregateInfoOptions {
   create: SelectQuery;
   active: ActiveColumnsResult;
   select: SelectQuery;
+  clauses: SelectionClause[];
 }
 
 /**
@@ -183,15 +184,20 @@ export class PreAggregator {
     if (!source) return null;
 
     const key = activeClause.predicate == null ? null : activeColumnsKey(activeClause);
+    const others = selection.remove(source);
+    const entry = entries.get(client);
 
     // if we have cached active columns, check for updates or exit
     if (this.active) {
       // if the active clause source or its active columns changed, clear the state
       // this clears the local cache
       // a clear also sets this.active to null
+      // selections and coordinators may skip intermediate updates, so other
+      // clauses can change without their source ever becoming active here
       if (
         this.active.source !== source ||
-        (key != null && this.active.key !== key)
+        (key != null && this.active.key !== key) ||
+        (entry instanceof PreAggregateInfo && !sameItems(entry.clauses, others.clauses))
       ) this.clear();
       // if we've seen this source and it has unstable filters, do nothing
       if (this.active && !this.active.predicate) return null;
@@ -236,10 +242,10 @@ export class PreAggregator {
       // generate materialized view table
       // clients may retain state from their last query call, so probe first
       const target = filterTarget(client, Object.values(active.columns!));
-      const filter = selection.remove(source).predicate(client);
+      const filter = others.predicate(client);
       const _info = preaggregateInfo(
         client.query(filter) as SelectQuery,
-        active, preaggCols, target
+        active, preaggCols, target, others.clauses
       );
       if (!_info || !this.writeSQL(_info)) {
         entries.set(client, null);
@@ -291,6 +297,10 @@ export class PreAggregator {
     info.result = result;
     return result;
   }
+}
+
+function sameItems<T>(a: T[], b: T[]): boolean {
+  return a.length === b.length && a.every((item, i) => item === b[i]);
 }
 
 function isMissingTableError(error: unknown, table: TableRefNode): boolean {
@@ -484,6 +494,7 @@ function binInterval(
  * @param active Active (selected) columns.
  * @param preaggCols Pre-aggregation columns.
  * @param target The relation that client filters apply to.
+ * @param clauses The non-active selection clauses that filter the query.
  * @returns Pre-aggregation information, or null if the active columns
  *  can not be resolved or pushed down to the source table.
  */
@@ -491,7 +502,8 @@ function preaggregateInfo(
   query: SelectQuery,
   active: ActiveColumnsResult,
   preaggCols: PreAggColumnsResult,
-  target: FilterTarget
+  target: FilterTarget,
+  clauses: SelectionClause[]
 ): PreAggregateInfo | null {
   query = deepClone(query);
   const { groupby, having, orderby, output, preagg, qualify, source } = preaggCols;
@@ -534,7 +546,7 @@ function preaggregateInfo(
   select._with = [];
   select.setWhere();
 
-  return new PreAggregateInfo({ create, active, select });
+  return new PreAggregateInfo({ create, active, select, clauses });
 }
 
 /**
@@ -586,6 +598,8 @@ export class PreAggregateInfo {
   active: ActiveColumnsResult;
   /** Select query (sans where clause) for materialized views. */
   select: SelectQuery;
+  /** The non-active selection clauses applied to the materialized view. */
+  clauses: SelectionClause[];
   /**
    * Boolean flag indicating a client that should be skipped.
    * This value is always false for a created materialized view.
@@ -596,12 +610,13 @@ export class PreAggregateInfo {
    * Create a new pre-aggregation information instance.
    * @param options Options object.
    */
-  constructor({ create, active, select }: PreAggregateInfoOptions) {
+  constructor({ create, active, select, clauses }: PreAggregateInfoOptions) {
     this.table = null;
     this.create = create;
     this.result = null; // set subsequently in request method
     this.active = active;
     this.select = select;
+    this.clauses = clauses;
     this.skip = false;
   }
 
