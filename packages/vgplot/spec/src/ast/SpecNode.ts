@@ -17,11 +17,9 @@ type DomElement = HTMLElement | SVGSVGElement;
 export type RootNode = ParentNode<DomElement, HasChildren> | ASTNode<DomElement, NoChildren>;
 
 export class SpecNode extends ParentNode<unknown, Spec> {
-  // oxlint-disable-next-line class-methods-use-this no-unused-vars
   instantiate(_ctx: unknown): never {
     throw new Error('Method not implemented.');
   }
-  // oxlint-disable-next-line class-methods-use-this no-unused-vars
   codegen(_ctx: unknown): never {
     throw new Error('Method not implemented.');
   }
@@ -36,7 +34,6 @@ export class SpecNode extends ParentNode<unknown, Spec> {
     super(SPEC, [root]);
   }
 
-  // oxlint-disable-next-line max-statements
   toJSON(): Spec {
     const { root, meta, config, plotDefaults } = this;
     const dataDefs = new Map(Object.entries(this.data));
@@ -51,7 +48,6 @@ export class SpecNode extends ParentNode<unknown, Spec> {
     }
 
     if (dataDefs?.size) {
-      // oxlint-disable-next-line no-multi-assign
       const data = (head.data = {});
       for (const [name, node] of dataDefs) {
         data[name] = node.toJSON();
@@ -59,7 +55,6 @@ export class SpecNode extends ParentNode<unknown, Spec> {
     }
 
     if (paramDefs?.size) {
-      // oxlint-disable-next-line no-multi-assign
       const params = (head.params = {});
       for (const [name, node] of paramDefs) {
         params[name] = node.toJSON();
@@ -67,7 +62,6 @@ export class SpecNode extends ParentNode<unknown, Spec> {
     }
 
     if (plotDefaults?.length) {
-      // oxlint-disable-next-line no-multi-assign
       const defaults = (head.plotDefaults = {});
       for (const node of plotDefaults) {
         Object.assign(defaults, node.toJSON());

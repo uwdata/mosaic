@@ -1,4 +1,3 @@
-// oxlint-disable unicorn/no-null
 import * as sql from '@uwdata/mosaic-sql';
 
 import type { InstantiateContext } from '../ast-to-dom.js';
@@ -63,7 +62,6 @@ export class WindowFrameNode extends ASTNode<
 }
 
 export function parseWindowFrame(spec: WindowOptions, ctx: ParseContext): WindowFrameNode | null {
-  // oxlint-disable-next-line no-nested-ternary
   const type = spec.rows ? 'ROWS' : spec.range ? 'RANGE' : spec.groups ? 'GROUPS' : null;
   if (!type) {
     return null;
@@ -71,7 +69,6 @@ export function parseWindowFrame(spec: WindowOptions, ctx: ParseContext): Window
 
   // Need to force lowercase for the next lookup to be inferred
   // (`type` guarantees one of the `extent` values are present)
-  // oxlint-disable-next-line typescript/no-non-null-assertion
   const value = spec[type.toLowerCase() as Lowercase<typeof type>]!;
   if (typeof value === 'string') {
     const name = value[0] === '$' ? value.slice(1) : ctx.error(`Invalid ParamRef ${value}`, spec);

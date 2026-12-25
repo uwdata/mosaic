@@ -68,7 +68,6 @@ export class ParseContext {
     const { meta, config, data = {}, params, plotDefaults = {}, ...root } = spec;
 
     // Parse data definitions
-    // oxlint-disable-next-line guard-for-in
     for (const name in data) {
       this.datasets.set(name, parseData(name, data[name], this));
     }
@@ -79,7 +78,6 @@ export class ParseContext {
     );
 
     // Parse param/selection definitions
-    // oxlint-disable-next-line guard-for-in
     for (const name in params) {
       this.params.set(name, parseParam(params[name], this));
     }
@@ -163,13 +161,11 @@ export class ParseContext {
   selectionRef(name: string, strict: boolean = false): ParamRefNode | null {
     const p = this.params.get(name);
     if (strict && p && !(p instanceof SelectionNode)) {
-      // oxlint-disable-next-line unicorn/no-null
       return null;
     }
     return this.paramRef(name, () => new SelectionNode());
   }
 
-  // oxlint-disable-next-line class-methods-use-this
   error(message: string, data: unknown): never {
     error(message, data);
   }

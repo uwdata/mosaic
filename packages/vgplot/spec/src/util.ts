@@ -11,7 +11,6 @@ export function paramRef(value: unknown): string | undefined {
       return value?.param;
     }
     case 'string': {
-      // oxlint-disable-next-line no-undefined
       return value?.[0] === '$' ? value.slice(1) : undefined;
     }
     default: {
@@ -73,7 +72,6 @@ export function camelCaseToSnake(name: string): string {
   if (!name) {
     return '';
   }
-  // oxlint-disable-next-line prefer-named-capture-group
   return name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
 }
 
