@@ -1,28 +1,5 @@
-/**
- * Vendored from [ts-json-schema-generator/factory/parser.ts][1].
- *
- * Changing how `createParser` works is much simpler than working with the nodes after parsing. The
- * `augmentor` hook doesn't provide the right tools to be able to make the tiny change I want to do,
- * so the downside is lots of duplicated code.
- *
- * ## Notes
- *
- * - Non-exported dependencies of {@link tsg.createParser} are either vendored here too, or commented
- *   out if they're not strictly needed for our use case
- *
- * [1]: https://github.com/vega/ts-json-schema-generator/blob/a5d04b109117396cdeaf0372f656de11bc1dfd49/factory/parser.ts
- */
-
-// oxlint-disable unicorn/max-nested-calls unicorn/no-nested-ternary unicorn/consistent-function-scoping no-bitwise typescript/no-non-null-assertion
+// oxlint-disable no-bitwise
 import * as tsg from 'ts-json-schema-generator';
-
-function castArray<T>(input: undefined | T | T[]): undefined | T[] {
-  if (input === undefined) {
-    return undefined;
-  }
-
-  return Array.isArray(input) ? input : [input];
-}
 
 /**
  * The TypeScript API only hands out handles to the declarations of a symbol. This resolves them to
@@ -81,15 +58,11 @@ class ImportTypeNodeParser implements tsg.SubNodeParser {
   public createType(node: tsg.ts.ImportTypeNode, context: tsg.Context): tsg.BaseType {
     // Resolve the symbol from the qualifier (e.g., `MyType` in `import("./module").MyType`)
     const symbolLocation = node.qualifier ?? node;
-    const typeSymbol = this.typeChecker.getSymbolAtLocation(symbolLocation)!;
+    let typeSymbol = this.typeChecker.getSymbolAtLocation(symbolLocation);
 
     // Handle transitive re-exports
-    if (typeSymbol.flags & tsg.tsApi.SymbolFlags.Alias) {
-      const aliasedSymbol = this.typeChecker.getAliasedSymbol(typeSymbol);
-      return this.childNodeParser.createType(
-        getDeclarations(aliasedSymbol)[0],
-        this.createSubContext(node, context),
-      );
+    if (typeSymbol && typeSymbol.flags & tsg.tsApi.SymbolFlags.Alias) {
+      typeSymbol = this.typeChecker.getAliasedSymbol(typeSymbol);
     }
 
     return this.childNodeParser.createType(
@@ -109,51 +82,89 @@ class ImportTypeNodeParser implements tsg.SubNodeParser {
   }
 }
 
+interface ParserNamespace {
+  withExpose(parser: tsg.SubNodeParser): tsg.ExposeNodeParser;
+  withJsDoc<P extends tsg.SubNodeParser>(parser: P): P | tsg.AnnotatedNodeParser;
+  withJsDocTypes<P extends tsg.TypeParser>(parser: P): P | tsg.AnnotatedTypeParser;
+}
+
+function createParserNamespace(
+  program: tsg.tsApi.Program,
+  checker: tsg.tsApi.Checker,
+  { jsDoc, expose, markdownDescription, fullDescription, extraTags }: tsg.CompletedConfig,
+): ParserNamespace {
+  const namespace: ParserNamespace = {
+    withExpose: (parser) => new tsg.ExposeNodeParser(checker, parser, expose, jsDoc),
+    withJsDoc: (parser) => parser,
+    withJsDocTypes: (parser) => parser,
+  };
+  if (jsDoc === 'extended' || jsDoc === 'basic') {
+    const tags = new Set(extraTags);
+    const annotations =
+      jsDoc === 'extended'
+        ? new tsg.ExtendedAnnotationsReader(checker, tags, markdownDescription, fullDescription)
+        : new tsg.BasicAnnotationsReader(tags);
+    namespace.withJsDoc = (parser) => new tsg.AnnotatedNodeParser(parser, annotations, program);
+    namespace.withJsDocTypes = (parser) => new tsg.AnnotatedTypeParser(parser, annotations);
+  }
+  return namespace;
+}
+
+/**
+ * Initialize a new `tsg.ChainNodeParser`.
+ *
+ * Vendored from [ts-json-schema-generator/factory/parser.ts][1].
+ *
+ * Changing how `createParser` works is much simpler than working with the nodes after parsing. The
+ * `augmentor` hook doesn't provide the right tools to be able to make the tiny change I want to do,
+ * so the downside is lots of duplicated code.
+ *
+ * ## Notes
+ *
+ * - Non-exported dependencies of {@link tsg.createParser} are either vendored here too, or commented
+ *   out if they're not strictly needed for our use case
+ *
+ * [1]: https://github.com/vega/ts-json-schema-generator/blob/a5d04b109117396cdeaf0372f656de11bc1dfd49/factory/parser.ts
+ */
 export function createParser(
   program: tsg.tsApi.Program,
   config: tsg.CompletedConfig,
   augmentor?: tsg.ParserAugmentor,
-): tsg.NodeParser {
+): tsg.ChainNodeParser {
   const typeChecker = program.getProject().checker;
   const chainNodeParser = new tsg.ChainNodeParser(typeChecker, []);
   const typeParser = tsg.createTypeParser(program, config, chainNodeParser);
-  const extraTags = new Set(config.extraTags);
-  const annotationsReader =
-    config.jsDoc === 'extended'
-      ? new tsg.ExtendedAnnotationsReader(
-          typeChecker,
-          extraTags,
-          config.markdownDescription,
-          config.fullDescription,
-        )
-      : config.jsDoc === 'basic'
-        ? new tsg.BasicAnnotationsReader(extraTags)
-        : undefined;
-
-  function withExpose(nodeParser: tsg.SubNodeParser): tsg.SubNodeParser {
-    return new tsg.ExposeNodeParser(typeChecker, nodeParser, config.expose, config.jsDoc);
-  }
-  function withTopRef(_nodeParser: tsg.NodeParser): tsg.NodeParser {
-    const typeArr = castArray(config.type);
-    // If we have multiple types, don't set a top-level $ref.
-    const topRefFullName = typeArr && typeArr.length === 1 ? typeArr[0] : undefined;
-    return new tsg.TopRefNodeParser(chainNodeParser, topRefFullName, config.topRef);
-  }
-  function withJsDoc(nodeParser: tsg.SubNodeParser): tsg.SubNodeParser {
-    return annotationsReader
-      ? new tsg.AnnotatedNodeParser(nodeParser, annotationsReader, program)
-      : nodeParser;
-  }
-  function withJsDocTypes(parser: tsg.TypeParser): tsg.TypeParser {
-    return annotationsReader ? new tsg.AnnotatedTypeParser(parser, annotationsReader) : parser;
-  }
-  function withCircular(nodeParser: tsg.SubNodeParser): tsg.SubNodeParser {
-    return new tsg.CircularReferenceNodeParser(nodeParser);
-  }
+  const { additionalProperties } = config;
+  const ns = createParserNamespace(program, typeChecker, config);
 
   if (augmentor) {
     augmentor(chainNodeParser);
   }
+
+  const chainJsDoc = ns.withJsDoc(chainNodeParser);
+  const typeJsDoc = ns.withJsDocTypes(typeParser);
+  const typeAliasParser = ns.withExpose(
+    ns.withJsDoc(new tsg.TypeAliasNodeParser(typeChecker, chainNodeParser)),
+  );
+  /**
+   * TODO dangotbanned: Override `withPropertyNamesAnnotation`.
+   *
+   * The chain of `createType` -> `getBaseTypes` creates the `ObjectType` mid-call to
+   * `withPropertyNamesAnnotation`.
+   *
+   * Doing the `getBaseTypes` -> `x-base-names` dance there will work for the entire schema, rather
+   * than special cases some subsets.
+   */
+  const interfaceParser = ns.withExpose(
+    ns.withJsDoc(
+      new tsg.InterfaceAndClassNodeParser(typeChecker, chainJsDoc, additionalProperties, typeJsDoc),
+    ),
+  );
+  const typeLiteralParser = ns.withExpose(
+    ns.withJsDoc(new tsg.TypeLiteralNodeParser(typeChecker, chainJsDoc, additionalProperties)),
+  );
+
+  const enumParser = ns.withExpose(ns.withJsDoc(new tsg.EnumNodeParser(typeChecker)));
 
   chainNodeParser
     .addNodeParser(new tsg.HiddenNodeParser(typeChecker))
@@ -170,7 +181,7 @@ export function createParser(
     .addNodeParser(new tsg.AsExpressionNodeParser(chainNodeParser))
     //.addNodeParser(new BinaryExpressionNodeParser(chainNodeParser))
     //.addNodeParser(new SatisfiesNodeParser(chainNodeParser))
-    .addNodeParser(withJsDoc(new tsg.ParameterParser(chainNodeParser)))
+    .addNodeParser(ns.withJsDoc(new tsg.ParameterParser(chainNodeParser)))
     .addNodeParser(new tsg.StringLiteralNodeParser())
     .addNodeParser(new tsg.StringTemplateLiteralNodeParser(chainNodeParser))
     .addNodeParser(new tsg.IntrinsicNodeParser())
@@ -192,11 +203,11 @@ export function createParser(
     .addNodeParser(new ImportTypeNodeParser(typeChecker, chainNodeParser))
     .addNodeParser(new tsg.ExpressionWithTypeArgumentsNodeParser(typeChecker, chainNodeParser))
     .addNodeParser(
-      new tsg.IndexedAccessTypeNodeParser(typeChecker, withJsDoc(chainNodeParser), typeParser),
+      new tsg.IndexedAccessTypeNodeParser(typeChecker, ns.withJsDoc(chainNodeParser), typeParser),
     )
     //.addNodeParser(new InferTypeNodeParser(typeChecker, chainNodeParser))
     .addNodeParser(new tsg.TypeofNodeParser(typeChecker, chainNodeParser, typeParser))
-    .addNodeParser(new tsg.MappedTypeNodeParser(chainNodeParser, config.additionalProperties))
+    .addNodeParser(new tsg.MappedTypeNodeParser(chainNodeParser, additionalProperties))
     .addNodeParser(new tsg.ConditionalTypeNodeParser(typeChecker, chainNodeParser))
     .addNodeParser(new tsg.TypeOperatorNodeParser(chainNodeParser))
 
@@ -213,50 +224,10 @@ export function createParser(
     //.addNodeParser(new NewExpressionParser(typeChecker, chainNodeParser, typeParser))
     .addNodeParser(new tsg.PropertyAccessExpressionParser(typeChecker, chainNodeParser))
 
-    .addNodeParser(
-      withCircular(
-        withExpose(withJsDoc(new tsg.TypeAliasNodeParser(typeChecker, chainNodeParser))),
-      ),
-    )
-    .addNodeParser(withExpose(withJsDoc(new tsg.EnumNodeParser(typeChecker))))
-    .addNodeParser(
-      withCircular(
-        withExpose(
-          withJsDoc(
-            /**
-             * TODO dangotbanned: Override
-             * {@link tsg.InterfaceAndClassNodeParser.withPropertyNamesAnnotation}.
-             *
-             * The chain of `createType` -> `getBaseTypes` creates the `ObjectType` mid-call to
-             * `withPropertyNamesAnnotation`.
-             *
-             * Doing the `getBaseTypes` -> `x-base-names` dance there will work for the entire
-             * schema, rather than special cases some subsets.
-             */
-            new tsg.InterfaceAndClassNodeParser(
-              typeChecker,
-              withJsDoc(chainNodeParser),
-              config.additionalProperties,
-              withJsDocTypes(typeParser),
-            ),
-          ),
-        ),
-      ),
-    )
-    .addNodeParser(
-      withCircular(
-        withExpose(
-          withJsDoc(
-            new tsg.TypeLiteralNodeParser(
-              typeChecker,
-              withJsDoc(chainNodeParser),
-              config.additionalProperties,
-            ),
-          ),
-        ),
-      ),
-    )
-
+    .addNodeParser(new tsg.CircularReferenceNodeParser(typeAliasParser))
+    .addNodeParser(enumParser)
+    .addNodeParser(new tsg.CircularReferenceNodeParser(interfaceParser))
+    .addNodeParser(new tsg.CircularReferenceNodeParser(typeLiteralParser))
     .addNodeParser(new tsg.ArrayNodeParser(chainNodeParser));
 
   if (config.functions !== 'fail') {
@@ -265,5 +236,5 @@ export function createParser(
       .addNodeParser(new tsg.FunctionNodeParser(chainNodeParser, config.functions));
   }
 
-  return withTopRef(chainNodeParser);
+  return chainNodeParser;
 }

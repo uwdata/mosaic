@@ -3,6 +3,7 @@ import * as tsg from 'ts-json-schema-generator';
 import type { Config, InterJobState } from './config.js';
 import { SchemaGenerator } from './generator.js';
 import { Job } from './job.js';
+import { createParser } from './ts-json-schema-generator-factory-parser.js';
 
 const BASE_CONFIG: tsg.CompletedConfig = {
   ...tsg.DEFAULT_CONFIG,
@@ -62,7 +63,7 @@ export class Orchestrator {
   run(): void {
     const { upstreamConfig: config } = this;
     using program = tsg.createProgram(config);
-    const parser = tsg.createParser(program, config);
+    const parser = createParser(program, config);
     const formatter = tsg.createFormatter(config);
     const generator = new SchemaGenerator(program, parser, formatter, config, true);
 
