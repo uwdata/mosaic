@@ -1,6 +1,8 @@
 // oxlint-disable no-bitwise
 import * as tsg from 'ts-json-schema-generator';
 
+import { InterfaceAndClassNodeParser } from './InterfaceAndClassNodeParser.js';
+
 /**
  * The TypeScript API only hands out handles to the declarations of a symbol. This resolves them to
  * the nodes.
@@ -157,7 +159,7 @@ export function createParser(
    */
   const interfaceParser = ns.withExpose(
     ns.withJsDoc(
-      new tsg.InterfaceAndClassNodeParser(typeChecker, chainJsDoc, additionalProperties, typeJsDoc),
+      new InterfaceAndClassNodeParser(typeChecker, chainJsDoc, additionalProperties, typeJsDoc),
     ),
   );
   const typeLiteralParser = ns.withExpose(
