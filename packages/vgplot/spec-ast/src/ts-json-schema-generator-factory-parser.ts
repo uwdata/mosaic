@@ -1,6 +1,7 @@
 // oxlint-disable no-bitwise
 import * as tsg from 'ts-json-schema-generator';
 
+import { AnnotatedNodeParser } from './AnnotatedNodeParser.js';
 import { InterfaceAndClassNodeParser } from './InterfaceAndClassNodeParser.js';
 
 /**
@@ -106,7 +107,7 @@ function createParserNamespace(
       jsDoc === 'extended'
         ? new tsg.ExtendedAnnotationsReader(checker, tags, markdownDescription, fullDescription)
         : new tsg.BasicAnnotationsReader(tags);
-    namespace.withJsDoc = (parser) => new tsg.AnnotatedNodeParser(parser, annotations, program);
+    namespace.withJsDoc = (parser) => new AnnotatedNodeParser(parser, annotations, program);
     namespace.withJsDocTypes = (parser) => new tsg.AnnotatedTypeParser(parser, annotations);
   }
   return namespace;

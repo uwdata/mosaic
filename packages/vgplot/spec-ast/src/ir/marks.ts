@@ -1,18 +1,15 @@
 import * as tsg from 'ts-json-schema-generator';
 
-import { assertType, ensureType } from '../narrow.js';
-import { Interface } from './common.js';
-
-/** Brand for an already known `tsg.DefinitionType.getType` result. */
-type WrapsObjectType = tsg.DefinitionType & { getType(): tsg.ObjectType };
+import { ensureType } from '../narrow.js';
+import { Interface, type Annotations } from './common.js';
 
 /** Pull out the 2 members of an intersection, with some guardrails for regressions. */
-function extractIntersection(member: tsg.BaseType): [WrapsObjectType, WrapsObjectType] {
+function extractIntersection(member: tsg.BaseType): [tsg.BaseType, tsg.BaseType] {
   const types = ensureType(member, tsg.IntersectionType)
     .getTypes()
     .map((t) => {
-      assertType(ensureType(t, tsg.DefinitionType).getType(), tsg.ObjectType);
-      return t as WrapsObjectType;
+      ensureType(ensureType(t, tsg.DefinitionType).getType(), tsg.AnnotatedType);
+      return t;
     });
   if (types.length !== 2) {
     const got = types.map((o) => o.getName()).join(', ');
@@ -29,13 +26,13 @@ function extractIntersection(member: tsg.BaseType): [WrapsObjectType, WrapsObjec
 export function* synthesizeInterfacesFromIntersections(
   name: string,
   type: tsg.UnionType,
-  jsdoc: string,
+  { description }: Annotations,
 ): Generator<Interface> {
   for (const [index, member] of type.getTypes().entries()) {
     const [left, right] = extractIntersection(member);
     const nameChild = `${name}${index + 1}`;
     const id = `object-${nameChild}-extends-${left.getName()}-${right.getName()}`;
     const result = new tsg.ObjectType(id, [left, right], [], false);
-    yield new Interface(nameChild, result, jsdoc);
+    yield new Interface(nameChild, result, { description });
   }
 }
