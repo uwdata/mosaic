@@ -15,16 +15,37 @@ const aggrRegExp = new RegExp(`^(${aggregateNames.join('|')})$`);
 
 // regexp to tokenize sql text in order to find function calls
 // includes checks to avoid analyzing text within quoted strings
-// function call tokens will have a pattern like "name(".
-const funcRegExp = /(\\'|\\"|"(?:\\"|[^"])*"|'(?:\\'|[^'])*'|\w+\()/g;
+// function call tokens will have a pattern like "name(" or "name (".
+const funcRegExp = /(\\'|\\"|"(?:\\"|[^"])*"|'(?:\\'|[^'])*'|\b\w+\s*\()/g;
 
 // regexp to match window function calls with inline or named definitions
 const windowRegExp = /\)\s*over(\s*\(|\s+[\w"])/;
 
+// regexp to match the start of a scalar subquery
+const subqueryRegExp = /\(\s*select\b/g;
+
+// Paren matching ignores string literals, so a quoted ')' inside a
+// subquery ends its removal early and exposes the rest of the subquery.
+function stripSubqueries(s: string) {
+  let out = '';
+  let pos = 0;
+  let match: RegExpExecArray | null;
+  while ((match = subqueryRegExp.exec(s))) {
+    out += s.slice(pos, match.index);
+    pos = match.index + 1;
+    for (let depth = 1; depth > 0 && pos < s.length; ++pos) {
+      if (s[pos] === '(') ++depth;
+      else if (s[pos] === ')') --depth;
+    }
+    subqueryRegExp.lastIndex = pos;
+  }
+  return out + s.slice(pos);
+}
+
 function hasVerbatimAggregate(s: string) {
   return s
     .split(funcRegExp)
-    .some(tok => tok.endsWith('(') && aggrRegExp.test(tok.slice(0, -1)));
+    .some(tok => tok.endsWith('(') && aggrRegExp.test(tok.slice(0, -1).trimEnd()));
 }
 
 /**
@@ -46,11 +67,7 @@ export function isAggregateExpression(root: SQLNode) {
         return -1;
       case FRAGMENT:
       case VERBATIM: {
-        let s = `${node}`.toLowerCase();
-
-        // strip away scalar subquery content
-        const sub = s.indexOf('(select ');
-        if (sub >= 0) s = s.slice(0, sub);
+        const s = stripSubqueries(`${node}`.toLowerCase());
 
         // exit if expression includes windowing
         if (windowRegExp.test(s)) return -1;
