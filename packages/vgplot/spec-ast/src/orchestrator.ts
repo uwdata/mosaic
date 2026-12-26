@@ -1,12 +1,13 @@
 import * as tsg from 'ts-json-schema-generator';
 
-import type { Config, InterJobState } from './config.js';
+import type { OrchestratorConfig, InterJobState, UpstreamConfig } from './config.js';
 import { SchemaGenerator } from './generator.js';
 import { Job } from './job.js';
 import { createParser } from './ts-json-schema-generator-factory-parser.js';
 
-const BASE_CONFIG: tsg.CompletedConfig = {
+const BASE_CONFIG: UpstreamConfig = {
   ...tsg.DEFAULT_CONFIG,
+  jsDoc: 'extended',
   skipTypeCheck: true,
   encodeRefs: false,
   functions: 'hide',
@@ -19,7 +20,7 @@ function identity<T>(value: T): T {
 export class Orchestrator {
   constructor(
     readonly jobs: Job[],
-    readonly upstreamConfig: tsg.CompletedConfig,
+    readonly upstreamConfig: UpstreamConfig,
     private readonly afterEachJob: (state: InterJobState) => InterJobState = identity,
     private readonly afterAllJobs: (state: InterJobState) => InterJobState = identity,
     private readonly afterFormat: (
@@ -35,7 +36,7 @@ export class Orchestrator {
     expose = 'all',
     hooks,
     output,
-  }: Config): Orchestrator {
+  }: OrchestratorConfig): Orchestrator {
     const jobsBuilt = jobs.map((j) => Job.fromConfig(j));
     const path = jobsBuilt.map(({ path: p }) => `${rootDir}/${p}`);
     return new Orchestrator(
