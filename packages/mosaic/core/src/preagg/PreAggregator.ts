@@ -496,7 +496,8 @@ function binInterval(
  * @param target The relation that client filters apply to.
  * @param clauses The non-active selection clauses that filter the query.
  * @returns Pre-aggregation information, or null if the active columns
- *  can not be resolved or pushed down to the source table.
+ *  can not be resolved or pushed down to the source table, or if client
+ *  filters apply to query outputs.
  */
 function preaggregateInfo(
   query: SelectQuery,
@@ -505,6 +506,7 @@ function preaggregateInfo(
   target: FilterTarget,
   clauses: SelectionClause[]
 ): PreAggregateInfo | null {
+  if (target === 'output') return null;
   query = deepClone(query);
   const { groupby, having, orderby, output, preagg, qualify, source } = preaggCols;
   const { columns = {} } = active;

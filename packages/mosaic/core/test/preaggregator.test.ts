@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { CreateQuery, ExprNode, FilterExpr, ScaleOptions, SelectExpr, SelectQuery } from '@uwdata/mosaic-sql';
-import { Query, add, argmax, argmin, asTableRef, avg, corr, count, covarPop, covariance, cte, desc, eq, filterPushdown, geomean, gt, literal, loadObjects, max, min, mul, neq, product, regrAvgX, regrAvgY, regrCount, regrIntercept, regrR2, regrSXX, regrSXY, regrSYY, regrSlope, sql, stddev, stddevPop, sum, upper, varPop, columns, cpcEstimate, cpcSketch, hllEstimate, hllSketch, hllUnion, kllQuantile, kllSketch, median, quantile, variance, groupingSets, lt, lte, rank, row_number } from '@uwdata/mosaic-sql';
+import { Query, add, and, argmax, argmin, asTableRef, avg, corr, count, covarPop, covariance, cte, desc, eq, filterPushdown, geomean, gt, literal, loadObjects, max, min, mul, neq, product, regrAvgX, regrAvgY, regrCount, regrIntercept, regrR2, regrSXX, regrSXY, regrSYY, regrSlope, sql, stddev, stddevPop, sum, upper, varPop, columns, cpcEstimate, cpcSketch, hllEstimate, hllSketch, hllUnion, kllQuantile, kllSketch, median, quantile, variance, groupingSets, lt, lte, rank, row_number } from '@uwdata/mosaic-sql';
 import { clauseComposite, clauseInterval, clauseIntervals, clausePoint, type CompositeMetadata, Coordinator, Param, Selection, SelectionClause } from '../src/index.js';
 import type { PreAggregateInfo, PreAggregateOptions } from '../src/preagg/PreAggregator.js';
 import { preaggColumns } from '../src/preagg/preagg-columns.js';
@@ -313,6 +313,36 @@ describe('PreAggregator', () => {
         .qualify(gt('measure', 7), gt(avg('x'), 0));
     };
     expect(await run(query)).toStrictEqual([13, true]);
+  });
+
+  it('does not support verbatim window functions over aggregates', async () => {
+    const load = loadObjects('testData', [
+      { dim: 'a', x: 1 },
+      { dim: 'a', x: 1 },
+      { dim: 'a', x: 1 },
+      { dim: 'b', x: 1 },
+      { dim: 'b', x: 2 }
+    ]);
+    const qualify = async (expr: ExprNode) => {
+      const { value, info } = await runQuery(
+        (predicate: FilterExpr = []) => Query.from('testData')
+          .select({ measure: count() })
+          .groupby('dim')
+          .where(predicate)
+          .qualify(expr),
+        clauseInterval('x', [0, 8], {
+          source: {},
+          scale: { type: 'identity', domain: [0, 10], range: [0, 10] }
+        }),
+        undefined,
+        load
+      );
+      return [value, !!info];
+    };
+    expect(await qualify(sql`row_number() OVER (ORDER BY count(*) DESC) = 1`)).toStrictEqual([3, false]);
+    expect(await qualify(sql`max(count(*)) OVER () = count(*)`)).toStrictEqual([3, false]);
+    expect(await qualify(sql`row_number() OVER (ORDER BY ${count()} DESC) = 1`)).toStrictEqual([3, true]);
+    expect(await qualify(sql`max("measure") OVER () = "measure"`)).toStrictEqual([3, true]);
   });
 
   it('supports queries with filter pushdown applied', async () => {
@@ -978,6 +1008,38 @@ describe('PreAggregator with changes to other clauses', () => {
       sel.update(a(8));
       sel.update(b(2));
       await expect.poll(value).toBe(2);
+    });
+  }
+
+  const grouped = () => Query.from('testData').select({ measure: sum('y') }).groupby('dim', 'order');
+  const outputs: [string, (filter?: FilterExpr) => Query][] = [
+    ['having', (f = []) => grouped().having(f).orderby('dim')],
+    ['qualify', (f = []) => grouped()
+      .qualify(eq(row_number().partitionby('dim', 'order'), 1), f).orderby('dim')],
+    ['aggregate filter', (f = []) => Query.from('testData')
+      .select({ measure: sum('y').where(and(literal(true), f)) })]
+  ];
+
+  for (const [name, query] of outputs) {
+    it(`applies other clauses to query outputs (${name})`, async () => {
+      const sel = Selection.crossfilter();
+      sel.update(clausePoint('dim', 'b', { source: B }));
+      const mc = await setup(loadQuery);
+      let value: number | undefined;
+      const client = new TestClient(null, sel, {
+        query,
+        queryResult(data: Iterable<Datum>) {
+          value = Array.from(data)[0].measure;
+          return this;
+        }
+      });
+      mc.connect(client);
+      await client.pending;
+      value = undefined;
+      sel.update(clausePoint('order', 2, { source: A }));
+      await expect.poll(() => value).toBeDefined();
+      expect(value).toBe(6);
+      expect(mc.preaggregator.entries.get(client)).toBeNull();
     });
   }
 

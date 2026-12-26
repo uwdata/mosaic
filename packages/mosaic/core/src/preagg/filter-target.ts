@@ -4,9 +4,10 @@ import type { MosaicClient } from '../MosaicClient.js';
 /**
  * The relation whose columns a client's filter references: the FROM
  * relation of the top-level query ('input'), a base table within a
- * subquery ('source'), or neither of these exclusively ('unknown').
+ * subquery ('source'), the aggregates or grouped results of the
+ * top-level query ('output'), or none of these exclusively ('unknown').
  */
-export type FilterTarget = 'input' | 'source' | 'unknown';
+export type FilterTarget = 'input' | 'source' | 'output' | 'unknown';
 
 /**
  * Determine which relation a client's filter applies to, by generating a
@@ -18,6 +19,8 @@ export function filterTarget(client: MosaicClient, exprs: ExprNode[]): FilterTar
   const probes = exprs.map(e => isNotNull(e));
   const query = client.query(probes);
   if (!isSelectQuery(query)) return 'unknown';
+  const { _select, _having, _qualify } = query;
+  if ([..._select, ..._having, ..._qualify].some(e => contains(e, probes))) return 'output';
 
   const ctes = new Set<string>();
   const filtered = new Set<SelectQuery>();
