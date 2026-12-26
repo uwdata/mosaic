@@ -8,7 +8,9 @@ import { astToESM, parseSpec } from '../src/index.js';
 const validator = new Ajv({
   allErrors: true,
   allowUnionTypes: true,
-  verbose: true
+  verbose: true,
+  strict: true,
+  strictTuples: false,
 });
 addFormats.default(validator);
 const schema = await loadJSONSchema();
