@@ -1,4 +1,8 @@
-import { InterfaceAndClassNodeParser as BaseParser } from 'ts-json-schema-generator';
+import {
+  AnnotatedType,
+  InterfaceAndClassNodeParser as BaseParser,
+  ObjectType,
+} from 'ts-json-schema-generator';
 import type * as tsg from 'ts-json-schema-generator';
 
 export class InterfaceAndClassNodeParser extends BaseParser {
@@ -8,6 +12,14 @@ export class InterfaceAndClassNodeParser extends BaseParser {
     objectType: tsg.ObjectType,
   ): tsg.BaseType {
     const type = super.withPropertyNamesAnnotation(node, context, objectType);
+    if (type instanceof ObjectType) {
+      const bases = type.getBaseTypes();
+      if (bases.length) {
+        /** TODO @dangotbanned: follow these and remove the actual base types */
+        const annotations = { 'x-base-names': bases.map((t) => t.getName()) };
+        return new AnnotatedType(objectType, annotations, false);
+      }
+    }
     return type;
   }
 }

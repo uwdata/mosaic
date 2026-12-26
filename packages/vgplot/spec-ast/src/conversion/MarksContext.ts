@@ -1,24 +1,13 @@
 // oxlint-disable no-console
 import * as tsg from 'ts-json-schema-generator';
 
-import { Interface } from '../ir/common.js';
+import { Interface, unwrapAnnotatedType, type Annotations } from '../ir/common.js';
 import { synthesizeInterfacesFromIntersections } from '../ir/marks.js';
 import { assertType, ensureType } from '../narrow.js';
 
 export type Logging = 'each-mark' | 'collect' | 'all' | 'expand' | 'none';
 
-interface TypeDoc {
-  type: tsg.BaseType;
-  jsdoc: string;
-}
-
 type ReplacePlotMark = (members: readonly tsg.DefinitionType[]) => tsg.DefinitionType;
-
-function unwrapAnnotatedType(type: tsg.AnnotatedType): TypeDoc {
-  const annotations = type.getAnnotations();
-  const jsdoc = typeof annotations?.description === 'string' ? annotations.description : '';
-  return { type: type.getType(), jsdoc };
-}
 
 function expandInterfaceBases(type: Interface, seen: Map<string, Interface>): void {
   seen.set(type.name, type);
@@ -75,15 +64,15 @@ export class MarksContext {
     assertType(defn, tsg.DefinitionType);
     const name = defn.getName();
     const maybeAnn = defn.getType();
-    let jsdoc: string = '';
+    let annotations: Annotations = { description: '' };
     /** `Image` special-case (https://github.com/uwdata/mosaic/pull/1484). */
     let maybeInterface: tsg.BaseType = maybeAnn;
     if (maybeAnn instanceof tsg.AnnotatedType) {
-      ({ type: maybeInterface, jsdoc } = unwrapAnnotatedType(maybeAnn));
+      ({ type: maybeInterface, annotations } = unwrapAnnotatedType(maybeAnn));
     }
 
     if (maybeInterface instanceof tsg.ObjectType) {
-      this.interfaces.set(name, new Interface(name, maybeInterface, jsdoc));
+      this.interfaces.set(name, new Interface(name, maybeInterface, annotations));
       return;
     }
     let maybeUnion: tsg.BaseType;
@@ -91,7 +80,11 @@ export class MarksContext {
       maybeInterface instanceof tsg.AliasType &&
       (maybeUnion = maybeInterface.getType()) instanceof tsg.UnionType
     ) {
-      for (const rewritten of synthesizeInterfacesFromIntersections(name, maybeUnion, jsdoc)) {
+      for (const rewritten of synthesizeInterfacesFromIntersections(
+        name,
+        maybeUnion,
+        annotations,
+      )) {
         this.interfaces.set(rewritten.name, rewritten);
       }
 

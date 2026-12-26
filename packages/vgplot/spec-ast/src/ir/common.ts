@@ -2,7 +2,7 @@ import * as tsg from 'ts-json-schema-generator';
 
 import { ensureType, ensureTypes } from '../narrow.js';
 
-interface Annotations extends tsg.Annotations {
+export interface Annotations extends tsg.Annotations {
   description: string;
 
   /**
@@ -10,6 +10,16 @@ interface Annotations extends tsg.Annotations {
    * from.
    */
   'x-base-names'?: string[];
+}
+
+interface TypeDoc {
+  type: tsg.BaseType;
+  annotations: Annotations;
+}
+
+export function unwrapAnnotatedType(type: tsg.AnnotatedType): TypeDoc {
+  const annotations = type.getAnnotations();
+  return { type: type.getType(), annotations: { description: '', ...annotations } };
 }
 
 const SAFETY_OBJECT_BASES_DEF =
@@ -20,13 +30,13 @@ export class Interface {
   constructor(
     readonly name: string,
     readonly type: tsg.ObjectType,
-    readonly jsdoc: string = '',
+    readonly annotations: Annotations = { description: '' },
   ) {}
 
   /** Reconstruct the original definition, omitting `baseTypes`. */
   intoDef(): tsg.DefinitionType {
     const { name } = this;
-    const annotations: Annotations = { description: this.jsdoc };
+    const { annotations } = this;
     let { type } = this;
     if (this.bases.length) {
       annotations['x-base-names'] = [...this.iterBaseNames()];
@@ -60,9 +70,8 @@ export class Interface {
     const name = definition.getName();
     const annOrObject = ensureTypes(definition.getType(), [tsg.ObjectType, tsg.AnnotatedType]);
     if (annOrObject instanceof tsg.AnnotatedType) {
-      const annotations = annOrObject.getAnnotations();
-      const jsdoc = typeof annotations?.description === 'string' ? annotations.description : '';
-      return new Interface(name, ensureType(annOrObject.getType(), tsg.ObjectType), jsdoc);
+      const { type, annotations } = unwrapAnnotatedType(annOrObject);
+      return new Interface(name, ensureType(type, tsg.ObjectType), annotations);
     }
     return new Interface(name, annOrObject);
   }
