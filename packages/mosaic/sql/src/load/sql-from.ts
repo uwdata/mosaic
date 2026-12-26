@@ -2,22 +2,24 @@ import { asLiteral } from '../util/ast.js';
 
 type SQLFromOptions = {
   columns?: string[] | Record<string, string>;
-} & Record<string,string>;
+} & Record<string, string>;
+
+export type Value = string | number | boolean | Date | null;
 
 /**
  * Create a SQL query that embeds the given data for loading.
  * @param data The dataset as an array of objects.
  * @param options Loading options.
- * @param {string[]|object} [options.columns] The columns to include.
+ * @param [options.columns] The columns to include.
  *   If not specified, the keys of the first data object are used.
- * @returns {string} SQL query string to load data.
+ * @returns SQL query string to load data.
  */
 export function sqlFrom(
-  data: (Record<string, unknown>)[],
+  data: readonly Record<string, Value>[],
   {
     columns = Object.keys(data?.[0] || {})
   }: SQLFromOptions = {}
-) {
+): string {
   let keys: string[] = [];
   if (Array.isArray(columns)) {
     keys = columns;

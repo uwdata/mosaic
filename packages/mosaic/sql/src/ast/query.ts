@@ -1,4 +1,4 @@
-import type { FilterExpr, FromExpr, GroupByExpr, MaybeArray, OrderByExpr, PivotInExpr, PivotOnExpr, PivotUsingEntry, PivotUsingExpr, SelectExpr, WithExpr } from '../types.js';
+import type { ExprValue, FilterExpr, FromExpr, GroupByExpr, MaybeArray, OrderByExpr, PivotInExpr, PivotOnExpr, PivotUsingEntry, PivotUsingExpr, SelectExpr, WithExpr } from '../types.js';
 import type { SampleMethod } from './sample.js';
 import { CREATE_QUERY, CREATE_SCHEMA_QUERY, DESCRIBE_QUERY, PIVOT_QUERY, SELECT_QUERY, SET_OPERATION } from '../constants.js';
 import { asLiteral, asNode, asTableRef, asVerbatim, maybeTableRef } from '../util/ast.js';
@@ -15,6 +15,7 @@ import { isTableRef, TableRefNode } from './table-ref.js';
 import { VerbatimNode } from './verbatim.js';
 import { WindowClauseNode, type WindowDefNode } from './window.js';
 import { WithClauseNode } from './with.js';
+import { Decimal } from '../util/decimal.js';
 
 export type PivotSource = string | string[] | SQLNode;
 
@@ -321,7 +322,7 @@ export class PivotQuery extends Query {
   using(...expr: [PivotUsingExpr, ...PivotUsingExpr[]]): this {
     const list: SelectClauseNode[] = [];
 
-    const add = (v: unknown, as?: string) => {
+    const add = (v: ExprValue, as?: string) => {
       if (v != null) {
         list.push(new SelectClauseNode(asNode(v), as ? unquote(as)! : ''));
       }
@@ -334,6 +335,8 @@ export class PivotQuery extends Query {
         || isNode(e)
         || isParamLike(e)
         || e instanceof Date
+        || e instanceof Decimal
+        || e instanceof RegExp
         || typeof e !== 'object'
       ) {
         add(e);
@@ -422,7 +425,7 @@ export class SelectQuery extends Query {
     const keys: Set<string> = new Set;
     const list: SelectClauseNode[] = [];
 
-    const add = (v: unknown, as: string) => {
+    const add = (v: ExprValue, as: string) => {
       const key = unquote(as)!;
       keys.add(key);
       if (v) list.push(new SelectClauseNode(asNode(v), key));

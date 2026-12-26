@@ -104,7 +104,7 @@ export class AggregateNode extends ExprNode {
    * @param expr The partition by criteria.
    * @returns A new window node.
    */
-  partitionby(...expr: ExprVarArgs[]) {
+  partitionby(...expr: readonly ExprVarArgs[]) {
     return this.window().partitionby(...expr);
   }
 
@@ -113,7 +113,7 @@ export class AggregateNode extends ExprNode {
    * @param expr The order by criteria.
    * @returns A new window node.
    */
-  orderby(...expr: ExprVarArgs[]) {
+  orderby(...expr: readonly ExprVarArgs[]) {
     return this.window().orderby(...expr);
   }
 
