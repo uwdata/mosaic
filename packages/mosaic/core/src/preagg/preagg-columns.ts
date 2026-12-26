@@ -1,4 +1,4 @@
-import { asNode, collectAggregates, isAggregateExpression, isColumnRef, isSelectQuery, rewrite, sql } from '@uwdata/mosaic-sql';
+import { asNode, collectAggregates, isAggregateExpression, isColumnRef, isSelectQuery, isWindowExpression, rewrite, ScalarSubqueryNode, sql, verbatim, VerbatimNode, walk } from '@uwdata/mosaic-sql';
 import type { AggregateNode, ColumnRefNode, ExprNode, TableRefNode } from '@uwdata/mosaic-sql';
 import type { MosaicClient } from '../MosaicClient.js';
 import { resolvePositional } from '../util/positional.js';
@@ -144,7 +144,7 @@ function analyzeExpression(
 ) {
   // bail if there is an aggregate we can't analyze
   // a value > 1 indicates an aggregate in verbatim text
-  if (isAggregateExpression(expr!) > 1) throw new Error();
+  if (isAggregateExpression(expr!) > 1 || hasWindowedVerbatimAggregate(expr)) throw new Error();
 
   const nodes = collectAggregates(expr!);
   if (nodes.length) {
@@ -159,4 +159,25 @@ function analyzeExpression(
     // rewrite original expression to use preaggregates
     return rewrite(expr!, aggrs)!;
   }
+}
+
+// regexp to match window function calls without nested calls, or otherwise
+// only the OVER keyword, which exempts text from aggregate analysis
+const overRegExp = /(\w+\([^()]*\)\s*)?\bover\b/gi;
+
+/**
+ * Test if an expression that includes window functions also includes
+ * verbatim text with an aggregate function call that is not itself a
+ * window function, such as `row_number() OVER (ORDER BY count(*))`.
+ */
+function hasWindowedVerbatimAggregate(expr: ExprNode): boolean {
+  if (!isWindowExpression(expr)) return false;
+  let found = false;
+  walk(expr, node => {
+    if (node instanceof ScalarSubqueryNode) return 1;
+    if (node instanceof VerbatimNode) {
+      found ||= !!isAggregateExpression(verbatim(node.value.replace(overRegExp, '')));
+    }
+  });
+  return found;
 }
