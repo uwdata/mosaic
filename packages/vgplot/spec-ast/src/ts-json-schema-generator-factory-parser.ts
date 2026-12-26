@@ -2,6 +2,7 @@
 import * as tsg from 'ts-json-schema-generator';
 
 import { AnnotatedNodeParser } from './AnnotatedNodeParser.js';
+import type { UpstreamConfig } from './config.js';
 import { InterfaceAndClassNodeParser } from './InterfaceAndClassNodeParser.js';
 
 /**
@@ -87,30 +88,26 @@ class ImportTypeNodeParser implements tsg.SubNodeParser {
 
 interface ParserNamespace {
   withExpose(parser: tsg.SubNodeParser): tsg.ExposeNodeParser;
-  withJsDoc<P extends tsg.SubNodeParser>(parser: P): P | tsg.AnnotatedNodeParser;
-  withJsDocTypes<P extends tsg.TypeParser>(parser: P): P | tsg.AnnotatedTypeParser;
+  withJsDoc(parser: tsg.SubNodeParser): tsg.AnnotatedNodeParser;
+  withJsDocTypes(parser: tsg.TypeParser): tsg.AnnotatedTypeParser;
 }
 
 function createParserNamespace(
   program: tsg.tsApi.Program,
   checker: tsg.tsApi.Checker,
-  { jsDoc, expose, markdownDescription, fullDescription, extraTags }: tsg.CompletedConfig,
+  { jsDoc, expose, markdownDescription, fullDescription, extraTags }: UpstreamConfig,
 ): ParserNamespace {
-  const namespace: ParserNamespace = {
+  const annotations = new tsg.ExtendedAnnotationsReader(
+    checker,
+    new Set(extraTags),
+    markdownDescription,
+    fullDescription,
+  );
+  return {
     withExpose: (parser) => new tsg.ExposeNodeParser(checker, parser, expose, jsDoc),
-    withJsDoc: (parser) => parser,
-    withJsDocTypes: (parser) => parser,
+    withJsDoc: (parser) => new AnnotatedNodeParser(parser, annotations, program),
+    withJsDocTypes: (parser) => new tsg.AnnotatedTypeParser(parser, annotations),
   };
-  if (jsDoc === 'extended' || jsDoc === 'basic') {
-    const tags = new Set(extraTags);
-    const annotations =
-      jsDoc === 'extended'
-        ? new tsg.ExtendedAnnotationsReader(checker, tags, markdownDescription, fullDescription)
-        : new tsg.BasicAnnotationsReader(tags);
-    namespace.withJsDoc = (parser) => new AnnotatedNodeParser(parser, annotations, program);
-    namespace.withJsDocTypes = (parser) => new tsg.AnnotatedTypeParser(parser, annotations);
-  }
-  return namespace;
 }
 
 /**
@@ -131,7 +128,7 @@ function createParserNamespace(
  */
 export function createParser(
   program: tsg.tsApi.Program,
-  config: tsg.CompletedConfig,
+  config: UpstreamConfig,
   augmentor?: tsg.ParserAugmentor,
 ): tsg.ChainNodeParser {
   const typeChecker = program.getProject().checker;

@@ -23,8 +23,7 @@ export interface JobConfig {
   hooks?: JobHooks;
 }
 
-/** Inserting a different kind of extensibility into `ts-json-schema-generator`. */
-export interface Config {
+export interface OrchestratorConfig {
   rootDir: string;
   tsconfig: string;
   jobs: JobConfig[];
@@ -32,3 +31,5 @@ export interface Config {
   hooks?: MainHooks;
   output?: string;
 }
+
+export type UpstreamConfig = tsg.CompletedConfig & { jsDoc: 'extended' };
