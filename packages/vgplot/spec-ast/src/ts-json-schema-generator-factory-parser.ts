@@ -223,6 +223,16 @@ export function createParser(
       withCircular(
         withExpose(
           withJsDoc(
+            /**
+             * TODO dangotbanned: Override
+             * {@link tsg.InterfaceAndClassNodeParser.withPropertyNamesAnnotation}.
+             *
+             * The chain of `createType` -> `getBaseTypes` creates the `ObjectType` mid-call to
+             * `withPropertyNamesAnnotation`.
+             *
+             * Doing the `getBaseTypes` -> `x-base-names` dance there will work for the entire
+             * schema, rather than special cases some subsets.
+             */
             new tsg.InterfaceAndClassNodeParser(
               typeChecker,
               withJsDoc(chainNodeParser),
