@@ -2,7 +2,7 @@ import type * as mc from '@uwdata/mosaic-core';
 
 import type { InstantiateContext } from '../ast-to-dom.js';
 import type { CodegenContext } from '../ast-to-esm.js';
-import { PARAM, VALUE } from '../constants.js';
+import { CROSSFILTER, INTERSECT, PARAM, SINGLE, UNION, VALUE } from '../constants.js';
 import type { ParseContext } from '../parse-spec.js';
 import type { Param, ParamDate, ParamDefinition, ParamLiteral, Selection } from '../spec/Param.js';
 import { isArray, isISO8601, isObject } from '../util.js';
@@ -11,6 +11,8 @@ import { LiteralNode } from './LiteralNode.js';
 import type { ParamRefNode } from './ParamRefNode.js';
 import type { SelectionNode } from './SelectionNode.js';
 import { parseSelection } from './SelectionNode.js';
+
+const paramTypes = new Set<string>([VALUE, SINGLE, CROSSFILTER, INTERSECT, UNION]);
 
 /* NOTE: Backwards-compat shim to keep `new ParamNode()` working.
  * Would prefer this to be an abstract class, but it is exposed at the top-level.*/
@@ -96,15 +98,21 @@ export function parseParam(
   spec: ParamDefinition,
   ctx: ParseContext,
 ): ParamDateNode | ParamArrayNode | ParamValueNode | SelectionNode {
+  if (isObject(spec) && 'select' in spec) {
+    const { select = VALUE } = spec;
+    if (!paramTypes.has(select)) {
+      ctx.error(`Unrecognized param type: ${select}`, spec);
+    }
+    if (isSelection(spec)) {
+      return parseSelection(spec, ctx);
+    }
+  }
   const param = isObject(spec) && VALUE in spec ? spec.value : spec;
   if (isArray(param)) {
     return new ParamArrayNode(param.map((v) => ctx.maybeParam(v)));
   }
   if (!isObject(param)) {
     return new ParamValueNode(new LiteralNode(param));
-  }
-  if (isSelection(param)) {
-    return parseSelection(param, ctx);
   }
   if ('date' in param) {
     if (isISO8601(param.date)) {
