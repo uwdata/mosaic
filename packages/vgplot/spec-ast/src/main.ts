@@ -24,7 +24,7 @@ function logJobEnd(state: InterJobState): InterJobState {
 Orchestrator.fromConfig({
   rootDir: `${SPEC_DIR}/src/spec`,
   tsconfig: `${SPEC_DIR}/tsconfig.json`,
-  output: 'plot-mark-schema-1.json', // for the diff, this needs to be outside of `dist/`
+  output: 'mosaic-schema-python.json',
   jobs: [
     /**
      * Tip: front-load with fancy stuff.
