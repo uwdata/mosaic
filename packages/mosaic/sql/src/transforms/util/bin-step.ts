@@ -27,6 +27,20 @@ export interface BinOptions {
 }
 
 /**
+ * Return a tolerance, in units of bin steps, that absorbs the floating point
+ * error of dividing values within an extent by a bin step.
+ * @param min The minimum value of the extent to bin.
+ * @param max The maximum value of the extent to bin.
+ * @param step The bin step interval.
+ */
+export function binTolerance(min: number, max: number, step: number) {
+  const ratio = Math.max(Math.abs(min), Math.abs(max)) / step;
+  // 2^-22 covers FLOAT columns, but grows to whole bins when values are large
+  // relative to the step, so cap it without dropping below DOUBLE error (2^-50)
+  return Math.max(ratio * 2 ** -50, Math.min(ratio * 2 ** -22, 1e-3));
+}
+
+/**
  * Generate a numeric binning scheme suitable for a histogram.
  * @param min The minimum value of the extent to bin.
  * @param max The maximum value of the extent to bin.
@@ -50,16 +64,17 @@ export function binSpec(min: number, max: number, options: BinOptions) {
     step = step || binStep(span, steps, minstep, logb);
 
     // adjust min/max relative to step
-    let v = Math.log(step);
-    const precision = v >= 0 ? 0 : ~~(-v / logb) + 1;
-    const eps = Math.pow(10, -precision - 1);
-    v = Math.floor(min / step + eps) * step;
-    min = min < v ? v - step : v;
-    max = Math.ceil(max / step) * step;
+    const tol = binTolerance(min, max, step);
+    min = Math.floor(min / step + tol) * step;
+    max = Math.ceil(max / step - tol) * step;
     steps = Math.round((max - min) / step);
+  } else if (step) {
+    steps = (max - min) / step;
+  } else {
+    step = (max - min) / steps;
   }
 
-  return { min, max, steps };
+  return { min, max, step, steps };
 }
 
 /**
@@ -80,6 +95,8 @@ export function binStep(
 ) {
   let v;
 
+  // the span is typically a difference of rounded values, such as 0.4 - 0.3
+  const tol = 1e-9;
   const level = Math.ceil(Math.log(steps) / logb);
   let step = Math.max(
     minstep,
@@ -87,13 +104,13 @@ export function binStep(
   );
 
   // increase step size if too many bins
-  while (Math.ceil(span / step) > steps) { step *= 10; }
+  while (Math.ceil(span / step - tol) > steps) { step *= 10; }
 
   // decrease step size if allowed
   const div = [5, 2];
   for (let i = 0, n = div.length; i < n; ++i) {
     v = step / div[i];
-    if (v >= minstep && span / v <= steps) step = v;
+    if (v >= minstep && span / v <= steps + tol) step = v;
   }
 
   return step;
