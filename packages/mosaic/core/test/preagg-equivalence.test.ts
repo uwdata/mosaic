@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExprNode, FilterExpr, Query as QueryType } from '@uwdata/mosaic-sql';
-import { Query, ScalarSubqueryNode, and, avg, count, div, eq, filterPushdown, gt, literal, or, row_number, sql, star, sum } from '@uwdata/mosaic-sql';
+import { Query, ScalarSubqueryNode, and, avg, column, corr, count, div, eq, filterPushdown, gt, literal, mul, or, round, row_number, sql, star, stddev, sum } from '@uwdata/mosaic-sql';
 import { clauseInterval, clausePoint } from '../src/index.js';
 import { comparePreagg } from './util/compare-preagg.js';
 
@@ -180,5 +180,33 @@ describe('Pre-aggregation of verbatim selection fields', () => {
       .with({ a: events().select({ price: sql`price / 2`, id: 'id' }), b: Query.from('a').select('id').where(f) })
       .from('b').select({ s: sum('id') });
     expect(await comparePreagg(load, query, high())).toBe('unsupported');
+  });
+});
+
+describe('Pre-aggregation of mean-centered aggregates', () => {
+  const price = column('price', 'e');
+  const day = column('day', 'e');
+
+  it.each<[string, FilteredQuery]>([
+    ['an aliased table', (f = []) => Query
+      .from({ e: 'events' }).select({ s: stddev(price), c: round(corr(price, day), 10) }).where(f)],
+    ['an aliased table within an expression', (f = []) => Query
+      .from({ e: 'events' }).select({ s: stddev(mul(price, 2)) }).where(f)],
+    ['an aliased table of a CTE', (f = []) => Query
+      .with({ b: Query.from({ e: 'events' }).select({ p: price }).where(f) })
+      .from('b').select({ s: stddev('p') })],
+    ['a table qualified by its own name', (f = []) => events()
+      .select({ s: stddev(column('price', 'events')) }).where(f)]
+  ])('optimizes %s', async (_, query) => {
+    expect(await comparePreagg(load, query, device())).toBe('optimized');
+  });
+
+  it('does not optimize comma joins', async () => {
+    const query: FilteredQuery = (f = []) => Query
+      .from({ e: 'events', o: 'events' })
+      .select({ s: stddev(column('price', 'o')) })
+      .where(eq(column('id', 'e'), column('id', 'o')), f);
+    expect(await comparePreagg(load, query, clausePoint(column('device', 'e'), 'desktop', { source: A })))
+      .toBe('unsupported');
   });
 });

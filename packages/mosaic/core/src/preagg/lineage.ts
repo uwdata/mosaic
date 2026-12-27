@@ -68,6 +68,8 @@ function relationBase(node: SQLNode, scope: Scope): TableRefNode | null {
  * Rewrite an expression over the FROM relation of a select query into an
  * equivalent expression over base table columns. Returns undefined if a
  * column can not be resolved to a non-aggregate, non-window expression.
+ * References to a base table alias are unqualified, as the alias is not
+ * visible outside the query.
  * @param query The select query whose FROM relation the expression uses.
  * @param expr The expression to rewrite.
  * @param outer The scope visible outside the query.
@@ -80,7 +82,7 @@ export function baseExpression(
   if (query._from.length !== 1) return;
   const rel = resolveRelation(query._from[0], queryScope(query, outer));
   if (!rel) return;
-  if (rel instanceof TableRefNode) return expr;
+  if (rel instanceof TableRefNode) return removeAlias(expr, query._from[0]);
   if (hasNode(expr, ColumnsNode) || hasNode(expr, PositionalRefNode)) return;
   const map = new Map<ExprNode, ExprNode>();
   for (const col of columnRefs(expr)) {
@@ -89,6 +91,14 @@ export function baseExpression(
     map.set(col, e);
   }
   return rewrite(expr, map);
+}
+
+function removeAlias(expr: ExprNode, from: SQLNode): ExprNode | undefined {
+  if (!(from instanceof FromClauseNode) || !from.alias) return expr;
+  if (from.columnNames?.length) return;
+  const refs = columnRefs(expr).filter(({ table }) =>
+    table?.table.length === 1 && nameEquals(table.name, from.alias!));
+  return rewrite(expr, new Map(refs.map(c => [c, new ColumnNameRefNode(c.column)])));
 }
 
 function outputExpression(query: Query, name: string, outer: Scope): ExprNode | undefined {
