@@ -1,3 +1,4 @@
+export { IntersectionNodeParser } from './IntersectionNodeParser.js';
 export { NamedTupleMemberNodeParser } from './NamedTupleMemberNodeParser.js';
 export { InterfaceAndClassNodeParser } from './InterfaceAndClassNodeParser.js';
 export { ImportTypeNodeParser } from './ImportTypeNodeParser.js';

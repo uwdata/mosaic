@@ -8,6 +8,7 @@ import {
   AnnotatedNodeParser,
   InterfaceAndClassNodeParser,
   NamedTupleMemberNodeParser,
+  IntersectionNodeParser,
 } from './NodeParser/index.js';
 
 interface ParserNamespace {
@@ -134,7 +135,7 @@ export function createParser(
     .addNodeParser(new tsg.TypeOperatorNodeParser(chainNodeParser))
 
     .addNodeParser(new tsg.UnionNodeParser(typeChecker, chainNodeParser))
-    .addNodeParser(new tsg.IntersectionNodeParser(typeChecker, chainNodeParser))
+    .addNodeParser(new IntersectionNodeParser(typeChecker, chainNodeParser))
     .addNodeParser(new tsg.TupleNodeParser(typeChecker, chainNodeParser))
     .addNodeParser(new NamedTupleMemberNodeParser(chainNodeParser))
     .addNodeParser(new tsg.OptionalTypeNodeParser(chainNodeParser))
