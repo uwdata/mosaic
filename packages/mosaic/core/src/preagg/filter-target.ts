@@ -1,12 +1,12 @@
-import { FromClauseNode, LogicalOpNode, isNotNull, isSelectQuery, isTableRef, walk, WithClauseNode, type ExprNode, type SelectQuery, type SQLNode } from '@uwdata/mosaic-sql';
+import { FromClauseNode, LogicalOpNode, ScalarSubqueryNode, isNotNull, isSelectQuery, isTableRef, walk, WithClauseNode, type ExprNode, type SelectQuery, type SQLNode } from '@uwdata/mosaic-sql';
 import type { MosaicClient } from '../MosaicClient.js';
 
 /**
  * The relation whose columns a client's filter references: the FROM
  * relation of the top-level query ('input'), a base table within a
  * subquery ('source'), or neither of these exclusively ('unknown').
- * The filter is 'unsupported' if it does more than remove input rows, or
- * if the client does not apply it.
+ * The filter is 'unsupported' if it does more than remove input rows,
+ * applies to only some reads of a base table, or is not applied at all.
  */
 export type FilterTarget = 'input' | 'source' | 'unknown' | 'unsupported';
 
@@ -27,11 +27,14 @@ export function filterTarget(client: MosaicClient, exprs: ExprNode[]): FilterTar
   if (clauses(query, texts).join(';') !== clauses(unfiltered, texts).join(';')) return 'unsupported';
 
   const ctes = new Set<string>();
+  const selects: SelectQuery[] = [];
   const filtered = new Set<SelectQuery>();
   let supported = true;
   walk(query, node => {
+    if (node instanceof ScalarSubqueryNode) return 1;
     if (node instanceof WithClauseNode) ctes.add(node.name.toLowerCase());
     if (isSelectQuery(node)) {
+      selects.push(node);
       if (node._where.some(e => contains(e, probes))) filtered.add(node);
       supported &&= !clauses(node, texts).flat().some(e => contains(e, probes));
     }
@@ -46,7 +49,8 @@ export function filterTarget(client: MosaicClient, exprs: ExprNode[]): FilterTar
 
   if (!filtered.size) return 'unknown';
   if (filtered.size === 1 && filtered.has(query)) return 'input';
-  return [...filtered].every(isSource) ? 'source' : 'unknown';
+  if (![...filtered].every(isSource)) return 'unknown';
+  return selects.every(q => filtered.has(q) || !isSource(q)) ? 'source' : 'unsupported';
 }
 
 // The materialized view takes these clauses from the unfiltered client query

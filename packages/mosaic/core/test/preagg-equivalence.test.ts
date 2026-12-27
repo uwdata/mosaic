@@ -67,6 +67,13 @@ describe('Pre-aggregation of filters', () => {
     ['a subquery of a CTE', (f = []) => Query
       .with({ b: events().select('id', 'device', { m: total(f) }).where(f) })
       .from('b').select({ n: count(), m: sum('m') })],
+    ['some inputs of a set operation', (f = []) => Query
+      .from(Query.unionAll(events().select('id').where(f), events().select('id')))
+      .select({ n: count() })],
+    ['one of two CTEs', (f = []) => Query
+      .with({ a: events().select('id').where(f), b: events().select('id') })
+      .from(Query.unionAll(Query.from('a').select('id'), Query.from('b').select('id')))
+      .select({ n: count() })],
     ['no clause', () => events().select({ n: count() })]
   ])('does not optimize filters in %s', async (_, query) => {
     expect(await comparePreagg(load, query, id(1), device())).toBe('unsupported');
