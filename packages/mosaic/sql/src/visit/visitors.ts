@@ -17,6 +17,9 @@ const aggrRegExp = new RegExp(`^(${aggregateNames.join('|')})$`);
 // regexp to tokenize sql text into quoted strings, function calls, and parens
 const tokenRegExp = /\\'|\\"|"(?:\\"|[^"])*"|'(?:\\'|[^'])*'|\b(\w+)\s*\(|[()]/g;
 
+// regexp to match comments, along with quoted strings that may contain "--"
+const commentRegExp = /"[^"]*"|'[^']*'|--[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g;
+
 // sticky regexps to inspect the text that follows a paren
 const subqueryRegExp = /\s*(?:select|with)\b/y;
 const windowRegExp = /\s*over(?:\s*\(|\s+[\w"])/y;
@@ -34,7 +37,8 @@ function matchesAt(regexp: RegExp, s: string, index: number) {
  * definition are.
  */
 function scanText(text: string) {
-  const s = text.toLowerCase();
+  const s = text.toLowerCase()
+    .replace(commentRegExp, m => /^['"]/.test(m) ? m : ' ');
   const calls: boolean[] = []; // open parens, true if an aggregate call
   let aggregate = false;
   let window = false;

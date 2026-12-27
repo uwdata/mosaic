@@ -168,7 +168,10 @@ describe('Verbatim aggregate detection', () => {
     'sum(sum(num1)) over ()',
     'sum(num1) / sum(sum(num1)) over ()',
     'row_number() over (order by count(*))',
-    'row_number() over (order by count (*))'
+    'row_number() over (order by count (*))',
+    'max /* c */ (num1)',
+    "'--' || max(num1)",
+    '-- note\nmax(num1)'
   ])('finds aggregates in %j', text => {
     expect(isAggregateExpression(asVerbatim(text))).toBe(2);
   });
@@ -183,7 +186,10 @@ describe('Verbatim aggregate detection', () => {
     "'count (' || txt1",
     '"count (x)"',
     'avg (num1) over (partition by txt1)',
-    'count(*) filter (where num1 > 1) over ()'
+    'count(*) filter (where num1 > 1) over ()',
+    'num1 /* count(*) */',
+    'num1 -- count(*)',
+    'sum(num1) /* c */ over ()'
   ])('finds no aggregates in %j', text => {
     expect(isAggregateExpression(asVerbatim(text))).toBe(0);
   });
@@ -214,7 +220,7 @@ describe('Verbatim aggregate detection', () => {
 
   it('scans long text in linear time', () => {
     const start = performance.now();
-    for (const s of ['x'.repeat(3e5), '('.repeat(3e5), ' '.repeat(3e5), 'sum(x) '.repeat(5e4)]) {
+    for (const s of ['x'.repeat(3e5), '('.repeat(3e5), ' '.repeat(3e5), 'sum(x) '.repeat(5e4), '/*'.repeat(1e5)]) {
       isAggregateExpression(asVerbatim(s));
     }
     expect(performance.now() - start).toBeLessThan(2000);
