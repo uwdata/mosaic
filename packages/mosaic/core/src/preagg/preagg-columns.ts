@@ -1,4 +1,4 @@
-import { asNode, collectAggregates, isAggregateExpression, isColumnRef, isSelectQuery, rewrite, sql } from '@uwdata/mosaic-sql';
+import { asNode, collectAggregates, isAggregateExpression, isColumnRef, isSelectQuery, isWindowExpression, rewrite, sql } from '@uwdata/mosaic-sql';
 import type { AggregateNode, ColumnRefNode, ExprNode, TableRefNode } from '@uwdata/mosaic-sql';
 import type { MosaicClient } from '../MosaicClient.js';
 import { resolvePositional } from '../util/positional.js';
@@ -77,6 +77,8 @@ export function preaggColumns(
         // rewrite original select clause to use preaggregates
         output[alias] = result;
       } else {
+        // bail if a window function would become a groupby dimension
+        if (isWindowExpression(expr)) return null;
         // include non-aggregates in preagg table and update results
         preagg[alias] = expr;
         output[alias] = asNode(alias);
@@ -144,7 +146,9 @@ function analyzeExpression(
 ) {
   // bail if there is an aggregate we can't analyze
   // a value > 1 indicates an aggregate in verbatim text
-  if (isAggregateExpression(expr!) > 1) throw new Error();
+  const kind = isAggregateExpression(expr!);
+  if (kind > 1) throw new Error();
+  if (!kind) return;
 
   const nodes = collectAggregates(expr!);
   if (nodes.length) {

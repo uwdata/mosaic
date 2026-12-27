@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FilterExpr, Query as QueryType } from '@uwdata/mosaic-sql';
+import type { ExprNode, FilterExpr, Query as QueryType } from '@uwdata/mosaic-sql';
 import { Query, ScalarSubqueryNode, and, avg, count, div, eq, filterPushdown, gt, literal, or, row_number, sql, sum } from '@uwdata/mosaic-sql';
 import { clausePoint } from '../src/index.js';
 import { comparePreagg } from './util/compare-preagg.js';
@@ -95,5 +95,28 @@ describe('Pre-aggregation of verbatim SQL', () => {
     const ratio: FilteredQuery = (f = []) => events()
       .select({ m: sql`${sum('price')} / ${count()}` }).where(f);
     expect(await comparePreagg(load, ratio, day)).toBe('optimized');
+  });
+});
+
+describe('Pre-aggregation of window functions', () => {
+  const ranked = (rank: ExprNode): FilteredQuery => (f = []) => events()
+    .select({ id: 'id', p: avg('price'), rank }).groupby('id').where(f).orderby('id');
+
+  it.each<[string, FilteredQuery]>([
+    ['a window function', ranked(row_number().orderby('id'))],
+    ['a verbatim window function', ranked(sql`row_number() OVER (ORDER BY id)`)],
+    ['an interpolated window aggregate', (f = []) => events()
+      .select({ m: sql`${sum('price')} OVER ()` }).where(f)]
+  ])('does not optimize %s without aggregate inputs', async (_, query) => {
+    expect(await comparePreagg(load, query, device())).toBe('unsupported');
+  });
+
+  it.each<[string, FilteredQuery]>([
+    ['with aggregate inputs', ranked(row_number().orderby(count(), 'id'))],
+    ['within a scalar subquery', ranked(new ScalarSubqueryNode(
+      events().select({ r: row_number().orderby('id') }).limit(1)))],
+    ['within a verbatim subquery', ranked(sql`(SELECT row_number() OVER (ORDER BY id) FROM events LIMIT 1)`)]
+  ])('optimizes window functions %s', async (_, query) => {
+    expect(await comparePreagg(load, query, device())).toBe('optimized');
   });
 });
