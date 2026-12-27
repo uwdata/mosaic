@@ -5490,7 +5490,6 @@
     },
     "DensityAreaXOptions": {
       "additionalProperties": false,
-      "description": "",
       "properties": {
         "stack": {
           "anyOf": [
@@ -5520,7 +5519,6 @@
     },
     "DensityAreaYOptions": {
       "additionalProperties": false,
-      "description": "",
       "properties": {
         "stack": {
           "anyOf": [
@@ -5547,7 +5545,6 @@
     },
     "DensityDotXOptions": {
       "additionalProperties": false,
-      "description": "",
       "properties": {
         "type": {
           "const": "dotX",
@@ -5567,7 +5564,6 @@
     },
     "DensityDotYOptions": {
       "additionalProperties": false,
-      "description": "",
       "properties": {
         "type": {
           "description": "The basic mark type to use to render 1D density values. Defaults to an areaY mark; lineY, dot, and text marks are also supported.",
@@ -5592,7 +5588,6 @@
     },
     "DensityLineXOptions": {
       "additionalProperties": false,
-      "description": "",
       "properties": {
         "type": {
           "const": "lineX",
@@ -5611,7 +5606,6 @@
     },
     "DensityLineYOptions": {
       "additionalProperties": false,
-      "description": "",
       "properties": {
         "type": {
           "const": "lineY",
@@ -5630,7 +5624,6 @@
     },
     "DensityTextXOptions": {
       "additionalProperties": false,
-      "description": "",
       "properties": {
         "type": {
           "const": "textX",
@@ -5649,7 +5642,6 @@
     },
     "DensityTextYOptions": {
       "additionalProperties": false,
-      "description": "",
       "properties": {
         "type": {
           "description": "The basic mark type to use to render 1D density values. Defaults to an areaY mark; lineY, dot, and text marks are also supported.",
@@ -5669,9 +5661,25 @@
         "TextXX"
       ]
     },
+    "DensityX": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/DensityX1"
+        },
+        {
+          "$ref": "#/definitions/DensityX2"
+        },
+        {
+          "$ref": "#/definitions/DensityX3"
+        },
+        {
+          "$ref": "#/definitions/DensityX4"
+        }
+      ],
+      "description": "The densityX mark."
+    },
     "DensityX1": {
       "additionalProperties": false,
-      "description": "The densityX mark.",
       "type": "object",
       "x-base-names": [
         "DensityXBase",
@@ -5680,7 +5688,6 @@
     },
     "DensityX2": {
       "additionalProperties": false,
-      "description": "The densityX mark.",
       "type": "object",
       "x-base-names": [
         "DensityXBase",
@@ -5689,7 +5696,6 @@
     },
     "DensityX3": {
       "additionalProperties": false,
-      "description": "The densityX mark.",
       "type": "object",
       "x-base-names": [
         "DensityXBase",
@@ -5698,7 +5704,6 @@
     },
     "DensityX4": {
       "additionalProperties": false,
-      "description": "The densityX mark.",
       "type": "object",
       "x-base-names": [
         "DensityXBase",
@@ -5707,7 +5712,6 @@
     },
     "DensityXBase": {
       "additionalProperties": false,
-      "description": "",
       "properties": {
         "mark": {
           "const": "densityX",
@@ -5724,9 +5728,25 @@
         "Density1DOptions"
       ]
     },
+    "DensityY": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/DensityY1"
+        },
+        {
+          "$ref": "#/definitions/DensityY2"
+        },
+        {
+          "$ref": "#/definitions/DensityY3"
+        },
+        {
+          "$ref": "#/definitions/DensityY4"
+        }
+      ],
+      "description": "The densityY mark."
+    },
     "DensityY1": {
       "additionalProperties": false,
-      "description": "The densityY mark.",
       "type": "object",
       "x-base-names": [
         "DensityYBase",
@@ -5735,7 +5755,6 @@
     },
     "DensityY2": {
       "additionalProperties": false,
-      "description": "The densityY mark.",
       "type": "object",
       "x-base-names": [
         "DensityYBase",
@@ -5744,7 +5763,6 @@
     },
     "DensityY3": {
       "additionalProperties": false,
-      "description": "The densityY mark.",
       "type": "object",
       "x-base-names": [
         "DensityYBase",
@@ -5753,7 +5771,6 @@
     },
     "DensityY4": {
       "additionalProperties": false,
-      "description": "The densityY mark.",
       "type": "object",
       "x-base-names": [
         "DensityYBase",
@@ -5762,7 +5779,6 @@
     },
     "DensityYBase": {
       "additionalProperties": false,
-      "description": "",
       "properties": {
         "mark": {
           "const": "densityY",
@@ -12007,28 +12023,10 @@
           "$ref": "#/definitions/Density"
         },
         {
-          "$ref": "#/definitions/DensityX1"
+          "$ref": "#/definitions/DensityX"
         },
         {
-          "$ref": "#/definitions/DensityX2"
-        },
-        {
-          "$ref": "#/definitions/DensityX3"
-        },
-        {
-          "$ref": "#/definitions/DensityX4"
-        },
-        {
-          "$ref": "#/definitions/DensityY1"
-        },
-        {
-          "$ref": "#/definitions/DensityY2"
-        },
-        {
-          "$ref": "#/definitions/DensityY3"
-        },
-        {
-          "$ref": "#/definitions/DensityY4"
+          "$ref": "#/definitions/DensityY"
         },
         {
           "$ref": "#/definitions/Dot"

@@ -1,7 +1,6 @@
 /** Run with `pnpm collect-types` */
 
 import type { InterJobState } from './config.js';
-import { MarksContext } from './conversion/MarksContext.js';
 import { Orchestrator } from './orchestrator.js';
 
 const SPEC_DIR = '../spec';
@@ -26,20 +25,6 @@ Orchestrator.fromConfig({
   tsconfig: `${SPEC_DIR}/tsconfig.json`,
   output: 'mosaic-schema-python.json',
   jobs: [
-    /**
-     * Tip: front-load with fancy stuff.
-     *
-     * If later jobs reference the same definition (by the original id), they will use the modified
-     * version from an earlier job. This doesn't require any handling of merging definitions.
-     */
-    {
-      path: 'PlotMark.ts',
-      rootNames: ['PlotMark'],
-      hooks: {
-        afterNodesParsed: ([{ type }]) =>
-          new MarksContext({ logging: 'none' }).collect(type).expandBases().finish(),
-      },
-    },
     {
       path: 'Spec.ts',
       /**
@@ -53,7 +38,7 @@ Orchestrator.fromConfig({
        * }
        * ```
        */
-      rootNames: ['SpecHead', 'SpecComponent'],
+      rootNames: ['PlotMark', 'SpecHead', 'SpecComponent'],
     },
   ],
   expose: 'all',
