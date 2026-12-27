@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExprNode, FilterExpr, Query as QueryType } from '@uwdata/mosaic-sql';
-import { Query, ScalarSubqueryNode, and, avg, column, corr, count, div, eq, filterPushdown, gt, literal, mul, or, round, row_number, sql, star, stddev, sum } from '@uwdata/mosaic-sql';
+import { Query, ScalarSubqueryNode, and, avg, column, corr, count, div, eq, filterPushdown, gt, literal, mul, or, row_number, sql, star, stddev, sum } from '@uwdata/mosaic-sql';
 import { clauseInterval, clausePoint } from '../src/index.js';
 import { comparePreagg } from './util/compare-preagg.js';
 
@@ -77,6 +77,56 @@ describe('Pre-aggregation of filters', () => {
     ['no clause', () => events().select({ n: count() })]
   ])('does not optimize filters in %s', async (_, query) => {
     expect(await comparePreagg(load, query, id(1), device())).toBe('unsupported');
+  });
+});
+
+describe('Pre-aggregation of queries with side inputs', () => {
+  const tables = `${load};
+    CREATE TABLE dims AS SELECT * FROM (VALUES (1), (2)) t(id);
+    UPDATE events SET price = 40 WHERE device = 'mobile'`;
+  const clauses = () => [
+    device(),
+    clausePoint(sql`upper("device")`, 'DESKTOP', { source: A })
+  ];
+  const base = (f: FilterExpr) => events().select('id', 'device', 'price').where(f);
+  const dims = () => Query.from('dims').select('id');
+  const meanOf = (table: string) => new ScalarSubqueryNode(Query.from(table).select({ p: avg('price') }));
+
+  it.each<[string, FilteredQuery]>([
+    ['another table read by a subquery', (f = []) => Query.with({ e: base(f), d: dims() })
+      .from('e').select({ n: count() }).where(sql`id IN (SELECT id FROM d)`)],
+    ['an unused CTE of another table', (f = []) => Query.with({ e: base(f), d: dims() })
+      .from('e').select({ n: count() })],
+    ['an unused filtered CTE', (f = []) => Query.with({ e: base(f) })
+      .from('events').select({ n: count() }).where(f)],
+    ['an unfiltered subquery of the same table', (f = []) => Query.with({ e: base(f), all: base([]) })
+      .from('e').select({ n: count() }).where(gt('price', meanOf('all')))]
+  ])('optimizes %s', async (_, query) => {
+    for (const clause of clauses()) {
+      expect(await comparePreagg(tables, query, clause)).toBe('optimized');
+    }
+  });
+
+  it.each<[string, FilteredQuery]>([
+    ['a union with another table', (f = []) => Query
+      .from(Query.unionAll(events().select('id').where(f), dims())).select({ n: count() })],
+    ['a subquery of a filtered CTE', (f = []) => Query.with({ e: base(f) })
+      .from('events').select({ n: count() }).where(f, gt('price', meanOf('e')))],
+    ['a verbatim subquery of a filtered CTE', (f = []) => Query.with({ e: base(f) })
+      .from('events').select({ n: count() }).where(f, sql`price > (SELECT avg(price) FROM "e")`)],
+    ['a total of the same CTE', (f = []) => Query.with({ e: base(f) })
+      .from('e').select({ id: 'id', p: div(sum('price'), meanOf('e')) }).groupby('id').orderby('id')],
+    ['a subquery of a derived CTE', (f = []) => Query
+      .with({ e: base(f), m: Query.from('e').select({ p: avg('price') }) })
+      .from('e').select({ n: count() }).where(sql`price > (SELECT p FROM m)`)],
+    ['a filter only in an unused CTE', (f = []) => Query.with({ e: base(f) })
+      .from('events').select({ n: count() })],
+    ['a filter only in a subquery', (f = []) => Query.with({ e: base(f) })
+      .from('events').select({ n: count() }).where(sql`id IN (SELECT id FROM e)`)]
+  ])('does not optimize %s', async (_, query) => {
+    for (const clause of clauses()) {
+      expect(await comparePreagg(tables, query, clause)).toBe('unsupported');
+    }
   });
 });
 
@@ -189,7 +239,7 @@ describe('Pre-aggregation of mean-centered aggregates', () => {
 
   it.each<[string, FilteredQuery]>([
     ['an aliased table', (f = []) => Query
-      .from({ e: 'events' }).select({ s: stddev(price), c: round(corr(price, day), 10) }).where(f)],
+      .from({ e: 'events' }).select({ s: stddev(price), c: corr(price, day) }).where(f)],
     ['an aliased table within an expression', (f = []) => Query
       .from({ e: 'events' }).select({ s: stddev(mul(price, 2)) }).where(f)],
     ['an aliased table of a CTE', (f = []) => Query
