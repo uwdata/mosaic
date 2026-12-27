@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ExprNode, FilterExpr, Query as QueryType } from '@uwdata/mosaic-sql';
-import { Query, ScalarSubqueryNode, and, avg, count, div, eq, filterPushdown, gt, literal, or, row_number, sql, sum } from '@uwdata/mosaic-sql';
-import { clausePoint } from '../src/index.js';
+import { Query, ScalarSubqueryNode, and, avg, count, div, eq, filterPushdown, gt, literal, or, row_number, sql, star, sum } from '@uwdata/mosaic-sql';
+import { clauseInterval, clausePoint } from '../src/index.js';
 import { comparePreagg } from './util/compare-preagg.js';
 
 type FilteredQuery = (filter?: FilterExpr) => QueryType;
@@ -125,5 +125,60 @@ describe('Pre-aggregation of window functions', () => {
     ['within a verbatim subquery', ranked(sql`(SELECT row_number() OVER (ORDER BY id) FROM events LIMIT 1)`)]
   ])('optimizes window functions %s', async (_, query) => {
     expect(await comparePreagg(load, query, device())).toBe('optimized');
+  });
+});
+
+describe('Pre-aggregation of set operations over stars', () => {
+  it.each([
+    ['renamed', star(null, { rename: { device: 'd' } })],
+    ['replaced', star(null, { replace: { device: literal('desktop') } })],
+    ['excluded', star(null, { exclude: ['device'] })]
+  ])('optimizes %s columns', async (_, select) => {
+    const input = (f: FilterExpr) => events().select(select).where(f);
+    const query: FilteredQuery = (f = []) => Query
+      .from(Query.unionAll(input(f), input(f))).select({ s: sum('id') });
+    expect(await comparePreagg(load, query, device())).toBe('optimized');
+  });
+});
+
+describe('Pre-aggregation of verbatim selection fields', () => {
+  const field = sql`CASE WHEN "price" > 3 THEN 'high' ELSE 'low' END`;
+  const high = () => clausePoint(field, 'high', { source: A });
+  const interval = () => clauseInterval(sql`"price" * 2`, [4, 13], {
+    source: A,
+    scale: { type: 'identity', domain: [0, 20], range: [0, 20] }
+  });
+  const sumOf = (cte: QueryType, col: string) =>
+    Query.with({ b: cte }).from('b').select({ s: sum(col) });
+
+  it.each<[string, FilteredQuery]>([
+    ['omits the column', (f = []) => sumOf(events().select('id').where(f), 'id')],
+    ['redefines the column', (f = []) => sumOf(
+      events().select({ price: sql`price / 10`, id: 'id' }).where(f), 'id')],
+    ['selects all columns', (f = []) => sumOf(events().select('*').where(f), 'id')],
+    ['uses the pushed column name', (f = []) => sumOf(
+      events().select({ __active0: 'id' }).where(f), '__active0')],
+    ['aggregates', (f = []) => sumOf(
+      events().select({ id: 'id', n: count() }).groupby('id').where(f), 'n')],
+    ['reads another CTE', (f = []) => Query
+      .with({ a: events().select('id', 'day').where(f), b: Query.from('a').select('id') })
+      .from('b').select({ s: sum('id') })],
+    ['is a set operation', (f = []) => sumOf(Query.unionAll(
+      events().select('id').where(f), events().select({ id: 'day' }).where(f)), 'id')],
+    ['is a set operation over stars', (f = []) => sumOf(Query.unionAll(
+      events().select('*').where(f), events().select('*').where(f)), 'id')],
+    ['is unfiltered', (f = []) => Query
+      .with({ b: events().select({ price: sql`price / 2`, id: 'id' }) })
+      .from('b').select({ s: sum('id') }).where(f)]
+  ])('optimizes a CTE that %s', async (_, query) => {
+    expect(await comparePreagg(load, query, high())).toBe('optimized');
+    expect(await comparePreagg(load, query, interval())).toBe('optimized');
+  });
+
+  it('does not optimize a filter between subqueries', async () => {
+    const query: FilteredQuery = (f = []) => Query
+      .with({ a: events().select({ price: sql`price / 2`, id: 'id' }), b: Query.from('a').select('id').where(f) })
+      .from('b').select({ s: sum('id') });
+    expect(await comparePreagg(load, query, high())).toBe('unsupported');
   });
 });
