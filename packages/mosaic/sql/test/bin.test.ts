@@ -48,9 +48,9 @@ describe('Binning transforms', () => {
       const cases = [
         [0, 100, 10], [3, 10, 10], [50, 100, 10], [-20, 17, 10],
         [0, 25, 5], [6, 12, 5], [0, 2000, 20], [7, 107, 100],
-        [100000, 100400, 100], [-1001, -601, 1000], [0, 20, 4]
+        [3800, 4200, 100], [-1001, -601, 1000], [0, 20, 4]
       ];
-      for (const type of ['DOUBLE', 'DECIMAL(18,6)']) {
+      for (const type of ['DOUBLE', 'FLOAT', 'DECIMAL(18,6)']) {
         for (const [lo, hi, inv] of cases) {
           const step = 1 / inv;
           const extent: [number, number] = [lo / inv, hi / inv];
@@ -71,9 +71,23 @@ describe('Binning transforms', () => {
     it('keeps values below a bin edge in the lower bin', async () => {
       const expr = binHistogram('v', [0, 1], { step: 0.1 });
       const rows = await queryFixture(
-        `SELECT ${expr} AS b FROM (VALUES (0.2999999999::DOUBLE), (0.69999999::DOUBLE)) AS t(v)`
+        `SELECT ${expr} AS b FROM (VALUES (0.29999::DOUBLE), (0.69999::DOUBLE)) AS t(v)`
       );
       expect(rows.map(r => +Number(r.b).toPrecision(12))).toEqual([0.2, 0.6]);
+    });
+
+    it('bins values that are large relative to the step', async () => {
+      for (const [lo, inv] of [[10000000, 10], [-1224200, 10000], [100000, 100]]) {
+        const expr = binHistogram('v', [lo / inv, (lo + 100) / inv], { step: 1 / inv });
+        for (const offset of [0, 0.5, 0.99]) {
+          const rows = await queryFixture(
+            `SELECT k::INTEGER AS k, ${expr} AS b
+            FROM (SELECT k, (k + ${offset})::DOUBLE / ${inv} AS v FROM range(${lo}, ${lo + 101}) AS r(k))`
+          );
+          expect(rows.map(r => Math.round(Number(r.b) * inv) - Number(r.k)))
+            .toEqual(rows.map(() => 0));
+        }
+      }
     });
 
     it('uses an exact step without nice extents', async () => {
@@ -96,11 +110,11 @@ describe('Binning transforms', () => {
     it('creates non-linear bins', async () => {
       const log10 = scaleTransform<number>({ type: 'log', base: 10 })!;
       await expect(binHistogram('num1', [1, 1000], { steps: 5 }, log10))
-        .toBeValidExpr('(10 ** floor(((sign("num1") * log(abs(nullif("num1", 0)))) + 2.6645352591003757e-15)))');
+        .toBeValidExpr('(10 ** floor(((sign("num1") * log(abs(nullif("num1", 0)))) + 7.152557373046875e-7)))');
 
       const log2 = scaleTransform<number>({ type: 'log', base: 2 })!;
       await expect(binHistogram('num1', [1, 64], { steps: 10 }, log2))
-        .toBeValidExpr('(2 ** floor(((sign("num1") * (ln(abs(nullif("num1", 0))) / ln(2))) + 5.329070518200751e-15)))');
+        .toBeValidExpr('(2 ** floor(((sign("num1") * (ln(abs(nullif("num1", 0))) / ln(2))) + 0.000001430511474609375)))');
     });
 
     it('creates log bins for values below one', async () => {
@@ -141,6 +155,14 @@ describe('Binning transforms', () => {
           const { min, steps } = binSpec(k / inv, (k + 50) / inv, { step });
           expect([Math.round(min * inv), steps]).toEqual([k, 50]);
         }
+      }
+    });
+
+    it('does not add bins for single precision extents', () => {
+      for (let k = 1; k <= 400; ++k) {
+        expect(binSpec(0, Math.fround(k / 10), { step: 0.1 }).steps).toBe(k);
+        const { min } = binSpec(Math.fround(k / 10), k / 10 + 5, { step: 0.1 });
+        expect(Math.round(min * 10)).toBe(k);
       }
     });
 

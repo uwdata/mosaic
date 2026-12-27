@@ -34,7 +34,10 @@ export interface BinOptions {
  * @param step The bin step interval.
  */
 export function binTolerance(min: number, max: number, step: number) {
-  return Math.max(Math.abs(min), Math.abs(max)) / step * 2 ** -50;
+  const ratio = Math.max(Math.abs(min), Math.abs(max)) / step;
+  // 2^-22 covers FLOAT columns, but grows to whole bins when values are large
+  // relative to the step, so cap it without dropping below DOUBLE error (2^-50)
+  return Math.max(ratio * 2 ** -50, Math.min(ratio * 2 ** -22, 1e-3));
 }
 
 /**
