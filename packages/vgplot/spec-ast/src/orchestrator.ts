@@ -74,6 +74,8 @@ export class Orchestrator {
       state = this.afterEachJob(state);
     }
     state = this.afterAllJobs(state);
+    // TODO @dangotbanned: remove all of the hooks we don't need now
+    state.set('extra', parser.seenBases.values().toArray());
 
     const formatted = generator.formatDefinitions(state.values().flatMap(identity).toArray());
     const formattedAfter = this.afterFormat(formatted);

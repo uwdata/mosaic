@@ -1,10 +1,10 @@
 // oxlint-disable no-bitwise
 import * as tsg from 'ts-json-schema-generator';
+import { SyntaxKind } from 'typescript/ast';
 
 import { AnnotatedNodeParser } from './AnnotatedNodeParser.js';
 import type { UpstreamConfig } from './config.js';
 import { InterfaceAndClassNodeParser } from './InterfaceAndClassNodeParser.js';
-import { assertType } from './narrow.js';
 
 /**
  * The TypeScript API only hands out handles to the declarations of a symbol. This resolves them to
@@ -87,8 +87,37 @@ class ImportTypeNodeParser implements tsg.SubNodeParser {
   }
 }
 
+const MAYBE_GENERIC = new Set<tsg.ts.SyntaxKind>([
+  SyntaxKind.InterfaceDeclaration,
+  SyntaxKind.TypeAliasDeclaration,
+]);
+
+type SupportsTypeParameters = tsg.ts.InterfaceDeclaration | tsg.ts.TypeAliasDeclaration;
+
+function hasTypeParameters(node: tsg.ts.Node): boolean {
+  return (
+    MAYBE_GENERIC.has(node.kind) &&
+    Boolean((node as SupportsTypeParameters)?.typeParameters?.length)
+  );
+}
+
+/**
+ * Overrides `expose: 'all'` to exclude generic definitions.
+ *
+ * In practice, it means that we avoid definitions like `Record<string,any>`,
+ * `Unary<TransformField>`.
+ */
+class ExposeNodeParser extends tsg.ExposeNodeParser {
+  createType(node: tsg.ts.Node, context: tsg.Context, reference?: tsg.ReferenceType): tsg.BaseType {
+    const baseType = this.subNodeParser.createType(node, context, reference);
+    return node.kind === SyntaxKind.TypeLiteral || hasTypeParameters(node)
+      ? baseType
+      : new tsg.DefinitionType(this.getDefinitionName(node, context), baseType);
+  }
+}
+
 interface ParserNamespace {
-  withExpose(parser: tsg.SubNodeParser): tsg.ExposeNodeParser;
+  withExpose(parser: tsg.SubNodeParser): ExposeNodeParser;
   withJsDoc(parser: tsg.SubNodeParser): AnnotatedNodeParser;
   withJsDocTypes(parser: tsg.TypeParser): tsg.AnnotatedTypeParser;
 }
@@ -105,7 +134,7 @@ function createParserNamespace(
     fullDescription,
   );
   return {
-    withExpose: (parser) => new tsg.ExposeNodeParser(checker, parser, expose, jsDoc),
+    withExpose: (parser) => new ExposeNodeParser(checker, parser, expose, jsDoc),
     withJsDoc: (parser) => new AnnotatedNodeParser(parser, annotations, program),
     withJsDocTypes: (parser) => new tsg.AnnotatedTypeParser(parser, annotations),
   };
@@ -123,7 +152,11 @@ export class ChainNodeParser extends tsg.ChainNodeParser {
     if (bases.length) {
       const names: string[] = [];
       for (const base of bases) {
-        assertType(base, tsg.DefinitionType);
+        // HACK @dangotbanned: Prevents a generic base from being re-exposed
+        // Currently only hit by things like `interface Meta extends Record<string, any>`
+        if (!(base instanceof tsg.DefinitionType)) {
+          return type;
+        }
         const name = base.getName();
         names.push(name);
         if (!this.seenBases.has(name)) {
@@ -180,15 +213,6 @@ export function createParser(
   const typeAliasParser = ns.withExpose(
     ns.withJsDoc(new tsg.TypeAliasNodeParser(typeChecker, chainNodeParser)),
   );
-  /**
-   * TODO dangotbanned: Override `withPropertyNamesAnnotation`.
-   *
-   * The chain of `createType` -> `getBaseTypes` creates the `ObjectType` mid-call to
-   * `withPropertyNamesAnnotation`.
-   *
-   * Doing the `getBaseTypes` -> `x-base-names` dance there will work for the entire schema, rather
-   * than special cases some subsets.
-   */
   const interfaceParser = ns.withExpose(
     ns.withJsDoc(
       new InterfaceAndClassNodeParser(

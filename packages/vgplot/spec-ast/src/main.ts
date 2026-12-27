@@ -1,10 +1,7 @@
 /** Run with `pnpm collect-types` */
 
-import type * as tsg from 'ts-json-schema-generator';
-
-import type { InterJobState, Roots } from './config.js';
+import type { InterJobState } from './config.js';
 import { MarksContext } from './conversion/MarksContext.js';
-import { iterDescendants } from './ir/iter.js';
 import { Orchestrator } from './orchestrator.js';
 
 const SPEC_DIR = '../spec';
@@ -22,12 +19,6 @@ function logJobEnd(state: InterJobState): InterJobState {
     .join('\n');
   console.log(`Finished job '${jobPath}'\n${visualize}`);
   return state;
-}
-
-export function logParsed(roots: Roots): tsg.BaseType[] {
-  console.log('Parsed:');
-  // oxlint-disable-next-line unicorn/no-console-spaces
-  return roots.map(({ type }) => (console.log(' ', type), type));
 }
 
 Orchestrator.fromConfig({
@@ -49,25 +40,6 @@ Orchestrator.fromConfig({
           new MarksContext({ logging: 'none' }).collect(type).expandBases().finish(),
       },
     },
-    /**
-     * Remaining jobs are to collect everything that `PlotMark` doesn't reference
-     *
-     * ## Legend
-     *
-     * Extends `PlotLegend` with 1 field
-     *
-     * ## Plot
-     *
-     * Extends `PlotAttributes` with 1 field (inherits 200+)
-     *
-     * ### PlotInteractor
-     *
-     * All but `Highlight` extend _something_, many share a base
-     *
-     * ## DataDefinition
-     *
-     * Some union members share `DataBaseOptions`
-     */
     {
       path: 'Spec.ts',
       /**
@@ -81,24 +53,7 @@ Orchestrator.fromConfig({
        * }
        * ```
        */
-      rootNames: ['SpecHead', 'DataDefinition', 'SpecComponent'],
-
-      hooks: {
-        afterNodesParsed: (roots) => {
-          const results = new Map(roots.map(({ type }) => [type.getName(), type]));
-          const dataDefn = results.get('DataDefinition');
-          if (!dataDefn) {
-            throw new Error(`'DataDefinition' missing in: ${results}`);
-          }
-          console.log('DataDefinition');
-          // TODO @dangotbanned: Don't need to go this deep, stop before `ObjectProperty`
-          iterDescendants(dataDefn)
-            .map((t) => console.log(t))
-            .toArray();
-
-          return results.values().toArray();
-        },
-      },
+      rootNames: ['SpecHead', 'SpecComponent'],
     },
   ],
   expose: 'all',
