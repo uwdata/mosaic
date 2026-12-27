@@ -4,6 +4,7 @@ import * as tsg from 'ts-json-schema-generator';
 import { AnnotatedNodeParser } from './AnnotatedNodeParser.js';
 import type { UpstreamConfig } from './config.js';
 import { InterfaceAndClassNodeParser } from './InterfaceAndClassNodeParser.js';
+import { assertType } from './narrow.js';
 
 /**
  * The TypeScript API only hands out handles to the declarations of a symbol. This resolves them to
@@ -88,7 +89,7 @@ class ImportTypeNodeParser implements tsg.SubNodeParser {
 
 interface ParserNamespace {
   withExpose(parser: tsg.SubNodeParser): tsg.ExposeNodeParser;
-  withJsDoc(parser: tsg.SubNodeParser): tsg.AnnotatedNodeParser;
+  withJsDoc(parser: tsg.SubNodeParser): AnnotatedNodeParser;
   withJsDocTypes(parser: tsg.TypeParser): tsg.AnnotatedTypeParser;
 }
 
@@ -108,6 +109,39 @@ function createParserNamespace(
     withJsDoc: (parser) => new AnnotatedNodeParser(parser, annotations, program),
     withJsDocTypes: (parser) => new tsg.AnnotatedTypeParser(parser, annotations),
   };
+}
+
+export class ChainNodeParser extends tsg.ChainNodeParser {
+  /** Stores every base definition for use after we've finished parsing everything. */
+  readonly seenBases = new Map<string, tsg.DefinitionType>();
+  constructor(typeChecker: tsg.tsApi.Checker, nodeParsers: tsg.SubNodeParser[] = []) {
+    super(typeChecker, nodeParsers);
+  }
+
+  rewriteBaseTypes(type: tsg.ObjectType): tsg.AnnotatedType | tsg.ObjectType {
+    const bases = type.getBaseTypes();
+    if (bases.length) {
+      const names: string[] = [];
+      for (const base of bases) {
+        assertType(base, tsg.DefinitionType);
+        const name = base.getName();
+        names.push(name);
+        if (!this.seenBases.has(name)) {
+          this.seenBases.set(name, base);
+        }
+      }
+      const withoutBases = new tsg.ObjectType(
+        type.getId(),
+        [],
+        type.getProperties(),
+        type.getAdditionalProperties(),
+        type.getNonPrimitive(),
+        type.hasNumericIndex(),
+      );
+      return new tsg.AnnotatedType(withoutBases, { 'x-base-names': names }, false);
+    }
+    return type;
+  }
 }
 
 /**
@@ -130,9 +164,9 @@ export function createParser(
   program: tsg.tsApi.Program,
   config: UpstreamConfig,
   augmentor?: tsg.ParserAugmentor,
-): tsg.ChainNodeParser {
+): ChainNodeParser {
   const typeChecker = program.getProject().checker;
-  const chainNodeParser = new tsg.ChainNodeParser(typeChecker, []);
+  const chainNodeParser = new ChainNodeParser(typeChecker, []);
   const typeParser = tsg.createTypeParser(program, config, chainNodeParser);
   const { additionalProperties } = config;
   const ns = createParserNamespace(program, typeChecker, config);
@@ -157,7 +191,14 @@ export function createParser(
    */
   const interfaceParser = ns.withExpose(
     ns.withJsDoc(
-      new InterfaceAndClassNodeParser(typeChecker, chainJsDoc, additionalProperties, typeJsDoc),
+      new InterfaceAndClassNodeParser(
+        typeChecker,
+        chainJsDoc,
+        additionalProperties,
+        typeJsDoc,
+        (type) => chainNodeParser.rewriteBaseTypes(type),
+        program,
+      ),
     ),
   );
   const typeLiteralParser = ns.withExpose(

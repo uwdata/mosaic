@@ -1,11 +1,17 @@
-import {
-  AnnotatedType,
-  InterfaceAndClassNodeParser as BaseParser,
-  ObjectType,
-} from 'ts-json-schema-generator';
+import { InterfaceAndClassNodeParser as BaseParser, ObjectType } from 'ts-json-schema-generator';
 import type * as tsg from 'ts-json-schema-generator';
 
 export class InterfaceAndClassNodeParser extends BaseParser {
+  constructor(
+    typeChecker: tsg.tsApi.Checker,
+    childNodeParser: tsg.NodeParser,
+    additionalProperties: boolean,
+    typeParser: tsg.TypeParser,
+    readonly rewriteBaseTypes: (type: tsg.ObjectType) => tsg.AnnotatedType | tsg.ObjectType,
+    private readonly program: tsg.tsApi.Program,
+  ) {
+    super(typeChecker, childNodeParser, additionalProperties, typeParser);
+  }
   withPropertyNamesAnnotation(
     node: tsg.ts.InterfaceDeclaration | tsg.ts.ClassDeclaration,
     context: tsg.Context,
@@ -13,12 +19,12 @@ export class InterfaceAndClassNodeParser extends BaseParser {
   ): tsg.BaseType {
     const type = super.withPropertyNamesAnnotation(node, context, objectType);
     if (type instanceof ObjectType) {
-      const bases = type.getBaseTypes();
-      if (bases.length) {
-        /** TODO @dangotbanned: follow these and remove the actual base types */
-        const annotations = { 'x-base-names': bases.map((t) => t.getName()) };
-        return new AnnotatedType(objectType, annotations, false);
+      // Avoid rewriting nodes originating from files we don't own
+      const sourceFile = node.getSourceFile();
+      if (sourceFile.isDeclarationFile && this.program.isSourceFileDefaultLibrary(sourceFile)) {
+        return type;
       }
+      return this.rewriteBaseTypes(type);
     }
     return type;
   }

@@ -6,6 +6,7 @@ import { formatSyntaxKind } from 'typescript/ast';
 import type { Program } from 'typescript/sync';
 
 import { toJSON } from './to-json.js';
+import type { ChainNodeParser } from './ts-json-schema-generator-factory-parser.js';
 
 type RequireKeys = 'definitions' | '$schema';
 
@@ -13,9 +14,10 @@ type Schema = Required<Pick<tsg.Schema, RequireKeys>> & Omit<tsg.Schema, Require
 
 export class SchemaGenerator extends tsg.SchemaGenerator {
   declare protected readonly config: tsg.Config;
+  declare protected readonly nodeParser: ChainNodeParser;
   constructor(
     program: Program,
-    nodeParser: tsg.NodeParser,
+    nodeParser: ChainNodeParser,
     typeFormatter: tsg.TypeFormatter,
     config: tsg.Config,
     ownsProgram = false,
@@ -23,7 +25,7 @@ export class SchemaGenerator extends tsg.SchemaGenerator {
     super(program, nodeParser, typeFormatter, config, ownsProgram);
   }
 
-  get parser(): tsg.NodeParser {
+  get parser(): ChainNodeParser {
     return this.nodeParser;
   }
 
