@@ -18,7 +18,7 @@ async function queryRows(
   });
   await mc.exec(load);
   const sel = Selection.crossfilter();
-  let rows: unknown[] = [];
+  let rows: object[] = [];
   const client = new TestClient(null, sel, {
     query,
     queryResult(data: Iterable<object>) {
@@ -39,9 +39,15 @@ async function queryRows(
   return { rows, outcome };
 }
 
+// pre-aggregation reorders floating point arithmetic
+function approximate(row: object) {
+  return Object.fromEntries(Object.entries(row).map(([key, value]) =>
+    [key, Number.isFinite(value) ? expect.closeTo(value, 10) : value]));
+}
+
 /**
  * Apply selection clauses to a client with and without pre-aggregation, and
- * expect the same rows. Query results must have a deterministic order.
+ * expect the same rows, up to floating point error. Query results must have a deterministic order.
  * @returns Whether the final update was pre-aggregated, unsupported, or
  *  fell back due to a failed build.
  */
@@ -52,7 +58,7 @@ export async function comparePreagg(
 ): Promise<Outcome> {
   const direct = await queryRows(false, load, query, clauses);
   const preagg = await queryRows(true, load, query, clauses);
-  expect(preagg.rows).toEqual(direct.rows);
+  expect(preagg.rows).toEqual(direct.rows.map(approximate));
   expect(direct.rows.length).toBeGreaterThan(0);
   return preagg.outcome;
 }
