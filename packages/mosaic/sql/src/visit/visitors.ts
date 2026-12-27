@@ -1,6 +1,7 @@
 import { type AggregateNode, aggregateNames } from '../ast/aggregate.js';
 import type { ColumnsNode } from '../ast/columns.js';
 import { type ColumnRefNode, ColumnNameRefNode } from '../ast/column-ref.js';
+import type { FragmentNode } from '../ast/fragment.js';
 import type { LiteralNode } from '../ast/literal.js';
 import type { ListNode } from '../ast/list.js';
 import type { SQLNode } from '../ast/node.js';
@@ -13,18 +14,71 @@ import { walk } from './walk.js';
 // regexp to match valid aggregate function names
 const aggrRegExp = new RegExp(`^(${aggregateNames.join('|')})$`);
 
-// regexp to tokenize sql text in order to find function calls
-// includes checks to avoid analyzing text within quoted strings
-// function call tokens will have a pattern like "name(".
-const funcRegExp = /(\\'|\\"|"(?:\\"|[^"])*"|'(?:\\'|[^'])*'|\w+\()/g;
+// regexp to tokenize sql text into quoted strings, function calls, and parens
+const tokenRegExp = /\\'|\\"|"(?:\\"|[^"])*"|'(?:\\'|[^'])*'|\b(\w+)\s*\(|[()]/g;
 
-// regexp to match window function calls with inline or named definitions
-const windowRegExp = /\)\s*over(\s*\(|\s+[\w"])/;
+// sticky regexps to inspect the text that follows a paren
+const subqueryRegExp = /\s*(?:select|with)\b/y;
+const windowRegExp = /\s*over(?:\s*\(|\s+[\w"])/y;
+const modifierRegExp = /\s*(?:filter|within\s+group)\s*\(/y;
 
-function hasVerbatimAggregate(s: string) {
-  return s
-    .split(funcRegExp)
-    .some(tok => tok.endsWith('(') && aggrRegExp.test(tok.slice(0, -1)));
+function matchesAt(regexp: RegExp, s: string, index: number) {
+  regexp.lastIndex = index;
+  return regexp.test(s);
+}
+
+/**
+ * Scan SQL text for aggregate and window function calls, ignoring the
+ * content of subqueries. An aggregate function called as a window function
+ * is not an aggregate, but aggregates within its arguments or window
+ * definition are.
+ */
+function scanText(text: string) {
+  const s = text.toLowerCase();
+  const calls: boolean[] = []; // open parens, true if an aggregate call
+  let aggregate = false;
+  let window = false;
+  let modifier = false;
+  let subquery = 0;
+
+  for (const match of s.matchAll(tokenRegExp)) {
+    const [token, name] = match;
+    const end = match.index + token.length;
+    if (token.endsWith('(')) {
+      if (subquery || matchesAt(subqueryRegExp, s, end)) {
+        ++subquery;
+      } else {
+        calls.push(modifier || aggrRegExp.test(name));
+      }
+      modifier = false;
+    } else if (token === ')') {
+      if (subquery) {
+        --subquery;
+        continue;
+      }
+      const isAggregate = calls.pop();
+      if (matchesAt(windowRegExp, s, end)) {
+        window = true;
+      } else if (isAggregate) {
+        modifier = matchesAt(modifierRegExp, s, end);
+        aggregate ||= !modifier;
+      }
+    }
+  }
+  return { aggregate: aggregate || calls.includes(true), window };
+}
+
+// fragment text with a stand-in for each interpolated expression
+function verbatimText(node: SQLNode): string {
+  return node.type === FRAGMENT ? (node as FragmentNode).spans.map(verbatimText).join('')
+    : node.type === VERBATIM ? `${node}`
+    : '0';
+}
+
+function textAggregates(node: SQLNode): number {
+  if (!scanText(`${node}`).aggregate) return 0;
+  if (scanText(verbatimText(node)).aggregate) return 2;
+  return (node as FragmentNode).spans.reduce((agg, span) => agg | isAggregateExpression(span), 0);
 }
 
 /**
@@ -36,7 +90,7 @@ function hasVerbatimAggregate(s: string) {
  *  Sets bit 1 if an AggregateFunction instance is found.
  *  Sets bit 2 if an aggregate embedded in verbatim text is found.
  */
-export function isAggregateExpression(root: SQLNode) {
+export function isAggregateExpression(root: SQLNode): number {
   let agg = 0;
   walk(root, (node, parent) => {
     switch (node.type) {
@@ -45,21 +99,9 @@ export function isAggregateExpression(root: SQLNode) {
         agg |= 1;
         return -1;
       case FRAGMENT:
-      case VERBATIM: {
-        let s = `${node}`.toLowerCase();
-
-        // strip away scalar subquery content
-        const sub = s.indexOf('(select ');
-        if (sub >= 0) s = s.slice(0, sub);
-
-        // exit if expression includes windowing
-        if (windowRegExp.test(s)) return -1;
-        if (hasVerbatimAggregate(s)) {
-          agg |= 2;
-          return -1;
-        }
+      case VERBATIM:
+        agg |= textAggregates(node);
         return 1; // don't recurse
-      }
       case SCALAR_SUBQUERY:
         return 1; // don't recurse
     }
@@ -71,8 +113,7 @@ export function isAggregateExpression(root: SQLNode) {
  * Indicate if the input AST contains a window function expression.
  * The string content of verbatim nodes is analyzed to try to identify
  * unparsed window function calls within SQL strings. Window functions
- * within scalar subquery nodes are ignored, but those within verbatim
- * subquery text are not.
+ * within scalar subqueries are ignored.
  * @param root The root of the AST to search.
  */
 export function isWindowExpression(root: SQLNode): boolean {
@@ -84,7 +125,7 @@ export function isWindowExpression(root: SQLNode): boolean {
         return -1;
       case FRAGMENT:
       case VERBATIM:
-        found ||= windowRegExp.test(`${node}`.toLowerCase());
+        found ||= scanText(`${node}`).window;
         return 1;
       case SCALAR_SUBQUERY:
         return 1;

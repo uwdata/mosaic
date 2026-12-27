@@ -98,6 +98,10 @@ describe('Visitor functions', () => {
     expect(isWindowExpression(sql`${row_number()} + 1`)).toBe(true);
     expect(isWindowExpression(sql`(SELECT max(a) FROM t) - lag(a) OVER (ORDER BY a)`)).toBe(true);
 
+    expect(isWindowExpression(sql`count(*) FILTER (WHERE a > 1) OVER ()`)).toBe(true);
+
+    expect(isWindowExpression(sql`(SELECT rank() OVER (ORDER BY a) FROM t LIMIT 1)`)).toBe(false);
+    expect(isWindowExpression(sql`') over ('`)).toBe(false);
     expect(isWindowExpression(column('over'))).toBe(false);
     expect(isWindowExpression(sum('a'))).toBe(false);
     expect(isWindowExpression(sql`sum(a) + overage`)).toBe(false);
@@ -152,4 +156,67 @@ describe('Verbatim aggregate detection', () => {
         .toBeValidQuery(`SELECT ${expr} AS "y", count(*) AS "x" FROM "t1"`);
     });
   }
+
+  it.each([
+    'max (num1)',
+    'MAX\n(num1)',
+    '(select max(num2) from t2) + sum(num1)',
+    'sum(num1) + (select max(num2) from t2)',
+    "(select max(num2) from t2 where txt1 <> ')') + sum(num1)",
+    'count(*) filter (where num1 > 1)',
+    'quantile_cont(0.5) within group (order by num1)',
+    'sum(sum(num1)) over ()',
+    'sum(num1) / sum(sum(num1)) over ()',
+    'row_number() over (order by count(*))',
+    'row_number() over (order by count (*))'
+  ])('finds aggregates in %j', text => {
+    expect(isAggregateExpression(asVerbatim(text))).toBe(2);
+  });
+
+  it.each([
+    'num1 / (\n  SELECT max(num1) FROM t1\n)',
+    'num1 / (select (max(num1)) from t1)',
+    'num1 / (with t as (select 1 as x) select max(x) from t)',
+    'exists(select max(num1) from t1)',
+    'num1 = any (select max(num1) from t1)',
+    'count_total * (num1 + 1)',
+    "'count (' || txt1",
+    '"count (x)"',
+    'avg (num1) over (partition by txt1)',
+    'count(*) filter (where num1 > 1) over ()'
+  ])('finds no aggregates in %j', text => {
+    expect(isAggregateExpression(asVerbatim(text))).toBe(0);
+  });
+
+  it('distinguishes interpolated aggregates from text', () => {
+    expect(isAggregateExpression(sql`row_number() OVER (ORDER BY ${count()})`)).toBe(1);
+    expect(isAggregateExpression(sql`${sum('num1')} / ${add(sql`count(*)`, 1)}`)).toBe(3);
+    expect(isAggregateExpression(sql`${sum('num1')} OVER ()`)).toBe(0);
+    expect(isAggregateExpression(sql`1 / ${new ScalarSubqueryNode(
+      Query.from('t1').select({ n: count() })
+    )}`)).toBe(0);
+  });
+
+  it('groups by dimensions alongside verbatim aggregates', async () => {
+    const exprs = [
+      'max (num1)',
+      '(select max(num2) from t2) + sum(num1)',
+      'row_number() over (order by count(*))'
+    ];
+    for (const expr of exprs) {
+      await expect(markStyleQuery({ y: asVerbatim(expr), d: sql`txt2` }))
+        .toBeValidQuery(`SELECT ${expr} AS "y", txt2 AS "d" FROM "t1" GROUP BY "d"`);
+    }
+    const scalar = 'num1 / (\n  SELECT max(num1) FROM t1\n)';
+    await expect(markStyleQuery({ y: asVerbatim(scalar), d: sql`txt2` }))
+      .toBeValidQuery(`SELECT ${scalar} AS "y", txt2 AS "d" FROM "t1"`);
+  });
+
+  it('scans long text in linear time', () => {
+    const start = performance.now();
+    for (const s of ['x'.repeat(3e5), '('.repeat(3e5), ' '.repeat(3e5), 'sum(x) '.repeat(5e4)]) {
+      isAggregateExpression(asVerbatim(s));
+    }
+    expect(performance.now() - start).toBeLessThan(2000);
+  });
 });
