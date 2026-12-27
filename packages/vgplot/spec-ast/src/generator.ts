@@ -5,8 +5,8 @@ import * as tsg from 'ts-json-schema-generator';
 import { formatSyntaxKind } from 'typescript/ast';
 import type { Program } from 'typescript/sync';
 
+import type { ChainNodeParser } from './NodeParser/index.js';
 import { toJSON } from './to-json.js';
-import type { ChainNodeParser } from './ts-json-schema-generator-factory-parser.js';
 
 type RequireKeys = 'definitions' | '$schema';
 

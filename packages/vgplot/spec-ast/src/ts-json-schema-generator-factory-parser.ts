@@ -1,120 +1,14 @@
-// oxlint-disable no-bitwise
 import * as tsg from 'ts-json-schema-generator';
-import { SyntaxKind } from 'typescript/ast';
 
-import { AnnotatedNodeParser } from './AnnotatedNodeParser.js';
 import type { UpstreamConfig } from './config.js';
-import { InterfaceAndClassNodeParser } from './InterfaceAndClassNodeParser.js';
-
-/**
- * The TypeScript API only hands out handles to the declarations of a symbol. This resolves them to
- * the nodes.
- */
-function getDeclarations(symbol: tsg.tsApi.Symbol | undefined): tsg.ts.Declaration[] {
-  if (!symbol) {
-    return [];
-  }
-
-  return symbol.declarations
-    .map((declaration) => declaration.resolve())
-    .filter((declaration): declaration is tsg.ts.Declaration => declaration !== undefined);
-}
-
-class NamedTupleMemberNodeParser implements tsg.SubNodeParser {
-  public constructor(protected childNodeParser: tsg.NodeParser) {}
-
-  public supportsNode(node: tsg.ts.TypeNode): boolean {
-    return node.kind === tsg.ts.SyntaxKind.NamedTupleMember;
-  }
-
-  public createType(
-    node: tsg.ts.NamedTupleMember,
-    context: tsg.Context,
-    reference?: tsg.ReferenceType,
-  ): tsg.BaseType {
-    const baseType = this.childNodeParser.createType(node.type, context, reference);
-
-    if (
-      baseType instanceof tsg.ArrayType &&
-      node.getChildAt(0).kind === tsg.ts.SyntaxKind.DotDotDotToken
-    ) {
-      return new tsg.RestType(baseType, node.name.text);
-    }
-
-    if (!baseType) {
-      return baseType;
-    }
-
-    const annotated = new tsg.AnnotatedType(baseType, { title: node.name.text }, false);
-    return node.questionToken ? new tsg.OptionalType(annotated) : annotated;
-  }
-}
-
-class ImportTypeNodeParser implements tsg.SubNodeParser {
-  public constructor(
-    protected typeChecker: tsg.tsApi.Checker,
-    protected childNodeParser: tsg.NodeParser,
-  ) {}
-
-  public supportsNode(node: tsg.ts.ImportTypeNode): boolean {
-    return node.kind === tsg.ts.SyntaxKind.ImportType;
-  }
-
-  public createType(node: tsg.ts.ImportTypeNode, context: tsg.Context): tsg.BaseType {
-    // Resolve the symbol from the qualifier (e.g., `MyType` in `import("./module").MyType`)
-    const symbolLocation = node.qualifier ?? node;
-    let typeSymbol = this.typeChecker.getSymbolAtLocation(symbolLocation);
-
-    // Handle transitive re-exports
-    if (typeSymbol && typeSymbol.flags & tsg.tsApi.SymbolFlags.Alias) {
-      typeSymbol = this.typeChecker.getAliasedSymbol(typeSymbol);
-    }
-
-    return this.childNodeParser.createType(
-      getDeclarations(typeSymbol)[0],
-      this.createSubContext(node, context),
-    );
-  }
-
-  protected createSubContext(node: tsg.ts.ImportTypeNode, parentContext: tsg.Context): tsg.Context {
-    const subContext = new tsg.Context(node);
-    if (node.typeArguments?.length) {
-      for (const typeArg of node.typeArguments) {
-        subContext.pushArgument(this.childNodeParser.createType(typeArg, parentContext));
-      }
-    }
-    return subContext;
-  }
-}
-
-const MAYBE_GENERIC = new Set<tsg.ts.SyntaxKind>([
-  SyntaxKind.InterfaceDeclaration,
-  SyntaxKind.TypeAliasDeclaration,
-]);
-
-type SupportsTypeParameters = tsg.ts.InterfaceDeclaration | tsg.ts.TypeAliasDeclaration;
-
-function hasTypeParameters(node: tsg.ts.Node): boolean {
-  return (
-    MAYBE_GENERIC.has(node.kind) &&
-    Boolean((node as SupportsTypeParameters)?.typeParameters?.length)
-  );
-}
-
-/**
- * Overrides `expose: 'all'` to exclude generic definitions.
- *
- * In practice, it means that we avoid definitions like `Record<string,any>`,
- * `Unary<TransformField>`.
- */
-class ExposeNodeParser extends tsg.ExposeNodeParser {
-  createType(node: tsg.ts.Node, context: tsg.Context, reference?: tsg.ReferenceType): tsg.BaseType {
-    const baseType = this.subNodeParser.createType(node, context, reference);
-    return node.kind === SyntaxKind.TypeLiteral || hasTypeParameters(node)
-      ? baseType
-      : new tsg.DefinitionType(this.getDefinitionName(node, context), baseType);
-  }
-}
+import {
+  ChainNodeParser,
+  ExposeNodeParser,
+  ImportTypeNodeParser,
+  AnnotatedNodeParser,
+  InterfaceAndClassNodeParser,
+  NamedTupleMemberNodeParser,
+} from './NodeParser/index.js';
 
 interface ParserNamespace {
   withExpose(parser: tsg.SubNodeParser): ExposeNodeParser;
@@ -140,43 +34,6 @@ function createParserNamespace(
   };
 }
 
-export class ChainNodeParser extends tsg.ChainNodeParser {
-  /** Stores every base definition for use after we've finished parsing everything. */
-  readonly seenBases = new Map<string, tsg.DefinitionType>();
-  constructor(typeChecker: tsg.tsApi.Checker, nodeParsers: tsg.SubNodeParser[] = []) {
-    super(typeChecker, nodeParsers);
-  }
-
-  rewriteBaseTypes(type: tsg.ObjectType): tsg.AnnotatedType | tsg.ObjectType {
-    const bases = type.getBaseTypes();
-    if (bases.length) {
-      const names: string[] = [];
-      for (const base of bases) {
-        // HACK @dangotbanned: Prevents a generic base from being re-exposed
-        // Currently only hit by things like `interface Meta extends Record<string, any>`
-        if (!(base instanceof tsg.DefinitionType)) {
-          return type;
-        }
-        const name = base.getName();
-        names.push(name);
-        if (!this.seenBases.has(name)) {
-          this.seenBases.set(name, base);
-        }
-      }
-      const withoutBases = new tsg.ObjectType(
-        type.getId(),
-        [],
-        type.getProperties(),
-        type.getAdditionalProperties(),
-        type.getNonPrimitive(),
-        type.hasNumericIndex(),
-      );
-      return new tsg.AnnotatedType(withoutBases, { 'x-base-names': names }, false);
-    }
-    return type;
-  }
-}
-
 /**
  * Initialize a new `tsg.ChainNodeParser`.
  *
@@ -188,8 +45,8 @@ export class ChainNodeParser extends tsg.ChainNodeParser {
  *
  * ## Notes
  *
- * - Non-exported dependencies of {@link tsg.createParser} are either vendored here too, or commented
- *   out if they're not strictly needed for our use case
+ * Non-exported dependencies of {@link tsg.createParser} are either vendored here too, or commented
+ * out if they're not strictly needed for our use case
  *
  * [1]: https://github.com/vega/ts-json-schema-generator/blob/a5d04b109117396cdeaf0372f656de11bc1dfd49/factory/parser.ts
  */
