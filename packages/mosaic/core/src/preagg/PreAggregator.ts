@@ -242,6 +242,10 @@ export class PreAggregator {
       // generate materialized view table
       // clients may retain state from their last query call, so probe first
       const target = filterTarget(client, Object.values(active.columns!));
+      if (target === 'unsupported') {
+        entries.set(client, null);
+        return null;
+      }
       const filter = others.predicate(client);
       const _info = preaggregateInfo(
         client.query(filter) as SelectQuery,

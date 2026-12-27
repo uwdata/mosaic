@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import type { FilterExpr, Query as QueryType } from '@uwdata/mosaic-sql';
+import { Query, ScalarSubqueryNode, and, avg, count, div, eq, filterPushdown, gt, literal, or, row_number, sql, sum } from '@uwdata/mosaic-sql';
+import { clausePoint } from '../src/index.js';
+import { comparePreagg } from './util/compare-preagg.js';
+
+type FilteredQuery = (filter?: FilterExpr) => QueryType;
+
+const load = `CREATE TABLE events AS SELECT * FROM (VALUES
+  (1, 'desktop', 10, 1), (1, 'desktop', 10, 2), (1, 'desktop', 10, 3), (1, 'mobile', 10, 4),
+  (2, 'desktop', 10, 5), (2, 'desktop', 11, 6), (2, 'mobile', 12, 7),
+  (3, 'desktop', 11, 9)
+) t(id, device, day, price)`;
+
+const A = {};
+const B = {};
+const device = (value = 'desktop') => clausePoint('device', value, { source: A });
+const id = (value: number) => clausePoint('id', value, { source: B });
+
+const events = () => Query.from('events');
+const byId = () => events().select({ id: 'id', n: count() }).groupby('id').orderby('id');
+const total = (f: FilterExpr) => new ScalarSubqueryNode(events().select({ n: count() }).where(f));
+const mean = (f: FilterExpr) => new ScalarSubqueryNode(events().select({ p: avg('price') }).where(f));
+
+describe('Pre-aggregation of filters', () => {
+  it.each<[string, FilteredQuery]>([
+    ['WHERE', (f = []) => byId().where(f)],
+    ['WHERE within AND', (f = []) => byId().where(and(gt('price', 1), f))],
+    ['WHERE alongside HAVING', (f = []) => byId().where(f).having(gt(count(), 0))],
+    ['WHERE alongside an unfiltered total', (f = []) => events()
+      .select({ id: 'id', p: div(count(), total([])) }).where(f).groupby('id').orderby('id')],
+    ['WHERE of a CTE', (f = []) => Query
+      .with({ b: events().select('id', 'device').where(f) })
+      .from('b').select({ n: count() })],
+    ['filter pushdown', (f = []) => filterPushdown(byId(), 'events', f)]
+  ])('optimizes filters in %s', async (_, query) => {
+    expect(await comparePreagg(load, query, id(1), device())).toBe('optimized');
+  });
+
+  it.each<[string, FilteredQuery]>([
+    ['HAVING', (f = []) => events()
+      .select({ id: 'id', device: 'device', n: count() })
+      .groupby('id', 'device').having(f).orderby('id')],
+    ['QUALIFY', (f = []) => events()
+      .select({ id: 'id', device: 'device', n: count() })
+      .groupby('id', 'device').orderby('id')
+      .qualify(eq(row_number().partitionby('id', 'device'), 1), f)],
+    ['an aggregate FILTER', (f = []) => events()
+      .select({ n: count().where(and(literal(true), f)) })],
+    ['a CASE expression', (f = []) => events()
+      .select({ n: sum(sql`CASE WHEN ${and(literal(true), f)} THEN 1 ELSE 0 END`) })],
+    ['WHERE and a selected subquery', (f = []) => events()
+      .select({ id: 'id', p: div(count(), total(f)) }).where(f).groupby('id').orderby('id')],
+    ['WHERE and a WHERE subquery', (f = []) => events()
+      .select({ n: count() }).where(f, gt('price', mean(f)))],
+    ['a disjunction', (f = []) => events()
+      .select({ n: count() }).where(or(and(literal(true), f), eq('device', literal('mobile'))))],
+    ['HAVING of a CTE', (f = []) => Query
+      .with({ b: events().select({ id: 'id', device: 'device', n: count() }).groupby('id', 'device').having(f) })
+      .from('b').select({ n: sum('n') })],
+    ['an aggregate FILTER of a CTE', (f = []) => Query
+      .with({ b: events().select({ id: 'id', device: 'device', n: count().where(and(literal(true), f)) }).groupby('id', 'device') })
+      .from('b').select({ n: sum('n') })],
+    ['a disjunction of a CTE', (f = []) => Query
+      .with({ b: events().select('id', 'device').where(or(and(literal(true), f), eq('device', literal('mobile')))) })
+      .from('b').select({ n: count() })],
+    ['a subquery of a CTE', (f = []) => Query
+      .with({ b: events().select('id', 'device', { m: total(f) }).where(f) })
+      .from('b').select({ n: count(), m: sum('m') })],
+    ['no clause', () => events().select({ n: count() })]
+  ])('does not optimize filters in %s', async (_, query) => {
+    expect(await comparePreagg(load, query, id(1), device())).toBe('unsupported');
+  });
+});
+
+describe('Pre-aggregation of verbatim SQL', () => {
+  const day = clausePoint('day', 10, { source: A });
+  const filtered = (f: FilterExpr) => byId().where(f);
+
+  it.each<[string, FilteredQuery]>([
+    ['HAVING', (f = []) => filtered(f).having(sql`count (*) > 1`)],
+    ['HAVING after a subquery', (f = []) => filtered(f).having(sql`(select 1) < count(*)`)],
+    ['a QUALIFY window', (f = []) => filtered(f)
+      .qualify(sql`row_number() OVER (ORDER BY count(*) DESC) = 1`)],
+    ['an ORDER BY window', (f = []) => events().select({ id: 'id', n: count() })
+      .groupby('id').where(f).orderby(sql`rank() OVER (ORDER BY count(*) DESC)`, 'id')]
+  ])('does not optimize aggregates in %s', async (_, query) => {
+    expect(await comparePreagg(load, query, day)).toBe('unsupported');
+  });
+
+  it('optimizes interpolated aggregates', async () => {
+    const ranked: FilteredQuery = (f = []) => filtered(f)
+      .qualify(sql`row_number() OVER (ORDER BY ${count()} DESC) = 1`);
+    expect(await comparePreagg(load, ranked, day)).toBe('optimized');
+    const ratio: FilteredQuery = (f = []) => events()
+      .select({ m: sql`${sum('price')} / ${count()}` }).where(f);
+    expect(await comparePreagg(load, ratio, day)).toBe('optimized');
+  });
+});

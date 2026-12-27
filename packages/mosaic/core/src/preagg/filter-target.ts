@@ -1,12 +1,14 @@
-import { FromClauseNode, isNotNull, isQuery, isSelectQuery, isTableRef, walk, WithClauseNode, type ExprNode, type SelectQuery, type SQLNode } from '@uwdata/mosaic-sql';
+import { FromClauseNode, LogicalOpNode, isNotNull, isSelectQuery, isTableRef, walk, WithClauseNode, type ExprNode, type SelectQuery, type SQLNode } from '@uwdata/mosaic-sql';
 import type { MosaicClient } from '../MosaicClient.js';
 
 /**
  * The relation whose columns a client's filter references: the FROM
  * relation of the top-level query ('input'), a base table within a
  * subquery ('source'), or neither of these exclusively ('unknown').
+ * The filter is 'unsupported' if it does more than remove input rows, or
+ * if the client does not apply it.
  */
-export type FilterTarget = 'input' | 'source' | 'unknown';
+export type FilterTarget = 'input' | 'source' | 'unknown' | 'unsupported';
 
 /**
  * Determine which relation a client's filter applies to, by generating a
@@ -17,14 +19,24 @@ export type FilterTarget = 'input' | 'source' | 'unknown';
 export function filterTarget(client: MosaicClient, exprs: ExprNode[]): FilterTarget {
   const probes = exprs.map(e => isNotNull(e));
   const query = client.query(probes);
-  if (!isSelectQuery(query)) return 'unknown';
+  const unfiltered = client.query();
+  if (!isSelectQuery(query) || !isSelectQuery(unfiltered)) return 'unsupported';
+  if (`${query}` === `${unfiltered}`) return 'unsupported';
+
+  const texts = new Set(probes.map(String));
+  if (clauses(query, texts).join(';') !== clauses(unfiltered, texts).join(';')) return 'unsupported';
 
   const ctes = new Set<string>();
   const filtered = new Set<SelectQuery>();
+  let supported = true;
   walk(query, node => {
     if (node instanceof WithClauseNode) ctes.add(node.name.toLowerCase());
-    if (isSelectQuery(node) && node._where.some(e => contains(e, probes))) filtered.add(node);
+    if (isSelectQuery(node)) {
+      if (node._where.some(e => contains(e, probes))) filtered.add(node);
+      supported &&= !clauses(node, texts).flat().some(e => contains(e, probes));
+    }
   });
+  if (!supported) return 'unsupported';
 
   const isSource = ({ _from: [from, ...rest] }: SelectQuery) => {
     const expr = from instanceof FromClauseNode ? from.expr : from;
@@ -37,11 +49,24 @@ export function filterTarget(client: MosaicClient, exprs: ExprNode[]): FilterTar
   return [...filtered].every(isSource) ? 'source' : 'unknown';
 }
 
+// The materialized view takes these clauses from the unfiltered client query
+// and applies the active filter as an additional WHERE conjunct, so filtering
+// must leave them unchanged. FROM and WITH may differ due to filter pushdown.
+function clauses(query: SelectQuery, probes: Set<string>): SQLNode[][] {
+  const { _select, _where, _groupby, _having, _qualify, _orderby, _window } = query;
+  return [_select, withoutProbes(_where, probes), _groupby, _having, _qualify, _orderby, _window];
+}
+
+function withoutProbes(exprs: ExprNode[], probes: Set<string>): ExprNode[] {
+  return exprs.flatMap(e => e instanceof LogicalOpNode && e.op === 'AND'
+    ? withoutProbes(e.clauses, probes)
+    : probes.has(`${e}`) ? [] : [e]);
+}
+
 function contains(expr: SQLNode, targets: SQLNode[]): boolean {
   let found = false;
   walk(expr, node => {
     if (targets.includes(node)) return (found = true, -1);
-    if (isQuery(node)) return 1;
   });
   return found;
 }
