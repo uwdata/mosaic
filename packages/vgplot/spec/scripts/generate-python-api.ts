@@ -1,4 +1,4 @@
-// oxlint-disable prefer-named-capture-group typescript/explicit-function-return-type unicorn/prefer-string-raw curly no-continue max-statements prefer-template typescript/no-explicit-any
+// oxlint-disable typescript/no-explicit-any
 // Generate the mechanical part of the vgplot Python API (marks, plot
 // Attributes, and encoding transforms) from the Mosaic JSON schema, the source
 // Of truth produced by the JS build (`pnpm run schema`). Interactors, inputs,
@@ -138,7 +138,6 @@ function generateAttributes(defs) {
   if (!pa) throw new Error('PlotAttributes not found in schema');
   const attrs = Object.keys(pa.properties)
     .filter((a) => !EXCLUDE_ATTRS.has(a))
-    // oxlint-disable-next-line unicorn/no-array-sort
     .sort((a, b) => a.localeCompare(b));
 
   const out = [HEADER, 'from .._types import AttrValue', 'from ..plot import Directive', '', ''];

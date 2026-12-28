@@ -9,7 +9,10 @@ import {
   isQuery,
   isSelectQuery,
   isTableRef,
+  join,
   literal,
+  pivotColumn,
+  PivotColumnNode,
   PivotQuery,
   Query,
   sql,
@@ -404,5 +407,48 @@ describe('PivotQuery', () => {
     await expect(query).toBeValidQuery(
       'SELECT * FROM (PIVOT "t1" ON "int1" USING sum("num1") AS "total" GROUP BY "txt1") AS "p"'
     );
+  });
+
+  it('takes ON expressions with values of their own', async () => {
+    const query = Query.pivot('t1')
+      .on(pivotColumn('int1', [1, 2]), 'txt1')
+      .using(sum('num1'));
+
+    expect(query._on[0]).toBeInstanceOf(PivotColumnNode);
+    expect(isColumnRef(query._on[1])).toBe(true);
+    await expect(query).toBeValidQuery(
+      'PIVOT "t1" ON "int1" IN (1, 2), "txt1" USING sum("num1")'
+    );
+  });
+
+  it('takes ON expressions whose values are the rows of a query', async () => {
+    const values = Query.select('txt1').distinct().from('t2');
+    const column = pivotColumn('txt1', values);
+    const query = Query.pivot('t1').on(column).using(sum('num1'));
+
+    expect(column.query).toBe(values);
+    await expect(query).toBeValidQuery(
+      'PIVOT "t1" ON "txt1" IN (SELECT DISTINCT "txt1" FROM "t2") USING sum("num1")'
+    );
+
+    // the query is part of the tree
+    const copy = deepClone(query);
+    expect((copy._on[0] as PivotColumnNode).query).not.toBe(values);
+    expect(String(copy)).toBe(String(query));
+  });
+
+  it('puts a joined source in parentheses', () => {
+    const source = join('t1', 't2', { using: ['int1'] });
+    const query = Query.pivot(source).on('txt1').using(sum('num1'));
+
+    // without them, the join would read on into ON and USING
+    expect(String(query)).toBe(
+      'PIVOT ("t1" JOIN "t2" USING ("int1")) ON "txt1" USING sum("num1")'
+    );
+  });
+
+  it('writes the name of a USING expression, even that of its column', () => {
+    const query = Query.pivot('t1').on('txt1').using({ num1: column('num1') });
+    expect(String(query)).toBe('PIVOT "t1" ON "txt1" USING "num1" AS "num1"');
   });
 });

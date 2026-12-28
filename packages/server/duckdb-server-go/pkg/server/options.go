@@ -45,12 +45,16 @@ type config struct {
 	maxBytes       int64
 	cacheControl   string
 	varyHeaders    []string
+	preaggregate   preaggregateConfig
 }
 
 func defaultConfig() config {
 	return config{
 		logger:         slog.Default(),
 		corsProtection: http.NewCrossOriginProtection(),
+		preaggregate: preaggregateConfig{
+			resolve: defaultPreaggregateTarget,
+		},
 	}
 }
 

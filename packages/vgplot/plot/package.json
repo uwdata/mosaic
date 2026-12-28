@@ -1,6 +1,6 @@
 {
   "name": "@uwdata/mosaic-plot",
-  "version": "0.35.1",
+  "version": "0.36.0",
   "description": "A Mosaic-powered plotting framework based on Observable Plot.",
   "keywords": [
     "data",
@@ -36,10 +36,13 @@
     "prepublishOnly": "tsc --build"
   },
   "dependencies": {
-    "@observablehq/plot": "^0.6.17",
+    "@observablehq/plot": "0.6.17",
     "@uwdata/flechette": "catalog:",
     "@uwdata/mosaic-core": "workspace:^",
     "@uwdata/mosaic-sql": "workspace:^",
-    "d3": "^7.9.0"
+    "d3": "^7.9.2"
+  },
+  "devDependencies": {
+    "@uwdata/mosaic-duckdb": "workspace:^"
   }
 }

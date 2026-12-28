@@ -21,7 +21,10 @@ type queryParams struct {
 	raw  []byte
 }
 
-const arrowContentType = "application/vnd.apache.arrow.stream"
+const (
+	arrowContentType = "application/vnd.apache.arrow.stream"
+	jsonContentType  = "application/json"
+)
 
 // commandExecutor is private so the server package does not expose query's
 // current schema-policy plumbing as a supported extension point.
@@ -31,16 +34,18 @@ type commandExecutor interface {
 }
 
 type handler struct {
-	db           commandExecutor
-	logger       *slog.Logger
-	authorizer   commandAuthorizer
-	httpHandler  http.Handler
-	cacheControl string
-	varyHeaders  []string
+	db                  commandExecutor
+	logger              *slog.Logger
+	authorizer          commandAuthorizer
+	httpHandler         http.Handler
+	cacheControl        string
+	varyHeaders         []string
+	preaggregator       *query.PreAggregator
+	preaggregateResolve func(context.Context, queryParams, string) (query.Reference, error)
 }
 
-// New constructs a Mosaic HTTP handler backed by db. Omitting
-// WithAuthorizer preserves unrestricted command behavior.
+// New constructs a Mosaic HTTP handler backed by db with preaggregation enabled
+// by default. Omitting WithAuthorizer preserves unrestricted command behavior.
 func New(db *query.DB, opts ...Option) (http.Handler, error) {
 	if db == nil {
 		return nil, errors.New("server: database is required")
@@ -51,7 +56,16 @@ func New(db *query.DB, opts ...Option) (http.Handler, error) {
 		return nil, err
 	}
 
-	return newHandler(db, cfg), nil
+	preaggregator, err := query.NewPreAggregator(context.Background(), db, cfg.preaggregate.materializer)
+	if err != nil {
+		return nil, err
+	}
+	preaggregator.SetCustomTableNames(cfg.preaggregate.customNames)
+
+	s := newHandler(db, cfg)
+	s.preaggregator = preaggregator
+	s.preaggregateResolve = cfg.preaggregate.resolve
+	return s, nil
 }
 
 func newHandler(db commandExecutor, cfg config) *handler {
@@ -101,6 +115,10 @@ func (s *handler) handleHTTP(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		params.Type = new(CommandType(q.Get("type")))
 		params.SQL = new(q.Get("sql"))
+		if *params.Type == CommandPreagg {
+			s.writeError(w, r, fmt.Errorf("%w: preagg requires POST", ErrInvalidCommand))
+			return
+		}
 
 	default:
 		s.writeError(w, r, fmt.Errorf("%w: %s", errMethodNotAllowed, r.Method))
@@ -115,6 +133,15 @@ func (s *handler) handleHTTP(w http.ResponseWriter, r *http.Request) {
 
 	if *params.Type == CommandExec {
 		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	if *params.Type == CommandPreagg {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Content-Type", jsonContentType)
+		if _, err = w.Write(data); err != nil {
+			s.logger.Error("server: failed to write response", "error", err)
+		}
 		return
 	}
 
@@ -160,7 +187,16 @@ func (s *handler) execCommand(r *http.Request, params queryParams) ([]byte, erro
 		return nil, s.db.Exec(ctx, *params.SQL)
 
 	case CommandArrow:
+		if s.preaggregator != nil {
+			return s.queryPreaggregate(r, params, policy)
+		}
 		return s.db.Query(ctx, *params.SQL, policy)
+
+	case CommandPreagg:
+		if s.preaggregator == nil {
+			return nil, errUnsupportedCommand
+		}
+		return s.queryPreaggregate(r, params, policy)
 
 	default:
 		return nil, fmt.Errorf("server: no executor for command type %q", *params.Type)
@@ -172,7 +208,7 @@ func (p queryParams) Validate() error {
 		return fmt.Errorf("%w: missing required 'type' parameter", ErrInvalidCommand)
 	}
 
-	if *p.Type != CommandArrow && *p.Type != CommandExec {
+	if *p.Type != CommandArrow && *p.Type != CommandExec && *p.Type != CommandPreagg {
 		return fmt.Errorf("%w: invalid 'type' parameter: %s", ErrInvalidCommand, *p.Type)
 	}
 

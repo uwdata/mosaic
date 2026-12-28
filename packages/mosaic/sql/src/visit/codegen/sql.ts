@@ -3,6 +3,7 @@ import type {
   ExprNode,
   AggregateNode,
   AllNode,
+  ArrayTypeNode,
   BetweenOpNode,
   NotBetweenOpNode,
   BinaryOpNode,
@@ -16,8 +17,10 @@ import type {
   CreateQuery,
   CreateSchemaQuery,
   FragmentNode,
+  FieldNode,
   FromClauseNode,
   FunctionNode,
+  GroupingSetsNode,
   InOpNode,
   IntervalNode,
   JoinNode,
@@ -29,7 +32,12 @@ import type {
   NamedArgNode,
   OrderByNode,
   ParamNode,
+  PivotColumnNode,
+  PivotNode,
   PivotQuery,
+  UnpivotColumnNode,
+  UnpivotNode,
+  PlaceholderNode,
   PositionalRefNode,
   QuantifiedOpNode,
   DescribeQuery,
@@ -42,9 +50,12 @@ import type {
   SubscriptNode,
   TableRefNode,
   TupleNode,
+  TypeFieldNode,
+  TypeNode,
   UnaryOpNode,
   UnaryPostfixOpNode,
   UnnestNode,
+  UnpackNode,
   ValuesNode,
   VerbatimNode,
   WindowNode,
@@ -59,6 +70,7 @@ import type { ColumnDescription, JSType } from '../../types.js';
 import {
   AGGREGATE,
   ALL,
+  ARRAY_TYPE,
   BETWEEN_OPERATOR,
   BINARY_OPERATOR,
   CASE,
@@ -71,9 +83,11 @@ import {
   CREATE_SCHEMA_QUERY,
   DESCRIBE_QUERY,
   EXPRESSION,
+  FIELD,
   FRAGMENT,
   FROM_CLAUSE,
   FUNCTION,
+  GROUPING_SETS,
   IN_OPERATOR,
   INTERVAL,
   JOIN_CLAUSE,
@@ -86,7 +100,12 @@ import {
   NOT_BETWEEN_OPERATOR,
   ORDER_BY,
   PARAM,
+  PIVOT,
+  PIVOT_COLUMN,
   PIVOT_QUERY,
+  UNPIVOT,
+  UNPIVOT_COLUMN,
+  PLACEHOLDER,
   POSITIONAL_REF,
   QUANTIFIED_OPERATOR,
   SAMPLE_CLAUSE,
@@ -98,9 +117,12 @@ import {
   SUBSCRIPT,
   TABLE_REF,
   TUPLE,
+  TYPE,
+  TYPE_FIELD,
   UNARY_OPERATOR,
   UNARY_POSTFIX_OPERATOR,
   UNNEST,
+  UNPACK,
   VALUES,
   VERBATIM,
   WHEN,
@@ -146,6 +168,7 @@ export abstract class SQLCodeGenerator {
     switch (nodeType) {
       case AGGREGATE: return this.visitAggregate;
       case ALL: return this.visitAll;
+      case ARRAY_TYPE: return this.visitArrayType;
       case BETWEEN_OPERATOR: return this.visitBetween;
       case BINARY_OPERATOR: return this.visitBinary;
       case CASE: return this.visitCase;
@@ -158,9 +181,11 @@ export abstract class SQLCodeGenerator {
       case CREATE_SCHEMA_QUERY: return this.visitCreateSchemaQuery;
       case DESCRIBE_QUERY: return this.visitDescribeQuery;
       case EXPRESSION: return this.visitExpression;
+      case FIELD: return this.visitField;
       case FRAGMENT: return this.visitFragment;
       case FROM_CLAUSE: return this.visitFromClause;
       case FUNCTION: return this.visitFunction;
+      case GROUPING_SETS: return this.visitGroupingSets;
       case IN_OPERATOR: return this.visitIn;
       case INTERVAL: return this.visitInterval;
       case JOIN_CLAUSE: return this.visitJoinClause;
@@ -173,7 +198,12 @@ export abstract class SQLCodeGenerator {
       case NOT_BETWEEN_OPERATOR: return this.visitNotBetween;
       case ORDER_BY: return this.visitOrderBy;
       case PARAM: return this.visitParam;
+      case PIVOT: return this.visitPivot;
+      case PIVOT_COLUMN: return this.visitPivotColumn;
       case PIVOT_QUERY: return this.visitPivotQuery;
+      case UNPIVOT: return this.visitUnpivot;
+      case UNPIVOT_COLUMN: return this.visitUnpivotColumn;
+      case PLACEHOLDER: return this.visitPlaceholder;
       case POSITIONAL_REF: return this.visitPositionalRef;
       case QUANTIFIED_OPERATOR: return this.visitQuantified;
       case SAMPLE_CLAUSE: return this.visitSampleClause;
@@ -185,9 +215,12 @@ export abstract class SQLCodeGenerator {
       case SUBSCRIPT: return this.visitSubscript;
       case TABLE_REF: return this.visitTableRef;
       case TUPLE: return this.visitTuple;
+      case TYPE: return this.visitType;
+      case TYPE_FIELD: return this.visitTypeField;
       case UNARY_OPERATOR: return this.visitUnary;
       case UNARY_POSTFIX_OPERATOR: return this.visitUnaryPostfix;
       case UNNEST: return this.visitUnnest;
+      case UNPACK: return this.visitUnpack;
       case VALUES: return this.visitValues;
       case VERBATIM: return this.visitVerbatim;
       case WHEN: return this.visitWhen;
@@ -215,6 +248,7 @@ export abstract class SQLCodeGenerator {
   // Abstract methods that must be implemented by concrete visitors
   abstract visitAggregate(node: AggregateNode): string;
   abstract visitAll(node: AllNode): string;
+  abstract visitArrayType(node: ArrayTypeNode): string;
   abstract visitBetween(node: BetweenOpNode): string;
   abstract visitBinary(node: BinaryOpNode): string;
   abstract visitCase(node: CaseNode): string;
@@ -227,9 +261,11 @@ export abstract class SQLCodeGenerator {
   abstract visitCreateSchemaQuery(node: CreateSchemaQuery): string;
   abstract visitDescribeQuery(node: DescribeQuery): string;
   abstract visitExpression(node: ExprNode): string;
+  abstract visitField(node: FieldNode): string;
   abstract visitFragment(node: FragmentNode): string;
   abstract visitFromClause(node: FromClauseNode): string;
   abstract visitFunction(node: FunctionNode): string;
+  abstract visitGroupingSets(node: GroupingSetsNode): string;
   abstract visitIn(node: InOpNode): string;
   abstract visitInterval(node: IntervalNode): string;
   abstract visitJoinClause(node: JoinNode): string;
@@ -242,7 +278,12 @@ export abstract class SQLCodeGenerator {
   abstract visitNotBetween(node: NotBetweenOpNode): string;
   abstract visitOrderBy(node: OrderByNode): string;
   abstract visitParam(node: ParamNode): string;
+  abstract visitPivot(node: PivotNode): string;
+  abstract visitPivotColumn(node: PivotColumnNode): string;
   abstract visitPivotQuery(node: PivotQuery): string;
+  abstract visitUnpivot(node: UnpivotNode): string;
+  abstract visitUnpivotColumn(node: UnpivotColumnNode): string;
+  abstract visitPlaceholder(node: PlaceholderNode): string;
   abstract visitPositionalRef(node: PositionalRefNode): string;
   abstract visitQuantified(node: QuantifiedOpNode): string;
   abstract visitSampleClause(node: SampleClauseNode): string;
@@ -254,9 +295,12 @@ export abstract class SQLCodeGenerator {
   abstract visitSubscript(node: SubscriptNode): string;
   abstract visitTableRef(node: TableRefNode): string;
   abstract visitTuple(node: TupleNode): string;
+  abstract visitType(node: TypeNode): string;
+  abstract visitTypeField(node: TypeFieldNode): string;
   abstract visitUnary(node: UnaryOpNode): string;
   abstract visitUnaryPostfix(node: UnaryPostfixOpNode): string;
   abstract visitUnnest(node: UnnestNode): string;
+  abstract visitUnpack(node: UnpackNode): string;
   abstract visitValues(node: ValuesNode): string;
   abstract visitVerbatim(node: VerbatimNode): string;
   abstract visitWhen(node: WhenNode): string;

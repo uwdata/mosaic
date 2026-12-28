@@ -44,6 +44,10 @@ export function preaggColumns(
   // bail if query is not analyzable
   if (!isSelectQuery(q)) return null;
 
+  // bail if grouping sets are used: the rows of one grouping can not
+  // be derived from a table of rows grouped by all of the expressions
+  if (q._groupby.some(expr => expr.type === 'GROUPING_SETS')) return null;
+
   // bail if no single base table
   const source = baseTable(q);
   if (!source) return null;

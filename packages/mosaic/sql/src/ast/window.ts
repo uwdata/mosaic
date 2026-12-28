@@ -87,6 +87,11 @@ export class WindowFunctionNode extends ExprNode {
   readonly ignoreNulls: boolean;
   /** Order by expression for window arguments. */
   readonly order: ExprNode[];
+  /**
+   * The catalog and schema that qualify the function name, outermost
+   * first. Empty for a function called by name alone.
+   */
+  readonly qualifier: string[];
 
   /**
    * Instantiate a window function call node.
@@ -95,18 +100,22 @@ export class WindowFunctionNode extends ExprNode {
    * @param ignoreNulls Flag to ignore null values.
    * @param argOrder Order expressions for window arguments.
    *  Note that this argument ordering is distinct from the window ordering.
+   * @param qualifier The catalog and schema that qualify the function
+   *  name, outermost first.
    */
   constructor(
     name: WindowFunctionName,
     args: ExprNode[] = [],
     ignoreNulls: boolean = false,
-    argOrder: OrderByExpr = []
+    argOrder: OrderByExpr = [],
+    qualifier: string[] = []
   ) {
     super(WINDOW_FUNCTION);
     this.name = name;
     this.args = args;
     this.ignoreNulls = ignoreNulls;
     this.order = nodeList([argOrder]);
+    this.qualifier = qualifier;
   }
 }
 

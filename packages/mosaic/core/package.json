@@ -1,6 +1,6 @@
 {
   "name": "@uwdata/mosaic-core",
-  "version": "0.35.1",
+  "version": "0.36.0",
   "description": "Scalable and extensible linked data views.",
   "keywords": [
     "mosaic",
@@ -43,7 +43,7 @@
     "prepublishOnly": "tsc --build"
   },
   "dependencies": {
-    "@duckdb/duckdb-wasm": "1.33.1-dev124.0",
+    "@duckdb/duckdb-wasm": "1.33.1-dev136.0",
     "@uwdata/flechette": "catalog:",
     "@uwdata/mosaic-sql": "workspace:^"
   },

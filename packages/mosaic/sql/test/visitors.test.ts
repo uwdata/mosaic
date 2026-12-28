@@ -1,5 +1,5 @@
 import { expect, describe, it } from 'vitest';
-import { abs, add, asVerbatim, collectAggregates, collectColumns, collectParams, column, count, div, eq, isAggregateExpression, join, Query, ScalarSubqueryNode, sql, sum, WindowDefNode } from '../src/index.js';
+import { abs, add, asVerbatim, collectAggregates, collectColumns, collectParams, column, count, div, eq, isAggregateExpression, isWindowExpression, join, Query, row_number, ScalarSubqueryNode, sql, sum, WindowDefNode } from '../src/index.js';
 import type { ExprNode } from '../src/index.js';
 import { stubParam } from './util/stub-param.js';
 import { validateQuery } from './util/validate.js';
@@ -88,6 +88,22 @@ describe('Visitor functions', () => {
     expect(isAggregateExpression(asVerbatim('count(*) OVER (ORDER BY a)'))).toBe(0);
     expect(isAggregateExpression(sql`count(*) OVER (ORDER BY a)`)).toBe(0);
     expect(isAggregateExpression(sql`count(${column('a')}) OVER (ORDER BY a)`)).toBe(0);
+  });
+
+  it('include window expression detection', () => {
+    expect(isWindowExpression(row_number())).toBe(true);
+    expect(isWindowExpression(add(1, sum('a').orderby('b')))).toBe(true);
+    expect(isWindowExpression(asVerbatim('rank() OVER (ORDER BY a)'))).toBe(true);
+    expect(isWindowExpression(sql`sum(${column('a')})\nover win`)).toBe(true);
+    expect(isWindowExpression(sql`${row_number()} + 1`)).toBe(true);
+    expect(isWindowExpression(sql`(SELECT max(a) FROM t) - lag(a) OVER (ORDER BY a)`)).toBe(true);
+
+    expect(isWindowExpression(column('over'))).toBe(false);
+    expect(isWindowExpression(sum('a'))).toBe(false);
+    expect(isWindowExpression(sql`sum(a) + overage`)).toBe(false);
+    expect(isWindowExpression(new ScalarSubqueryNode(
+      Query.from('t').select({ r: row_number() })
+    ))).toBe(false);
   });
 
   it('include whitespace-tolerant verbatim window detection', async () => {

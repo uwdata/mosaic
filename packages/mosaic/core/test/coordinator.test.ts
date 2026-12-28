@@ -102,6 +102,56 @@ describe('coordinator', () => {
   });
 
 
+  it('delivers a later result while the prior update awaits a shared render', async () => {
+    const { connector, requests } = heldConnector();
+    const coord = new Coordinator(connector, {
+      logger: null,
+      cache: false,
+      consolidate: false
+    });
+    const results: string[] = [];
+    const row = (i: number) => tableToIPC(tableFromArrays({ i: [i] }), {})!;
+
+    // like marks in a plot, updates resolve once no client has a query pending
+    const waiting = new Set<unknown>();
+    let render = Promise.withResolvers<void>();
+    const client = (name: string) => new TestClient(null, undefined, {
+      queryPending() {
+        waiting.add(this);
+        return this;
+      },
+      queryResult(data: Table) {
+        results.push(name + data.get(0)!.i);
+        return this;
+      },
+      update() {
+        const { promise, resolve } = render;
+        waiting.delete(this);
+        if (waiting.size === 0) {
+          render = Promise.withResolvers<void>();
+          resolve();
+        }
+        return promise;
+      }
+    });
+    const a = client('a');
+    const b = client('b');
+
+    coord.updateClient(a, 'SELECT 0');
+    coord.updateClient(b, 'SELECT 1');
+    requests[0].resolve(row(0));
+    await wait();
+
+    // a is pending again before b's result lets the render proceed
+    coord.updateClient(a, 'SELECT 2');
+    requests[1].resolve(row(1));
+    await wait();
+    requests[2].resolve(row(2));
+    await wait();
+    expect(results).toEqual(['a0', 'b1', 'a2']);
+    expect(waiting.size).toBe(0);
+  });
+
   it('keeps at most maxPendingUpdates selection updates in flight per client', async () => {
     const { connector, requests } = heldConnector();
     const coord = new Coordinator(connector, {

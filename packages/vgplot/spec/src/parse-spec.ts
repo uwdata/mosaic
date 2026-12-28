@@ -10,17 +10,11 @@ import type { RootNode } from './ast/SpecNode.js';
 import { SpecNode } from './ast/SpecNode.js';
 import { componentMap } from './config/components.js';
 import { inputNames } from './config/inputs.js';
+import type { PlotNames } from './config/plots.js';
 import { plotNames } from './config/plots.js';
 import { transformNames } from './config/transforms.js';
-import type { Spec, SpecComponent } from './spec/index.js';
+import type { JSONValue, Spec, SpecComponent } from './spec/index.js';
 import { error, paramRef } from './util.js';
-
-interface PlotNames {
-  attributes: Set<string>;
-  interactors: Set<string>;
-  legends: Set<string>;
-  marks: Set<string>;
-}
 
 type ComponentsMap = Map<string, (arg0: RootComponent, arg1: ParseContext) => RootNode>;
 type RootComponent = SpecComponent & { $schema?: string };
@@ -74,7 +68,6 @@ export class ParseContext {
     const { meta, config, data = {}, params, plotDefaults = {}, ...root } = spec;
 
     // Parse data definitions
-    // oxlint-disable-next-line guard-for-in
     for (const name in data) {
       this.datasets.set(name, parseData(name, data[name], this));
     }
@@ -85,7 +78,6 @@ export class ParseContext {
     );
 
     // Parse param/selection definitions
-    // oxlint-disable-next-line guard-for-in
     for (const name in params) {
       this.params.set(name, parseParam(params[name], this));
     }
@@ -116,7 +108,7 @@ export class ParseContext {
    * @param value The value to test.
    * @returns An AST node for the input value.
    */
-  maybeParam(value: unknown): ParamRefNode | LiteralNode | null {
+  maybeParam<T extends JSONValue>(value: T): ParamRefNode | LiteralNode<T> {
     const name = paramRef(value);
     return name ? this.paramRef(name) : new LiteralNode(value);
   }
@@ -128,12 +120,9 @@ export class ParseContext {
    * @param value The value to test.
    * @returns An AST node for the input value.
    */
-  maybeSelection(value: unknown): ParamRefNode | LiteralNode {
+  maybeSelection<T extends JSONValue>(value: T): ParamRefNode | LiteralNode<T> {
     const name = paramRef(value);
-    return name
-      ? // @ts-expect-error requires overloads in `this.selectionRef` to filter out null
-        this.selectionRef(name)
-      : new LiteralNode(value);
+    return name ? this.selectionRef(name) : new LiteralNode(value);
   }
 
   /**
@@ -147,12 +136,8 @@ export class ParseContext {
   paramRef(
     name: string,
     makeNode: () => ParamNode | SelectionNode = () => new ParamNode(),
-  ): ParamRefNode | null {
+  ): ParamRefNode {
     const { params } = this;
-    if (!name) {
-      // oxlint-disable-next-line unicorn/no-null
-      return null;
-    }
     let p = params.get(name);
     if (!p) {
       p = makeNode();
@@ -171,16 +156,16 @@ export class ParseContext {
    *   selection references (true).
    * @returns A node referring to the param or selection.
    */
+  selectionRef(name: string): ParamRefNode;
+  selectionRef(name: string, strict: true): ParamRefNode | null;
   selectionRef(name: string, strict: boolean = false): ParamRefNode | null {
     const p = this.params.get(name);
     if (strict && p && !(p instanceof SelectionNode)) {
-      // oxlint-disable-next-line unicorn/no-null
       return null;
     }
     return this.paramRef(name, () => new SelectionNode());
   }
 
-  // oxlint-disable-next-line class-methods-use-this
   error(message: string, data: unknown): never {
     error(message, data);
   }

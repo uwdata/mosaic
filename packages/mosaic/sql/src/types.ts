@@ -1,6 +1,7 @@
 import { ColumnRefNode } from './ast/column-ref.js';
 import { ColumnsNode } from './ast/columns.js';
 import { ExprNode, SQLNode } from './ast/node.js';
+import type { PivotColumnNode } from './ast/pivot.js';
 import { TableRefNode } from './ast/table-ref.js';
 import { Query } from './ast/query.js';
 import { WithClauseNode } from './ast/with.js';
@@ -104,7 +105,7 @@ export type FromExpr = MaybeArray<FromEntry>;
 export type FilterExpr = MaybeArray<string | boolean | ExprNode>;
 export type GroupByExpr = MaybeArray<string | ExprNode>;
 export type OrderByExpr = MaybeArray<string | ExprNode>;
-export type PivotOnExpr = MaybeArray<string | ExprNode>;
+export type PivotOnExpr = MaybeArray<string | ExprNode | PivotColumnNode>;
 export type PivotInExpr = ExprValue;
 export type PivotUsingEntry =
   | null

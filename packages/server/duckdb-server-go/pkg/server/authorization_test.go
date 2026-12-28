@@ -187,7 +187,7 @@ func TestHTTPCommandAuthorizationStatusMapping(t *testing.T) {
 		{
 			name:       "expired deadline is not logged",
 			authErr:    context.DeadlineExceeded,
-			wantStatus: http.StatusInternalServerError,
+			wantStatus: http.StatusGatewayTimeout,
 		},
 	}
 
@@ -220,7 +220,13 @@ func TestHTTPCommandAuthorizationStatusMapping(t *testing.T) {
 
 				require.Equal(t, tt.wantStatus, res.Code, res.Body.String())
 				require.Equal(t, int32(1), commandCalls.Load())
-				require.Equal(t, tt.authErr.Error(), strings.TrimSpace(res.Body.String()))
+				var failure struct {
+					Error string `json:"error"`
+					Code  string `json:"code"`
+				}
+				require.NoError(t, json.Unmarshal(res.Body.Bytes(), &failure))
+				require.Equal(t, tt.authErr.Error(), failure.Error)
+				require.NotEmpty(t, failure.Code)
 				if tt.level == "" {
 					require.Empty(t, logs.Bytes())
 					return

@@ -1,5 +1,5 @@
 import { expect, describe, it } from 'vitest';
-import { SQLNode, TupleNode, ValuesNode, literal, tuple, values } from '../src/index.js';
+import { FromClauseNode, Query, SQLNode, TupleNode, ValuesNode, literal, tuple, values } from '../src/index.js';
 import { validateQuery } from './util/validate.js';
 
 /** Validate a from clause by wrapping it in a SELECT and adding an alias. */
@@ -30,5 +30,19 @@ describe('values', () => {
   it('function accepts literal values', async () => {
     const node = values([['a', 1, true], ['b', 2, false]]);
     await validateFrom(node, 'VALUES (\'a\', 1, TRUE), (\'b\', 2, FALSE)');
+  });
+
+  it('is parenthesized in a from clause', async () => {
+    const node = values([[1, 'a'], [2, 'b']]);
+    const expected = 'SELECT * FROM (VALUES (1, \'a\'), (2, \'b\'))';
+
+    // without parentheses a comma would add a row of values
+    const list = Query.from(node, 't1').select('*');
+    expect(`${list}`).toBe(`${expected}, "t1"`);
+    await validateQuery(`${list}`);
+
+    const named = Query.from(new FromClauseNode(node, 'v', undefined, ['id', 'name'])).select('*');
+    expect(`${named}`).toBe(`${expected} AS "v"("id", "name")`);
+    await validateQuery(`${named}`);
   });
 });

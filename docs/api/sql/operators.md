@@ -159,6 +159,13 @@ Returns an expression testing if all the input _values_ exist in the _expression
 Returns an expression that indexes into the _expression_ list, string, struct, or map. Maps to `expression[index]`.
 String-valued _index_ arguments are interpreted as literals, for example to access struct fields; use `column` to index by a column value.
 
+## field
+
+`field(expression, name)`
+
+Returns an expression that reads the field _name_ of the _expression_: a field of a struct, a key of a map or JSON value, or a member of a union. Maps to `(expression).name`, with the _name_ quoted.
+Nested calls print as a path, as in `(expression).a.b`.
+
 ## slice
 
 `slice(expression, start, end, step)`

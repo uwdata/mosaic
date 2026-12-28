@@ -88,7 +88,7 @@ requests may reach the server.
 Omitting `WithAuthorizer` adds no application authorization, and a nil authorizer makes `New` fail.
 Authorizer errors map to statuses like the server's own: `ErrUnauthenticated`, `ErrPermissionDenied`, and
 `ErrInvalidCommand` map to HTTP 401, 403, and 400, wrapped query validation errors keep the statuses described under
-[Gatekeeper Configuration](#gatekeeper-configuration), and other errors map to 500. Every error response carries the
+[Gatekeeper Configuration](#gatekeeper-configuration), `context.DeadlineExceeded` maps to 504, and other errors map to 500. Every error response carries the
 error's message verbatim, including authorizer errors and Gatekeeper diagnostics; the server does not sanitize them, so
 redact what callers shouldn't see in the authorizer or in middleware. The server logs each error response once, at ERROR
 for 5xx statuses and WARN otherwise, except for canceled or timed-out requests. Authorization can allow or deny the
@@ -108,7 +108,7 @@ handler, err := server.New(db,
 )
 ```
 
-`WithCacheControl(value)` sets the complete header value on successful GET `arrow` responses. The application chooses storage, sharing, and freshness directives, such as `no-store`, `private, max-age=60`, or `public, max-age=60, s-maxage=300`. An omitted or empty value preserves existing behavior, including any headers set by outer middleware. Configured values replace an existing Cache-Control header; other responses, including errors, `exec`, POST, and OPTIONS, receive `no-store`. HEAD is unsupported and returns `405`; only GET query responses are cacheable.
+`WithCacheControl(value)` sets the complete header value on successful GET `arrow` responses. The application chooses storage, sharing, and freshness directives, such as `no-store`, `private, max-age=60`, or `public, max-age=60, s-maxage=300`. An omitted or empty value preserves existing behavior on `arrow`, `exec`, and `OPTIONS` responses, including any headers set by outer middleware; `preagg` and error responses always set `Cache-Control: no-store`. Configured values replace an existing Cache-Control header; other responses, including errors, `exec`, `preagg`, POST, and OPTIONS, receive `no-store`. HEAD is unsupported and returns `405`; only GET query responses are cacheable.
 
 For GET `arrow` responses, enabling Cache-Control also generates a strong ETag from the serialized Arrow bytes. A matching `If-None-Match` returns `304` with no body and the applicable Cache-Control, ETag, and Vary headers. Tag lists, weak comparisons, and `*` are supported. `If-Match` uses strong comparison and takes precedence, returning `412` without an ETag on a mismatch. Other command types and methods, including `exec` and POST, ignore conditional request headers; `If-Match` cannot guard an `exec` command. Authorization, query validation, execution, serialization, and hashing of the complete response still run before evaluating validators: revalidation saves transfer bandwidth. Changes to data do not invalidate already-fresh HTTP cache entries before their configured lifetime expires. Compressed responses carry an encoding-specific ETag; see [HTTP Response Compression](#http-response-compression).
 
@@ -186,7 +186,46 @@ For Go applications, load Gatekeeper during trusted setup and call `query.Config
 
 `ValidateSQL(ctx, sql, policy)` returns `(ValidationResult, error)` without executing. `Details` contains diagnostics and violations; successful results include `CallerObjects`, `CallerFunctions`, transitive `Objects`, and `Functions`. Use `errors.AsType[query.ErrorDetails]`, or `errors.Is` with `ErrValidation`, `ErrAccessDenied`, `ErrUnsupportedStatement`, and `ErrInvalidPolicy`. HTTP validation errors return 403 for policy denials, 400 for SQL errors, and 500 for invalid application policies or validator failures, with the complete diagnostic in the body. Gatekeeper documents its diagnostics as host-only, so redact them before exposing the server to untrusted callers.
 
-Validated execution uses the same connection for validation and execution and rejects `exec`; disable Mosaic pre-aggregation with `preagg: { enabled: false }`. Trusted views/macros can expose their dependencies. See Gatekeeper's [policy schema](https://github.com/nozzle/duckdb-gatekeeper/blob/v0.4.1/docs/policy-v2.schema.json), [version 1 migration guide](https://github.com/nozzle/duckdb-gatekeeper/blob/v0.4.1/docs/policy-migration.md), and [security model](https://github.com/nozzle/duckdb-gatekeeper/blob/v0.4.1/docs/security.md) for policy semantics and resource boundaries.
+Validated execution uses the same connection for validation and execution and rejects `exec`; Mosaic pre-aggregation works via the [`preagg`](#server-owned-preaggregation) command (configure `preagg: { mode: 'preagg' }` on the client coordinator until `'preagg'` becomes the default). Trusted views/macros can expose their dependencies. See Gatekeeper's [policy schema](https://github.com/nozzle/duckdb-gatekeeper/blob/v0.4.1/docs/policy-v2.schema.json), [version 1 migration guide](https://github.com/nozzle/duckdb-gatekeeper/blob/v0.4.1/docs/policy-migration.md), and [security model](https://github.com/nozzle/duckdb-gatekeeper/blob/v0.4.1/docs/security.md) for policy semantics and resource boundaries.
+
+### Server-Owned Preaggregation
+
+Preaggregation via the `preagg` command is enabled by default in both the CLI and `server.New`, writing tables to the `mosaic_preagg` schema of the current catalog with `query.TableMaterializer{}`. Embedding applications can customize the storage form, caller namespace, or table naming with `server.WithPreaggregation[T]`.
+
+When `query.WithValidation()` (or a per-request `ValidationPolicy` from `WithAuthorizer`) is active, Gatekeeper validates source SELECTs and reads of managed tables, the server stores source metadata in a table/view comment inside the publishing transaction, reads of managed tables outside the caller's namespace are denied, and reads of managed tables inside the caller's namespace revalidate the stored source SELECT under the read's `ValidationPolicy`. Without validation, `preagg` materializes directly without Gatekeeper while still preserving metadata reuse, in-flight build coalescing, and `404 table_not_found` missing-table recovery.
+
+#### WithPreaggregation
+
+`server.WithPreaggregation[T](server.PreAggregateOptions[T]{Materializer, Namespace, TableName})`
+
+- `Namespace`: function from `(context.Context, server.Command[T])` to `(query.Namespace, error)` returning the `{Catalog, Schema}` this caller's tables live in. An empty catalog means the current one. Nil puts tables in `mosaic_preagg`. `T` is the application payload type decoded from the command envelope, as in [`WithAuthorizer`](#application-command-fields); `Namespace` runs for every `arrow` and `preagg` command, and HTTP GET commands carry the zero value of `T`.
+- `TableName`: optional function from `(context.Context, server.Command[T], hash string)` to `(string, error)` returning the managed table name given the SQL's 64-char hex SHA-256 digest. Nil uses `"preagg_" + hash`. Distinct SELECTs must map to distinct table names; attempting to materialize a different SELECT under an existing managed table name fails with `403 forbidden`.
+- `Materializer`: the physical form of managed tables; nil uses `query.TableMaterializer{}`.
+
+The server owns every object in a namespace and coalesces identical concurrent builds per reference, so repeated requests reuse the existing table and preserve `createdAt`. Use one namespace per tenant when the same SQL text yields different rows for different callers (for example session-dependent views); managed tables outside the caller's namespace are never readable under validation.
+
+For typed request policies, the caller's namespace is appended automatically to `AllowedTables` on `arrow` reads. For `JSON` request policies or global policies configured with `gatekeeper_configure`, any explicit `allowed_tables` list must include the preaggregation namespace (such as `mosaic_preagg`) so derived reads are permitted.
+
+#### Materializers
+
+A `query.Materializer` runs inside the publishing transaction and returns `query.Stats{Rows, Bytes}`, stored with the table and returned in the `preagg` JSON response alongside `reference` and `createdAt`:
+
+- `query.TableMaterializer{}` (default): runs `CREATE TABLE … AS`. Bytes are estimated from rows times declared column widths (16 bytes for variable-width and nested types).
+- `&query.ParquetMaterializer{Directory}`: stages the SELECT in a temporary view, runs `COPY … TO '<Directory>/<catalog>/<schema>/<table>.parquet'`, and publishes a view over `read_parquet`. Path segments are ASCII-lowercased and percent-encoded outside `[a-z0-9_-]`. Local writes rename a temporary file for atomicity; remote URLs such as `s3://bucket/prefix` rely on object-store atomic replacement once the matching extension is loaded. Replicas sharing a directory reuse existing Parquet files without recomputing. If a backing Parquet file is removed externally, reads return `404 table_not_found` and the next `preagg` request drops and rebuilds the view. Stats come from Parquet metadata.
+
+#### Errors
+
+Command errors from the HTTP handler return a JSON envelope `{ "error": "...", "code": "..." }` with `Content-Type: application/json` and `Cache-Control: no-store` (cross-origin protection rejections and `412 Precondition Failed` remain plain text). For a missing managed table or missing Parquet file in the caller's namespace, the server returns `404` with `code: "table_not_found"` and `reference: [catalog, schema, table]` so the Mosaic coordinator can rebuild and retry once.
+
+| Code | HTTP status |
+| --- | --- |
+| `bad_request` | 400, 405, or 413 |
+| `unauthenticated` | 401 |
+| `forbidden` | 403 |
+| `table_not_found` | 404 |
+| `unsupported_command` | 400 |
+| `deadline_exceeded` | 504 |
+| `internal_error` | 500 |
 
 ## API
 
@@ -201,6 +240,10 @@ Executes the SQL query in the `sql` field (rejected when [`--gatekeeper`](#gatek
 ### `arrow`
 
 Executes the SQL query in the `sql` field and returns the result in Apache Arrow format.
+
+### `preagg`
+
+Materializes the `SELECT` query in the `sql` field into a server-managed table and returns `{ "reference": [catalog, schema, table], "createdAt": "...", "rows": ..., "bytes": ... }` as JSON. Requires HTTP POST.
 
 ## Developers
 

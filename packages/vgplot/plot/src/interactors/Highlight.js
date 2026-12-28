@@ -1,5 +1,5 @@
 import { throttle } from '@uwdata/mosaic-core';
-import { and, isAggregateExpression } from '@uwdata/mosaic-sql';
+import { and, isAggregateExpression, max } from '@uwdata/mosaic-sql';
 import { getDatum } from './util/get-datum.js';
 import { sanitizeStyles } from './util/sanitize-styles.js';
 
@@ -82,7 +82,7 @@ export class Highlight {
   }
 }
 
-async function predicateFunction(mark, selection) {
+export async function predicateFunction(mark, selection) {
   const pred = selection?.predicate(mark);
 
   if (!pred || pred.length === 0) {
@@ -92,10 +92,14 @@ async function predicateFunction(mark, selection) {
   // set flag so we do not skip cross-filtered sources
   const filter = mark.filterBy?.predicate(mark, true);
 
-  const s = { __: and(pred) };
   const q = mark.query(filter);
   (q.queries || [q]).forEach(q => {
-    q._groupby.length ? q.select(s) : q.setSelect(s);
+    // the predicate may read columns that are not grouping keys, so an
+    // aggregate mark is highlighted if any of its rows matches
+    const s = { __: max(and(pred)) };
+    if (q._groupby.length) q.select(s);
+    else if (q._select.some(c => isAggregateExpression(c.expr))) q.setSelect(s);
+    else q.setSelect({ __: and(pred) });
   });
 
   const data = await mark.coordinator.query(q);

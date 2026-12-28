@@ -1,6 +1,6 @@
 import { ColumnRefNode } from '../ast/column-ref.js';
 import { FromNode } from '../ast/from.js';
-import { JoinNode, type JoinType, type JoinVariant } from '../ast/join.js';
+import { JoinNode, NearestJoinNode, type JoinType, type JoinVariant, type NearestJoinOptions } from '../ast/join.js';
 import { ExprNode } from '../ast/node.js';
 import { asFrom, asNode } from '../util/ast.js';
 
@@ -8,7 +8,10 @@ type TableArg = string | string[] | FromNode;
 
 /** Options for a JOIN operation. */
 interface JoinOptions {
-  /** The join type (INNER, LEFT, RIGHT, FULL, SEMI, ANTI). */
+  /**
+   * The join type (INNER, LEFT, RIGHT, FULL, SEMI, ANTI), or one of the
+   * types written `JOIN BY (TYPE type)`: MARK, SINGLE, RIGHT_SEMI, RIGHT_ANTI.
+   */
   type?: JoinType;
   /**
    * The join condition as a boolean expression.
@@ -95,4 +98,22 @@ export function asof_join(
     throw new Error('ASOF join requires a join condition.');
   }
   return makeJoin(left, right, 'ASOF', options);
+}
+
+/**
+ * Create a new nearest-neighbor join, which matches each left row with the
+ * right rows nearest to it.
+ * @param left The left table to join.
+ * @param right The right table to join.
+ * @param ranking The ranking expression: a distance between a left and a
+ *  right row, or (with the similarity option) a similarity.
+ * @param options The nearest-neighbor join options.
+ */
+export function nearest_join(
+  left: TableArg,
+  right: TableArg,
+  ranking: ExprNode,
+  options?: NearestJoinOptions
+) {
+  return new NearestJoinNode(asFrom(left), asFrom(right), ranking, options);
 }

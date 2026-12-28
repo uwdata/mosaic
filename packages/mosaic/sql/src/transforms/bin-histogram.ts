@@ -3,7 +3,7 @@ import type { ExprValue } from '../types.js';
 import { float64 } from '../functions/cast.js';
 import { floor } from '../functions/numeric.js';
 import { add, div, mul, sub } from '../functions/operators.js';
-import { binSpec } from './util/bin-step.js';
+import { binSpec, binTolerance } from './util/bin-step.js';
 import { Scale, scaleTransform } from './scales.js';
 
 export interface BinHistogramOptions {
@@ -56,10 +56,14 @@ export function binHistogram(
     : scaleTransform<number>({ ...transform, domain: extent });
   const b = binSpec(apply(min), apply(max), options);
   const col = sqlApply(field);
-  const alpha = ((b.max - b.min) / b.steps) || 1;
+  const alpha = b.step || 1;
+  const exact = (transform.type === 'linear' || transform.type === 'identity')
+    && Number.isInteger(alpha) && Number.isInteger(b.min);
 
   let expr = b.min === 0 ? col : sub(col, b.min);
   if (alpha !== 1) expr = div(expr, float64(alpha));
+  // values on a bin edge can divide to just under an integer (0.3 / 0.1 < 3)
+  if (!exact) expr = add(expr, binTolerance(b.min, b.max, alpha));
   // add offset *after* floor to dodge nasty floating point nuances
   expr = offset ? add(offset, floor(expr)) : floor(expr);
   if (alpha !== 1) expr = mul(alpha, expr);

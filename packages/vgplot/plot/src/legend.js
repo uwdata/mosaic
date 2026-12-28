@@ -167,8 +167,7 @@ function findField(marks, channel) {
 // generate a spatial scale to brush within color or opacity ramps
 function spatialScale(sourceScale, width) {
   // separate out reusable parts of the scale definition
-   
-  const { apply, invert, interpolate, ...rest } = sourceScale;
+  const { apply: _apply, invert: _invert, interpolate: _interpolate, ...rest } = sourceScale;
 
   // extract basic source scale type
   let src = sourceScale.type;

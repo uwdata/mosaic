@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 import { copyFile, readdir, readFile, writeFile } from 'node:fs/promises';
-// oxlint-disable no-magic-numbers no-use-before-define
 // Prepares all Mosaic example specifications from YAML source files in specs/yaml/.
 // WARNING: overwrites existing test case data and docs!
 //
@@ -40,7 +39,6 @@ export const spec : Spec = ${JSON.stringify(spec, null, 2)};
 }
 
 const files = await Promise.allSettled(
-  // oxlint-disable-next-line unicorn/no-await-expression-member
   (await readdir(specDir))
     .filter((name) => path.extname(name) === '.yaml')
     .map(async (name) => {
@@ -62,7 +60,6 @@ const files = await Promise.allSettled(
           // Write JSON spec to tests
           writeFile(
             path.join(jsonTestDir, `${base}.json`),
-            // oxlint-disable-next-line unicorn/max-nested-calls
             JSON.stringify(ast.toJSON(), null, 2),
           ),
           // Write TS JSON spec to tests
@@ -101,7 +98,6 @@ console.log(
 // Output unsuccessful example errors
 files
   .filter((x) => x.status === 'rejected')
-  // oxlint-disable-next-line unicorn/no-array-for-each
   .forEach((x) => {
     hadFailure = true;
     console.error(x.reason);

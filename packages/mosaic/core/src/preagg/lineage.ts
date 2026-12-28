@@ -1,4 +1,4 @@
-import { ColumnNameRefNode, ColumnsNode, FromClauseNode, isAggregateExpression, isColumnRef, isPivotQuery, isQuery, isSelectQuery, isSetOperation, isTableRef, PositionalRefNode, rewrite, ScalarSubqueryNode, StarNode, TableRefNode, walk, WindowNode, type ColumnRefNode, type ExprNode, type Query, type SelectQuery, type SQLNode } from '@uwdata/mosaic-sql';
+import { ColumnNameRefNode, ColumnsNode, FromClauseNode, isAggregateExpression, isColumnRef, isPivotQuery, isQuery, isSelectQuery, isSetOperation, isTableRef, isWindowExpression, PositionalRefNode, rewrite, ScalarSubqueryNode, StarNode, TableRefNode, walk, type ColumnRefNode, type ExprNode, type Query, type SelectQuery, type SQLNode } from '@uwdata/mosaic-sql';
 
 /** A query paired with the scope of CTEs visible to it. */
 export interface Binding {
@@ -118,11 +118,17 @@ function positionalExpression(query: Query, index: number, outer: Scope): ExprNo
 }
 
 function selectExpression(query: SelectQuery, expr: ExprNode | undefined, outer: Scope): ExprNode | undefined {
-  if (!expr || isAggregateExpression(expr) || hasNode(expr, WindowNode)) return;
+  if (!expr || isAggregateExpression(expr) || isWindowExpression(expr)) return;
   return baseExpression(query, expr, outer);
 }
 
-function outputNames(query: Query): string[] | undefined {
+/**
+ * Return the output column names of a query, or undefined if unknown.
+ * Names for a set operation are those of its first input, excluding any
+ * columns that only later BY NAME inputs provide.
+ * @param query The query.
+ */
+export function outputNames(query: Query): string[] | undefined {
   if (isSelectQuery(query)) {
     return query._select.some(isWildcard) ? undefined : query._select.map(c => c.alias);
   }

@@ -53,7 +53,6 @@ export class Nearest {
   }
 
   init(svg) {
-    // eslint-disable-next-line @typescript-eslint/no-this-alias
     const that = this;
     const { mark, as, selection, maxRadius } = this;
     const columns = mark.data && 'columns' in mark.data ? mark.data.columns : {};
@@ -85,7 +84,8 @@ export class Nearest {
     if (param) return;
 
     // clear selection upon pointer exit
-    root.on('pointerleave', () => {
+    root.on('pointerleave', function() {
+      this.valueIndex = -1;
       selection.update(that.clause(undefined));
     });
 

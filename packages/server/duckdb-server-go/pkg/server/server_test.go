@@ -130,7 +130,13 @@ func TestValidationErrorResponses(t *testing.T) {
 			res := httptest.NewRecorder()
 			handler.ServeHTTP(res, httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body)))
 			require.Equal(t, tc.status, res.Code)
-			require.Equal(t, err.Error()+"\n", res.Body.String())
+			var failure struct {
+				Error string `json:"error"`
+				Code  string `json:"code"`
+			}
+			require.NoError(t, json.Unmarshal(res.Body.Bytes(), &failure))
+			require.Equal(t, err.Error(), failure.Error)
+			require.NotEmpty(t, failure.Code)
 			var record map[string]any
 			require.NoError(t, json.NewDecoder(bytes.NewReader(logs.Bytes())).Decode(&record))
 			require.Equal(t, tc.level, record["level"])
