@@ -197,7 +197,7 @@ export class PreAggregator {
       if (
         this.active.source !== source ||
         (key != null && this.active.key !== key) ||
-        (entry instanceof PreAggregateInfo && !sameItems(entry.clauses, others.clauses))
+        (entry instanceof PreAggregateInfo && !sameItems(entry.clauses, others.clauses ?? []))
       ) this.clear();
       // if we've seen this source and it has unstable filters, do nothing
       if (this.active && !this.active.predicate) return null;
@@ -245,7 +245,7 @@ export class PreAggregator {
       const filter = others.predicate(client);
       const _info = preaggregateInfo(
         client.query(filter) as SelectQuery,
-        active, preaggCols, target, others.clauses
+        active, preaggCols, target, others.clauses ?? []
       );
       if (!_info || !this.writeSQL(_info)) {
         entries.set(client, null);

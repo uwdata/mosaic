@@ -41,7 +41,7 @@ export interface PointOptions {
  */
 export function clausePoint(
   field: ExprValue,
-  value: Primitive, {
+  value: Primitive | undefined, {
     source,
     clients = isMosaicClient(source) ? new Set([source]) : undefined
   }: PointOptions
