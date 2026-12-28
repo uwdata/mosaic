@@ -88,79 +88,75 @@ export function createParser(
 
   const enumParser = ns.withExpose(ns.withJsDoc(new tsg.EnumNodeParser(typeChecker)));
 
-  chainNodeParser
-    .addNodeParser(new tsg.HiddenNodeParser(typeChecker))
-    .addNodeParser(new tsg.StringTypeNodeParser())
-    .addNodeParser(new tsg.SymbolTypeNodeParser())
-    .addNodeParser(new tsg.NumberTypeNodeParser())
-    .addNodeParser(new tsg.BooleanTypeNodeParser())
-    .addNodeParser(new tsg.AnyTypeNodeParser())
-    .addNodeParser(new tsg.UnknownTypeNodeParser())
-    .addNodeParser(new tsg.VoidTypeNodeParser())
-    .addNodeParser(new tsg.UndefinedTypeNodeParser())
-    .addNodeParser(new tsg.NeverTypeNodeParser())
-    .addNodeParser(new tsg.ObjectTypeNodeParser())
-    .addNodeParser(new tsg.AsExpressionNodeParser(chainNodeParser))
-    //.addNodeParser(new BinaryExpressionNodeParser(chainNodeParser))
-    //.addNodeParser(new SatisfiesNodeParser(chainNodeParser))
-    .addNodeParser(ns.withJsDoc(new tsg.ParameterParser(chainNodeParser)))
-    .addNodeParser(new tsg.StringLiteralNodeParser())
-    .addNodeParser(new tsg.StringTemplateLiteralNodeParser(chainNodeParser))
-    .addNodeParser(new tsg.IntrinsicNodeParser())
-    .addNodeParser(new tsg.NumberLiteralNodeParser())
-    .addNodeParser(new tsg.BooleanLiteralNodeParser())
-    .addNodeParser(new tsg.NullLiteralNodeParser())
-    .addNodeParser(
-      new tsg.ObjectLiteralExpressionNodeParser(chainNodeParser, typeChecker, typeParser),
-    )
-    .addNodeParser(new tsg.ArrayLiteralExpressionNodeParser(chainNodeParser))
-
-    .addNodeParser(new tsg.PrefixUnaryExpressionNodeParser(chainNodeParser))
-
-    .addNodeParser(new tsg.LiteralNodeParser(chainNodeParser))
-    .addNodeParser(new tsg.ParenthesizedNodeParser(chainNodeParser))
-
-    //.addNodeParser(new PromiseNodeParser(typeChecker, typeParser))
-    .addNodeParser(new tsg.TypeReferenceNodeParser(typeChecker, chainNodeParser))
-    //.addNodeParser(new ImportTypeNodeParser(typeChecker, chainNodeParser))
-    .addNodeParser(new tsg.ExpressionWithTypeArgumentsNodeParser(typeChecker, chainNodeParser))
-    .addNodeParser(
-      new tsg.IndexedAccessTypeNodeParser(typeChecker, ns.withJsDoc(chainNodeParser), typeParser),
-    )
-    //.addNodeParser(new InferTypeNodeParser(typeChecker, chainNodeParser))
-    .addNodeParser(new tsg.TypeofNodeParser(typeChecker, chainNodeParser, typeParser))
-    .addNodeParser(new tsg.MappedTypeNodeParser(chainNodeParser, additionalProperties))
-    .addNodeParser(new tsg.ConditionalTypeNodeParser(typeChecker, chainNodeParser))
-    .addNodeParser(new tsg.TypeOperatorNodeParser(chainNodeParser))
-
-    .addNodeParser(new tsg.UnionNodeParser(typeChecker, chainNodeParser))
-    .addNodeParser(
-      new IntersectionNodeParser(typeChecker, chainNodeParser, (type) =>
-        chainNodeParser.rewriteBaseTypes(type),
-      ),
-    )
-    .addNodeParser(new tsg.TupleNodeParser(typeChecker, chainNodeParser))
-    .addNodeParser(new NamedTupleMemberNodeParser(chainNodeParser))
-    .addNodeParser(new tsg.OptionalTypeNodeParser(chainNodeParser))
-    .addNodeParser(new tsg.RestTypeNodeParser(chainNodeParser))
-    //.addNodeParser(new IdentifierNodeParser(chainNodeParser, typeChecker))
-    //.addNodeParser(new SpreadElementNodeParser(chainNodeParser))
-
-    .addNodeParser(new tsg.CallExpressionParser(typeChecker, chainNodeParser, typeParser))
-    //.addNodeParser(new NewExpressionParser(typeChecker, chainNodeParser, typeParser))
-    .addNodeParser(new tsg.PropertyAccessExpressionParser(typeChecker, chainNodeParser))
-
-    .addNodeParser(new tsg.CircularReferenceNodeParser(typeAliasParser))
-    .addNodeParser(enumParser)
-    .addNodeParser(new tsg.CircularReferenceNodeParser(interfaceParser))
-    .addNodeParser(new tsg.CircularReferenceNodeParser(typeLiteralParser))
-    .addNodeParser(new tsg.ArrayNodeParser(chainNodeParser));
-
-  if (config.functions !== 'fail') {
+  return (
     chainNodeParser
-      .addNodeParser(new tsg.ConstructorNodeParser(chainNodeParser, config.functions))
-      .addNodeParser(new tsg.FunctionNodeParser(chainNodeParser, config.functions));
-  }
+      .addNodeParser(new tsg.HiddenNodeParser(typeChecker))
+      .addNodeParser(new tsg.StringTypeNodeParser())
+      .addNodeParser(new tsg.SymbolTypeNodeParser())
+      .addNodeParser(new tsg.NumberTypeNodeParser())
+      .addNodeParser(new tsg.BooleanTypeNodeParser())
+      .addNodeParser(new tsg.AnyTypeNodeParser())
+      .addNodeParser(new tsg.UnknownTypeNodeParser())
+      .addNodeParser(new tsg.VoidTypeNodeParser())
+      .addNodeParser(new tsg.UndefinedTypeNodeParser())
+      .addNodeParser(new tsg.NeverTypeNodeParser())
+      .addNodeParser(new tsg.ObjectTypeNodeParser())
+      .addNodeParser(new tsg.AsExpressionNodeParser(chainNodeParser))
+      //.addNodeParser(new BinaryExpressionNodeParser(chainNodeParser))
+      //.addNodeParser(new SatisfiesNodeParser(chainNodeParser))
+      .addNodeParser(ns.withJsDoc(new tsg.ParameterParser(chainNodeParser)))
+      .addNodeParser(new tsg.StringLiteralNodeParser())
+      .addNodeParser(new tsg.StringTemplateLiteralNodeParser(chainNodeParser))
+      .addNodeParser(new tsg.IntrinsicNodeParser())
+      .addNodeParser(new tsg.NumberLiteralNodeParser())
+      .addNodeParser(new tsg.BooleanLiteralNodeParser())
+      .addNodeParser(new tsg.NullLiteralNodeParser())
+      .addNodeParser(
+        new tsg.ObjectLiteralExpressionNodeParser(chainNodeParser, typeChecker, typeParser),
+      )
+      .addNodeParser(new tsg.ArrayLiteralExpressionNodeParser(chainNodeParser))
 
-  return chainNodeParser;
+      .addNodeParser(new tsg.PrefixUnaryExpressionNodeParser(chainNodeParser))
+
+      .addNodeParser(new tsg.LiteralNodeParser(chainNodeParser))
+      .addNodeParser(new tsg.ParenthesizedNodeParser(chainNodeParser))
+
+      //.addNodeParser(new PromiseNodeParser(typeChecker, typeParser))
+      .addNodeParser(new tsg.TypeReferenceNodeParser(typeChecker, chainNodeParser))
+      //.addNodeParser(new ImportTypeNodeParser(typeChecker, chainNodeParser))
+      .addNodeParser(new tsg.ExpressionWithTypeArgumentsNodeParser(typeChecker, chainNodeParser))
+      .addNodeParser(
+        new tsg.IndexedAccessTypeNodeParser(typeChecker, ns.withJsDoc(chainNodeParser), typeParser),
+      )
+      //.addNodeParser(new InferTypeNodeParser(typeChecker, chainNodeParser))
+      .addNodeParser(new tsg.TypeofNodeParser(typeChecker, chainNodeParser, typeParser))
+      .addNodeParser(new tsg.MappedTypeNodeParser(chainNodeParser, additionalProperties))
+      .addNodeParser(new tsg.ConditionalTypeNodeParser(typeChecker, chainNodeParser))
+      .addNodeParser(new tsg.TypeOperatorNodeParser(chainNodeParser))
+
+      .addNodeParser(new tsg.UnionNodeParser(typeChecker, chainNodeParser))
+      .addNodeParser(
+        new IntersectionNodeParser(typeChecker, chainNodeParser, (type) =>
+          chainNodeParser.rewriteBaseTypes(type),
+        ),
+      )
+      .addNodeParser(new tsg.TupleNodeParser(typeChecker, chainNodeParser))
+      .addNodeParser(new NamedTupleMemberNodeParser(chainNodeParser))
+      .addNodeParser(new tsg.OptionalTypeNodeParser(chainNodeParser))
+      .addNodeParser(new tsg.RestTypeNodeParser(chainNodeParser))
+      //.addNodeParser(new IdentifierNodeParser(chainNodeParser, typeChecker))
+      //.addNodeParser(new SpreadElementNodeParser(chainNodeParser))
+
+      .addNodeParser(new tsg.CallExpressionParser(typeChecker, chainNodeParser, typeParser))
+      //.addNodeParser(new NewExpressionParser(typeChecker, chainNodeParser, typeParser))
+      .addNodeParser(new tsg.PropertyAccessExpressionParser(typeChecker, chainNodeParser))
+
+      .addNodeParser(new tsg.CircularReferenceNodeParser(typeAliasParser))
+      .addNodeParser(enumParser)
+      .addNodeParser(new tsg.CircularReferenceNodeParser(interfaceParser))
+      .addNodeParser(new tsg.CircularReferenceNodeParser(typeLiteralParser))
+      .addNodeParser(new tsg.ArrayNodeParser(chainNodeParser))
+      .addNodeParser(new tsg.ConstructorNodeParser(chainNodeParser, config.functions))
+      .addNodeParser(new tsg.FunctionNodeParser(chainNodeParser, config.functions))
+  );
 }

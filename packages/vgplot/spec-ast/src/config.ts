@@ -10,4 +10,4 @@ export interface OrchestratorConfig {
   output?: string;
 }
 
-export type UpstreamConfig = tsg.CompletedConfig & { jsDoc: 'extended' };
+export type UpstreamConfig = tsg.CompletedConfig & { jsDoc: 'extended'; functions: 'hide' };

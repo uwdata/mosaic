@@ -10,7 +10,7 @@ const BASE_CONFIG: UpstreamConfig = {
   jsDoc: 'extended',
   skipTypeCheck: true,
   encodeRefs: false,
-  functions: 'hide',
+  functions: 'hide', // required due to CSSStyles
 };
 
 export class Orchestrator {
