@@ -1,4 +1,3 @@
-// oxlint-disable max-statements
 import { AnnotatedType, AnnotatedNodeParser as BaseParser } from 'ts-json-schema-generator';
 import * as tsg from 'ts-json-schema-generator';
 
@@ -11,6 +10,7 @@ export class AnnotatedNodeParser extends BaseParser {
    * Vendored from upstream w/ changes.
    *
    * - `nullable` is always false
+   * - Annotations we don't use are not checked for
    * - Non-JSDoc annotations are merged when the result would otherwise be
    *   `AnnotatedType<AnnotatedType>`
    */
@@ -19,19 +19,14 @@ export class AnnotatedNodeParser extends BaseParser {
     context: tsg.Context,
     reference?: tsg.ReferenceType,
   ): tsg.BaseType {
-    const annotatedNode = this.getAnnotatedNode(node);
-    let annotations = this.annotationsReader.getAnnotations(annotatedNode);
-    const nullable = false;
-
-    // Short-circuit parsing the underlying type if an explicit ref annotation was passed.
-    if (annotations && '$ref' in annotations) {
-      return new AnnotatedType(new tsg.AnyType(), annotations, nullable);
-    }
-
+    // `undefined` case is very common, don't try to make this "simpler" by removing it
+    let annotations = this.annotationsReader.getAnnotations(this.getAnnotatedNode(node));
     let baseType = this.childNodeParser.createType(node, context, reference);
 
-    // Don't return annotations for lib types such as Exclude.
-    // Sourceless nodes may not have a fileName, just ignore them.
+    /**
+     * Don't return annotations for lib types such as Exclude.\
+     * Sourceless nodes may not have a fileName, just ignore them.
+     */
     if (this.isDefaultLibraryFile(node)) {
       // Special case for Exclude<T, U>: use the annotation of T.
       if (isTypeAliasDeclaration(node) && node.name.text === 'Exclude') {
@@ -53,9 +48,11 @@ export class AnnotatedNodeParser extends BaseParser {
         }
       }
     }
-
-    // Avoid doubly nested annotations when they are a result of extension fields
-    if (baseType instanceof AnnotatedType) {
+    /**
+     * Avoid doubly nested annotations when they are a result of extension fields.\
+     * Can only occur with sourceless nodes.
+     */
+    else if (baseType instanceof AnnotatedType) {
       const baseAnnotations = baseType.getAnnotations();
       for (const key of Object.keys(baseAnnotations)
         .values()
@@ -69,6 +66,6 @@ export class AnnotatedNodeParser extends BaseParser {
       }
       baseType = baseType.getType();
     }
-    return !annotations ? baseType : new AnnotatedType(baseType, annotations, nullable);
+    return !annotations ? baseType : new AnnotatedType(baseType, annotations, false);
   }
 }
