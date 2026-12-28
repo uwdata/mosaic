@@ -7509,6 +7509,9 @@
           "type": "boolean"
         },
         {
+          "type": "null"
+        },
+        {
           "additionalProperties": {
             "$ref": "#/definitions/JSONValue"
           },

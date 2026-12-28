@@ -19,6 +19,6 @@ Orchestrator.fromConfig({
   rootDir: `${SPEC_DIR}/src/spec`,
   tsconfig: `${SPEC_DIR}/tsconfig.json`,
   output: 'mosaic-schema-python.json',
-  jobs: [{ path: 'Spec.ts', rootNames: ['PlotMark', 'SpecHead', 'SpecComponent'] }],
+  jobs: [{ path: 'Spec.ts', rootNames: ['SpecHead', 'SpecComponent'] }],
   expose: 'all',
 }).run();
