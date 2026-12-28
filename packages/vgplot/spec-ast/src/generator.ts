@@ -58,7 +58,15 @@ export class SchemaGenerator extends tsg.SchemaGenerator {
       }
     }
     if (removeUnreachable) {
-      // TODO @dangotbanned: Probably remove this? (removing it preserves `{Aggregate,Window}Options`)
+      /**
+       * TODO @dangotbanned: Get this down to having zero diffs when disabled and then remove.
+       *
+       * [`ChannelDomainOptions`][1] is unreachable, but it is used as an intersection with
+       * `ts.TypeLiteralNode` objects. Making [`ChannelDomainOptions`][1] reachable will reduce some
+       * duplication.
+       *
+       * [1]: https://github.com/uwdata/mosaic/blob/c9b5fb1527330b303c6caedaaed4a519eb836256/packages/vgplot/spec/src/spec/marks/Marks.ts#L69-L118
+       */
       // oxlint-disable-next-line unicorn/no-array-reduce
       const reachableDefinitions = rootTypeDefinitions.reduce<tsg.StringMap<tsg.Definition>>(
         (acc, def) => Object.assign(acc, tsg.removeUnreachable(def, definitions)),
