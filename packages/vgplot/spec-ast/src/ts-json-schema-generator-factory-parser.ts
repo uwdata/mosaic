@@ -4,7 +4,6 @@ import type { UpstreamConfig } from './config.js';
 import {
   ChainNodeParser,
   ExposeNodeParser,
-  ImportTypeNodeParser,
   AnnotatedNodeParser,
   InterfaceAndClassNodeParser,
   NamedTupleMemberNodeParser,
@@ -123,7 +122,7 @@ export function createParser(
 
     //.addNodeParser(new PromiseNodeParser(typeChecker, typeParser))
     .addNodeParser(new tsg.TypeReferenceNodeParser(typeChecker, chainNodeParser))
-    .addNodeParser(new ImportTypeNodeParser(typeChecker, chainNodeParser))
+    //.addNodeParser(new ImportTypeNodeParser(typeChecker, chainNodeParser))
     .addNodeParser(new tsg.ExpressionWithTypeArgumentsNodeParser(typeChecker, chainNodeParser))
     .addNodeParser(
       new tsg.IndexedAccessTypeNodeParser(typeChecker, ns.withJsDoc(chainNodeParser), typeParser),
