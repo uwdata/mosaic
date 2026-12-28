@@ -42,7 +42,7 @@ export class SchemaGenerator extends tsg.SchemaGenerator {
   public formatDefinitions(
     defs: tsg.BaseType[],
     { removeUnreachable = true }: { removeUnreachable?: boolean } = {},
-  ): tsg.StringMap<tsg.Definition> {
+  ): Schema {
     // @ts-expect-error `ts.Node` is required here, but it is only passed to error messages and there it is optional
     const rootTypeDefinitions = defs.map((d) => this.getRootTypeDefinition(d, undefined));
     const definitions: tsg.StringMap<tsg.Definition> = {};
@@ -64,13 +64,14 @@ export class SchemaGenerator extends tsg.SchemaGenerator {
         (acc, def) => Object.assign(acc, tsg.removeUnreachable(def, definitions)),
         {},
       );
-      return reachableDefinitions;
+      return this.finishSchema(reachableDefinitions);
     }
-    return definitions;
+    return this.finishSchema(definitions);
   }
 
   public finishSchema(definitions: tsg.StringMap<tsg.Definition>): Schema {
     const id = this.config?.schemaId ? { $id: this.config.schemaId } : {};
+    console.log(`Finished schema with ${Object.keys(definitions).length} definitions`);
     return { ...id, $schema: 'http://json-schema.org/draft-07/schema#', definitions };
   }
 

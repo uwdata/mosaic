@@ -1,6 +1,6 @@
 import * as tsg from 'ts-json-schema-generator';
 
-import type { OrchestratorConfig, InterJobState, UpstreamConfig } from './config.js';
+import type { OrchestratorConfig, UpstreamConfig } from './config.js';
 import { SchemaGenerator } from './generator.js';
 import { Job } from './job.js';
 import { createParser } from './ts-json-schema-generator-factory-parser.js';
@@ -13,19 +13,10 @@ const BASE_CONFIG: UpstreamConfig = {
   functions: 'hide',
 };
 
-function identity<T>(value: T): T {
-  return value;
-}
-
 export class Orchestrator {
   constructor(
     readonly jobs: Job[],
     readonly upstreamConfig: UpstreamConfig,
-    private readonly afterEachJob: (state: InterJobState) => InterJobState = identity,
-    private readonly afterAllJobs: (state: InterJobState) => InterJobState = identity,
-    private readonly afterFormat: (
-      definitions: tsg.StringMap<tsg.Definition>,
-    ) => tsg.StringMap<tsg.Definition> = identity,
     readonly output: string | undefined = undefined,
   ) {}
 
@@ -34,32 +25,21 @@ export class Orchestrator {
     tsconfig,
     jobs,
     expose = 'all',
-    hooks,
     output,
   }: OrchestratorConfig): Orchestrator {
-    const jobsBuilt = jobs.map((j) => Job.fromConfig(j));
+    const jobsBuilt = jobs.map(({ path, rootNames }) => new Job(path, rootNames));
     const path = jobsBuilt.map(({ path: p }) => `${rootDir}/${p}`);
-    return new Orchestrator(
-      jobsBuilt,
-      { ...BASE_CONFIG, tsconfig, path, expose },
-      hooks?.afterEachJob,
-      hooks?.afterAllJobs,
-      hooks?.afterFormat,
-      output,
-    );
+    return new Orchestrator(jobsBuilt, { ...BASE_CONFIG, tsconfig, path, expose }, output);
   }
   private runJob(job: Job, generator: SchemaGenerator): tsg.BaseType[] {
-    console.log(`Starting job '${job.path}'`);
-    const inspected = generator.getRootNodes(job.rootNames);
-    const rootNodes = job.afterNodesInspected(inspected);
+    const jobPath = `'${job.path}'`;
+    console.log(`Starting job ${jobPath}`);
     const { parser } = generator;
-
-    const rootsTSG = rootNodes.map((node) => ({
-      node,
-      type: parser.createType(node, new tsg.Context()),
-    }));
-
-    return job.afterNodesParsed(rootsTSG);
+    const types = generator
+      .getRootNodes(job.rootNames)
+      .map((node) => parser.createType(node, new tsg.Context()));
+    console.log(`Finished job ${jobPath}`);
+    return types;
   }
   run(): void {
     const { upstreamConfig: config } = this;
@@ -68,19 +48,15 @@ export class Orchestrator {
     const formatter = tsg.createFormatter(config);
     const generator = new SchemaGenerator(program, parser, formatter, config, true);
 
-    let state: InterJobState = new Map();
-    for (const job of this.jobs) {
-      state.set(job.path, this.runJob(job, generator));
-      state = this.afterEachJob(state);
-    }
-    state = this.afterAllJobs(state);
-    // TODO @dangotbanned: remove all of the hooks we don't need now
+    const state = new Map(this.jobs.map((job) => [job.path, this.runJob(job, generator)]));
+    // TODO @dangotbanned: try to integrate seenBases better
     state.set('extra', parser.seenBases.values().toArray());
-
-    const formatted = generator.formatDefinitions(state.values().flatMap(identity).toArray());
-    const formattedAfter = this.afterFormat(formatted);
-
-    const schema = generator.finishSchema(formattedAfter);
+    const schema = generator.formatDefinitions(
+      state
+        .values()
+        .flatMap((ts) => ts)
+        .toArray(),
+    );
     generator.writeSchema(schema, this.output);
   }
 }
