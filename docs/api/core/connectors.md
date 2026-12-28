@@ -57,6 +57,10 @@ Failed requests reject with a [`ConnectorError`](#connectorerror) carrying the H
 Create a new DuckDB-WASM connector with the given _options_.
 This method will instantiate a new DuckDB instance in-browser using Web Assembly. If no existing DuckDB-WASM instance is provided as an option, a new instance is created lazily upon first access.
 
+The `@duckdb/duckdb-wasm` JavaScript library is also loaded on demand, using a dynamic `import()`, only when a new instance is needed. Bundlers typically place it in a separate chunk, so single-file builds must inline dynamic imports. The DuckDB worker script and WebAssembly module are then downloaded from [jsDelivr](https://www.jsdelivr.com/). Applications with a content security policy must allow the chunk, the jsDelivr downloads, and `blob:` workers.
+
+If the JavaScript library or worker script fails to load, the query rejects and the next query tries again. DuckDB-WASM does not report a failed WebAssembly module download, so queries remain pending in that case.
+
 The supported options are:
 
 - _duckdb_: An existing DuckDB-WASM instance to query. If unspecified, a new instance is created.

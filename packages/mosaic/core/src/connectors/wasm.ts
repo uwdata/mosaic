@@ -7,7 +7,7 @@ import type {
   PreaggResponse
 } from './Connector.js';
 import { materializeWithExec } from './Connector.js';
-import * as duckdb from '@duckdb/duckdb-wasm';
+import type * as duckdb from '@duckdb/duckdb-wasm';
 
 interface DuckDBWASMOptions {
   /** Flag to enable logging. */
@@ -120,7 +120,11 @@ function connect(c: DuckDBWASMConnector): Promise<unknown> {
         : initDatabase(c._options).then(result => c._db = result))
       .then(db => c._config != undefined ? db.open(c._config).then(() => db) : db)
       .then(db => db.connect())
-      .then(result => c._con = result);
+      .then(result => c._con = result)
+      .catch(error => {
+        c._loadPromise = undefined;
+        throw error;
+      });
   }
   return c._loadPromise;
 }
@@ -132,6 +136,7 @@ function connect(c: DuckDBWASMConnector): Promise<unknown> {
 async function initDatabase({
   log = false
 }: DuckDBWASMOptions = {}): Promise<duckdb.AsyncDuckDB> {
+  const duckdb = await import('@duckdb/duckdb-wasm');
   const JSDELIVR_BUNDLES = duckdb.getJsDelivrBundles();
 
   // Select a bundle based on browser checks
@@ -141,12 +146,35 @@ async function initDatabase({
     new Blob([`importScripts("${bundle.mainWorker}");`], {type: 'text/javascript'})
   );
 
-  // Instantiate the asynchronous version of DuckDB-wasm
-  const worker = new Worker(worker_url);
-  const logger = log ? new duckdb.ConsoleLogger() : new duckdb.VoidLogger();
-  const db = new duckdb.AsyncDuckDB(logger, worker);
-  await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
-  URL.revokeObjectURL(worker_url);
+  let worker: Worker | undefined;
+  try {
+    // Instantiate the asynchronous version of DuckDB-wasm
+    worker = new Worker(worker_url);
+    const logger = log ? new duckdb.ConsoleLogger() : new duckdb.VoidLogger();
+    const db = new duckdb.AsyncDuckDB(logger, worker);
+    await Promise.race([
+      db.instantiate(bundle.mainModule, bundle.pthreadWorker),
+      workerFailure(worker)
+    ]);
+    return db;
+  } catch (error) {
+    worker?.terminate();
+    throw error;
+  } finally {
+    URL.revokeObjectURL(worker_url);
+  }
+}
 
-  return db;
+/**
+ * Reject if a DuckDB-WASM worker raises an error while loading.
+ * DuckDB-WASM drops pending requests upon a worker error without settling
+ * them, so `instantiate` would otherwise hang.
+ * @param worker The DuckDB-WASM worker.
+ */
+function workerFailure(worker: Worker): Promise<never> {
+  return new Promise((_, reject) => {
+    worker.addEventListener('error', event => {
+      reject(new Error(`DuckDB-WASM worker failed: ${event.message || 'unknown error'}`));
+    });
+  });
 }
