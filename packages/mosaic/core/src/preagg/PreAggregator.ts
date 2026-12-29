@@ -1,4 +1,4 @@
-import { ColumnNameRefNode, ExprNode, ScaleOptions, SelectQuery, Query, ExprValue, MaybeArray, FunctionNode, TableRefNode, SelectClauseNode, OrderByNode, and, asNode, ceil, collectColumns, float64, floor, isBetween, isInDistinct, int32, literal, mul, round, scaleTransform, sub, rewrite, deepClone } from '@uwdata/mosaic-sql';
+import { ColumnNameRefNode, ExprNode, ScaleOptions, SelectQuery, Query, ExprValue, MaybeArray, FunctionNode, TableRefNode, SelectClauseNode, OrderByNode, and, asNode, ceil, collectColumns, float64, floor, isBetween, isInDistinct, int32, literal, mul, round, scaleTransform, sub, rewrite, deepClone, VerbatimNode, walk } from '@uwdata/mosaic-sql';
 import type { BinMethod, ClauseDimension, ClauseSource, CompositeMetadata, IntervalDimension, IntervalMetadata, SelectionClause } from '../clause/index.js';
 import type { Coordinator } from '../Coordinator.js';
 import type { MosaicClient } from '../MosaicClient.js';
@@ -242,6 +242,10 @@ export class PreAggregator {
       // generate materialized view table
       // clients may retain state from their last query call, so probe first
       const target = filterTarget(client, Object.values(active.columns!));
+      if (target === 'unsupported') {
+        entries.set(client, null);
+        return null;
+      }
       const filter = others.predicate(client);
       const _info = preaggregateInfo(
         client.query(filter) as SelectQuery,
@@ -510,14 +514,26 @@ function preaggregateInfo(
   const { columns = {} } = active;
   const selectClauses = query._select;
 
-  const cols = Object.values(columns).flatMap(c => collectColumns(c).map(c => c.column));
+  // columns named in verbatim text are unknown, so evaluate the full
+  // expression where the client applies its filter
+  const isComputed = (expr: ExprNode) => target !== 'input' && hasVerbatim(expr);
+  const computed = new Map(Object.entries(columns)
+    .filter(([, expr]) => isComputed(expr))
+    .map(([key, expr]) => [`__${key}`, expr]));
+  if (target === 'unknown' && computed.size) return null;
+
+  const cols = Object.values(columns)
+    .filter(expr => !isComputed(expr))
+    .flatMap(expr => collectColumns(expr).map(c => c.column));
   // top-level select and group by changes are overwritten below
   const names = target === 'input'
     ? new Map(cols.map(c => [c, c]))
-    : subqueryPushdown(query, source, cols);
+    : subqueryPushdown(query, source, cols, computed);
   if (!names) return null;
   if (target === 'unknown' && cols.some(c => names.get(c) !== c)) return null;
   const inputs = Object.fromEntries(Object.entries(columns).map(([key, expr]) => {
+    const name = `__${key}`;
+    if (computed.has(name)) return [key, new ColumnNameRefNode(names.get(name)!)];
     const renamed = collectColumns(expr)
       .filter(c => names.get(c.column) !== c.column)
       .map(c => [c, new ColumnNameRefNode(names.get(c.column)!)] as [ExprNode, ExprNode]);
@@ -547,6 +563,14 @@ function preaggregateInfo(
   select.setWhere();
 
   return new PreAggregateInfo({ create, active, select, clauses });
+}
+
+function hasVerbatim(expr: ExprNode): boolean {
+  let found = false;
+  walk(expr, node => {
+    if (node instanceof VerbatimNode) return (found = true, -1);
+  });
+  return found;
 }
 
 /**
