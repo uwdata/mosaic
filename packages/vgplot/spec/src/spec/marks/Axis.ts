@@ -134,7 +134,7 @@ export interface GridOptions extends GridScaleOptions {
 }
 
 /** Options for the axis marks. */
-export interface AxisOptions extends GridOptions, MarkOptions, TextOptions, AxisScaleOptions {
+export interface AxisOptions extends GridOptions, TextOptions, AxisScaleOptions {
   /** The tick text **stroke**, say for a *white* outline to improve legibility; defaults to null. */
   textStroke?: MarkOptions['stroke'];
   /** The tick text **strokeOpacity**; defaults to 1; has no effect unless **textStroke** is set. */
