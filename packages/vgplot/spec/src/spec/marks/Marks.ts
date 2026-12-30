@@ -828,8 +828,23 @@ export type Tip = boolean | TipPointer | TipOptions | ParamRef;
 /** How to interpolate between control points. */
 export type Curve = CurveName;
 
+interface CurveTension {
+  /**
+   * The tension option only has an effect on bundle, cardinal and Catmull–Rom
+   * splines (*bundle*, *cardinal*, *cardinal-open*, *cardinal-closed*,
+   * *catmull-rom*, *catmull-rom-open*, and *catmull-rom-closed*). For bundle
+   * splines, it corresponds to [beta][1]; for cardinal splines, [tension][2];
+   * for Catmull–Rom splines, [alpha][3].
+   *
+   * [1]: https://d3js.org/d3-shape/curve#curveBundle_beta
+   * [2]: https://d3js.org/d3-shape/curve#curveCardinal_tension
+   * [3]: https://d3js.org/d3-shape/curve#curveCatmullRom_alpha
+   */
+  tension?: number | ParamRef;
+}
+
 /** Options for marks that support curves, such as lines and areas. */
-export interface CurveOptions extends CurveAutoOptions {
+export interface CurveOptions extends CurveTension {
   /**
    * The curve (interpolation) method for connecting adjacent points. One of:
    *
@@ -858,7 +873,7 @@ export interface CurveOptions extends CurveAutoOptions {
 }
 
 /** Options for marks that support possibly-projected curves. */
-export interface CurveAutoOptions {
+export interface CurveAutoOptions extends CurveTension {
   /**
    * The curve (interpolation) method for connecting adjacent points. One of:
    *
@@ -888,19 +903,6 @@ export interface CurveAutoOptions {
    * projection to interpolate along geodesics.
    */
   curve?: Curve | 'auto' | ParamRef;
-
-  /**
-   * The tension option only has an effect on bundle, cardinal and Catmull–Rom
-   * splines (*bundle*, *cardinal*, *cardinal-open*, *cardinal-closed*,
-   * *catmull-rom*, *catmull-rom-open*, and *catmull-rom-closed*). For bundle
-   * splines, it corresponds to [beta][1]; for cardinal splines, [tension][2];
-   * for Catmull–Rom splines, [alpha][3].
-   *
-   * [1]: https://d3js.org/d3-shape/curve#curveBundle_beta
-   * [2]: https://d3js.org/d3-shape/curve#curveCardinal_tension
-   * [3]: https://d3js.org/d3-shape/curve#curveCatmullRom_alpha
-   */
-  tension?: number | ParamRef;
 }
 
 /**
