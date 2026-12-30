@@ -1,5 +1,8 @@
 {
   "name": "duckdb-server",
   "version": "0.37.0",
-  "private": true
+  "private": true,
+  "scripts": {
+    "build:benchmark": "uv sync --inexact --compile-bytecode"
+  }
 }
