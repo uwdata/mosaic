@@ -62,7 +62,7 @@ export function brushGroups(svg, root, dx, dy, className) {
       }
     } else if (X) {
       for (let i = 0; i < X.length; ++i) {
-        groups.append('g').attr('transform', `translate(${X[i]}, 0})`);
+        groups.append('g').attr('transform', `translate(${X[i]}, 0)`);
       }
     } else if (Y) {
       for (let j = 0; j < Y.length; ++j) {
