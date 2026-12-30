@@ -165,6 +165,7 @@ Upon string coercion, an appropriate SQL value will be produced.
 For example, string literals will be properly quoted and JavaScript `Date` objects that match an exact UTC date will be converted to the SQL Date definitions.
 The supported primitive types are: boolean, null, number, bigint, string, regexp, and Date (maps to SQL Date or Timestamp depending on the value).
 A `Decimal` value is also supported, see [`decimal`](#decimal).
+Arrays and plain objects are serialized recursively as DuckDB list (`[1, 2]`) and struct (`{'x': 1}`) values; as in DuckDB, the elements of a list must share a common type.
 
 ## decimal
 
