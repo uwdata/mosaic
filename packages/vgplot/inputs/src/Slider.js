@@ -101,6 +101,7 @@ export class Slider extends Input {
     this.min = min;
     this.max = max;
     this.step = step;
+    this.value = value;
 
     if (label) {
       const desc = document.createElement('label');
@@ -133,6 +134,7 @@ export class Slider extends Input {
     // respond to slider input
     this.slider.addEventListener('input', () => {
       const { value } = this.slider;
+      this.value = +value;
       this.curval.innerText = value;
       if (this.selection) this.publish(+value);
     });
@@ -142,6 +144,7 @@ export class Slider extends Input {
       if (!isSelection(this.selection)) {
         // track param updates
         this.selection.addEventListener('value', value => {
+          this.value = value;
           if (value !== +this.slider.value) {
             this.slider.value = value;
             this.curval.innerText = value;
@@ -180,6 +183,13 @@ export class Slider extends Input {
       this.step = (max - min) / 500;
       this.slider.setAttribute('step', `${this.step}`);
     }
+
+    // the browser forces the value into the default range of 0 to 100
+    // until the attributes above are set, so apply it again
+    if (this.value != null) this.slider.value = `${this.value}`;
+    this.curval.innerText = typeof this.value === 'number'
+      ? `${this.value}`
+      : this.slider.value;
     return this;
   }
 
