@@ -50,9 +50,17 @@ import type {
 import { isJoinByType } from '../../util/join.js';
 import { isNode } from '../../ast/node.js';
 import { SQLCodeGenerator } from './sql.js';
-import { COLUMN_PARAM, COLUMN_REF, COLUMNS, CURRENT_ROW, FOLLOWING, FROM_CLAUSE, JOIN_CLAUSE, PIVOT, PIVOT_QUERY, SELECT_CLAUSE, UNPIVOT, PRECEDING, SELECT_QUERY, SET_OPERATION, TABLE_REF, UNBOUNDED, VALUES, WINDOW_EXTENT_EXPR } from '../../constants.js';
+import { COLUMN_PARAM, COLUMN_REF, COLUMNS, CURRENT_ROW, FOLLOWING, FROM_CLAUSE, JOIN_CLAUSE, PIVOT, PIVOT_QUERY, SELECT_CLAUSE, UNPIVOT, PRECEDING, SELECT_QUERY, SET_OPERATION, TABLE_REF, UNBOUNDED, VALUES, VERBATIM, WINDOW_EXTENT_EXPR } from '../../constants.js';
 import { Decimal } from '../../util/decimal.js';
 import { quoteIdentifier } from '../../util/string.js';
+
+// An open `--` comment would swallow whatever the serializer appends next.
+// The text is not tokenized, so `--` in a string literal or block comment on
+// the last line also matches; that only costs an extra newline.
+function closeLineComment(sql: string): string {
+  const i = sql.lastIndexOf('--');
+  return i >= 0 && !sql.includes('\n', i) ? `${sql}\n` : sql;
+}
 
 /**
  * Base class providing reusable SQL rendering defaults for dialect-specific
@@ -106,9 +114,13 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
 
   visitFragment(node: FragmentNode): string {
     const { spans } = node;
-    return spans.map((span: string | SQLNode) => {
-      return typeof span === 'string' ? span : this.toString(span);
-    }).join('');
+    // Spans are joined raw and closed once, so a node interpolated into a
+    // comment stays inside it.
+    return closeLineComment(spans.map((span: string | SQLNode) => {
+      return typeof span === 'string' ? span
+        : span.type === VERBATIM ? (span as VerbatimNode).value
+        : this.toString(span);
+    }).join(''));
   }
 
   visitFromClause(node: FromClauseNode): string {
@@ -430,7 +442,7 @@ export abstract class SQLDialectCodeGenerator extends SQLCodeGenerator {
 
   visitVerbatim(node: VerbatimNode): string {
     const { value } = node;
-    return value;
+    return closeLineComment(value);
   }
 
   visitWhen(node: WhenNode): string {
