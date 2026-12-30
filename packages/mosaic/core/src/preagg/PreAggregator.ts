@@ -185,6 +185,14 @@ export class PreAggregator {
 
     const key = activeClause.predicate == null ? null : activeColumnsKey(activeClause);
     const others = selection.remove(source);
+    const { empty, union } = selection.resolver;
+    const isEmpty = empty && !others.clauses.length;
+
+    // the active clause is applied as an additional conjunct, which can not
+    // express a disjunction with other clauses or an empty selection
+    if (union && others.clauses.some(c => !selection.skip(client, c))) return null;
+    if (isEmpty && key == null) return null;
+
     const entry = entries.get(client);
 
     // if we have cached active columns, check for updates or exit
@@ -246,7 +254,7 @@ export class PreAggregator {
         entries.set(client, null);
         return null;
       }
-      const filter = others.predicate(client);
+      const filter = isEmpty ? [] : others.predicate(client);
       const _info = preaggregateInfo(
         client.query(filter) as SelectQuery,
         active, preaggCols, target, others.clauses

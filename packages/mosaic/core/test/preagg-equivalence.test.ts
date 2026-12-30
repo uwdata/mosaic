@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ExprNode, FilterExpr, Query as QueryType } from '@uwdata/mosaic-sql';
 import { Query, ScalarSubqueryNode, and, avg, column, corr, count, div, eq, filterPushdown, gt, literal, mul, or, row_number, sql, star, stddev, sum } from '@uwdata/mosaic-sql';
-import { clauseInterval, clausePoint } from '../src/index.js';
-import { comparePreagg } from './util/compare-preagg.js';
+import { Selection, clauseInterval, clausePoint, type MosaicClient, type SelectionClause } from '../src/index.js';
+import { comparePreagg, comparePreaggSteps } from './util/compare-preagg.js';
 
 type FilteredQuery = (filter?: FilterExpr) => QueryType;
 
@@ -258,5 +258,110 @@ describe('Pre-aggregation of mean-centered aggregates', () => {
       .where(eq(column('id', 'e'), column('id', 'o')), f);
     expect(await comparePreagg(load, query, clausePoint(column('device', 'e'), 'desktop', { source: A })))
       .toBe('unsupported');
+  });
+});
+
+describe('Pre-aggregation of selection strategies', () => {
+  const athletes = `CREATE TABLE athletes AS SELECT * FROM (VALUES
+    ('Ada', 'swim'), ('Bo', 'swim'), ('Cy', 'swim'), ('Di', 'swim'), ('Ed', 'run'), ('Fi', 'run')
+  ) t(name, sport)`;
+  const total: FilteredQuery = (f = []) => Query.from('athletes').select({ n: count() }).where(f);
+
+  type Step = (sel: Selection, client: MosaicClient) => void;
+  const run = (select: () => Selection, ...steps: Step[]) => comparePreaggSteps(athletes, total, () => {
+    const selection = select();
+    return { selection, steps: steps.map(step => client => step(selection, client)) };
+  });
+
+  const name = (value?: string, clients?: Set<MosaicClient>) =>
+    clausePoint('name', value, { source: A, clients });
+  const sport = (value?: string) => clausePoint('sport', value, { source: B });
+  const update = (clause: SelectionClause): Step => sel => { sel.update(clause); };
+  const updateOwn = (value?: string): Step => (sel, client) => { sel.update(name(value, new Set([client]))); };
+  const reset: Step = sel => { sel.reset(); };
+
+  const switching = [update(name('Ada')), update(sport('run')), update(sport('swim'))];
+
+  it.each<[string, () => Selection]>([
+    ['intersect', () => Selection.intersect()],
+    ['crossfilter', () => Selection.crossfilter()],
+    ['single', () => Selection.single()],
+    ['empty intersect', () => Selection.intersect({ empty: true })],
+    ['empty crossfilter', () => Selection.crossfilter({ empty: true })],
+    ['empty single', () => Selection.single({ empty: true })]
+  ])('optimizes %s selections', async (_, select) => {
+    expect(await run(select, ...switching)).toEqual(['optimized', 'optimized', 'optimized']);
+  });
+
+  it.each<[string, () => Selection]>([
+    ['union', () => Selection.union()],
+    ['crossfiltered union', () => Selection.union({ cross: true })],
+    ['empty union', () => Selection.union({ empty: true })]
+  ])('optimizes %s selections of one clause only', async (_, select) => {
+    expect(await run(select, ...switching)).toEqual(['optimized', 'standard', 'standard']);
+  });
+
+  it('optimizes unions with clauses that do not apply to the client', async () => {
+    expect(await run(
+      () => Selection.union({ cross: true }),
+      update(sport('run')), updateOwn('Ada'), update(sport('swim')), update(sport())
+    )).toEqual(['optimized', 'skipped', 'optimized', 'optimized']);
+  });
+
+  it('optimizes unions again once other clauses are removed', async () => {
+    expect(await run(
+      () => Selection.union(),
+      update(name('Ada')), update(sport('run')), update(name('Bo')), update(sport()),
+      update(name('Cy')), update(name())
+    )).toEqual(['optimized', 'standard', 'standard', 'standard', 'optimized', 'optimized']);
+  });
+
+  it('matches cleared clauses', async () => {
+    const steps = [update(name('Ada')), update(name()), update(name('Bo')), update(sport('run')), update(name()), update(sport())];
+    expect(await run(() => Selection.intersect(), ...steps))
+      .toEqual(['optimized', 'optimized', 'optimized', 'optimized', 'standard', 'standard']);
+    expect(await run(() => Selection.intersect({ empty: true }), ...steps))
+      .toEqual(['optimized', 'standard', 'optimized', 'optimized', 'standard', 'standard']);
+  });
+
+  it('matches an emptied crossfilter for the client that cleared it', async () => {
+    const running = sport('run');
+    expect(await run(
+      () => Selection.crossfilter({ empty: true }),
+      update(running), updateOwn('Ada'), sel => { sel.reset([running]); }, updateOwn()
+    )).toEqual(['optimized', 'skipped', 'standard', 'standard']);
+  });
+
+  it.each<[string, () => Selection]>([
+    ['intersect', () => Selection.intersect({ empty: true })],
+    ['union', () => Selection.union({ empty: true })]
+  ])('matches %s selections after a reset', async (_, select) => {
+    expect(await run(select, update(name('Ada')), reset, update(name('Bo'))))
+      .toEqual(['optimized', 'standard', 'optimized']);
+  });
+
+  it.each<[string, () => Selection]>([
+    ['intersect', () => Selection.intersect({ empty: true })],
+    ['union', () => Selection.union()]
+  ])('matches %s selections activated before an update', async (_, select) => {
+    await run(
+      select,
+      sel => { sel.activate(name('Ada')); }, update(name('Ada')),
+      sel => { sel.activate(sport('run')); }, update(sport('run'))
+    );
+  });
+
+  it('matches derived selections', async () => {
+    await comparePreaggSteps(athletes, total, () => {
+      const names = Selection.single();
+      const sports = Selection.intersect();
+      return {
+        selection: Selection.union({ empty: true, include: [names, sports] }),
+        steps: [
+          () => { names.update(name('Ada')); }, () => { sports.update(sport('run')); },
+          () => { names.update(name()); }, () => { sports.reset(); }
+        ]
+      };
+    });
   });
 });
