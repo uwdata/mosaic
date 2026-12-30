@@ -986,7 +986,7 @@ describe('PreAggregator with changes to other clauses', () => {
     const { value, client } = await connect(sel);
     sel.update(b(1));
     await client.pending;
-    sel.reset(sel.clauses.filter(c => c.source === A));
+    sel.reset(sel.clauses?.filter(c => c.source === A));
     await client.pending;
     sel.update(b(2));
     await expect.poll(value).toBe(2);

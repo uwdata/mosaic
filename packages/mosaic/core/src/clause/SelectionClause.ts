@@ -15,6 +15,8 @@ export interface ClauseMetadata {
 
 export type ClauseSource = object & { reset?: () => void; };
 
+export type Primitive = string | number | boolean | Date | null;
+
 /**
  * A selection clause representing filtering criteria
  * to apply within a Mosaic Selection.
@@ -41,7 +43,7 @@ export interface SelectionClause {
    * A selected value associated with this clause. For example, for a 1D
    * interval selection clause the value may be a [lo, hi] array.
    */
-  value: unknown;
+  value: Primitive | Primitive[] | Primitive[][] | (Primitive[] | null)[] | undefined;
   /**
    * A predicate SQL expression suitable for use in a query WHERE clause.
    * The predicate should apply filtering criteria consistent with this

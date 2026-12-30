@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, assert } from 'vitest';
 import { clauseNone, clausePoint, Selection } from '../src/index.js';
 
 describe('Selection', () => {
@@ -6,7 +6,7 @@ describe('Selection', () => {
     const selection = new Selection();
     const clause = clausePoint('column', 5, { source: {} });
     selection.update(clause);
-
+    assert.isDefined(selection.clauses);
     expect(selection.clauses[0]).toEqual(clause);
     expect(selection.clauses.active).toBe(clause);
     expect(selection.clauses).toHaveLength(1);
@@ -22,6 +22,7 @@ describe('Selection', () => {
 
     const clause = clauseNone(source);
     selection.update(clause);
+    assert.isDefined(selection.clauses);
     expect(selection.clauses.active).toBe(clause);
     expect(selection.clauses).toHaveLength(0);
   });

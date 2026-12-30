@@ -1,6 +1,6 @@
 import { asNode, type ExprValue, listHasAll, listHasAny, literal } from '@uwdata/mosaic-sql';
 import { isMosaicClient, type MosaicClient } from '../MosaicClient.js';
-import type { ClauseMetadata, ClauseSource, SelectionClause } from './SelectionClause.js';
+import type { ClauseMetadata, ClauseSource, Primitive, SelectionClause } from './SelectionClause.js';
 
 /**
  * Selection clause metadata indicating text search matching.
@@ -49,7 +49,7 @@ export interface ListOptions {
  */
 export function clauseList(
   field: ExprValue,
-  value: unknown,
+  value: Primitive | Primitive[] | undefined,
   {
     source,
     clients = isMosaicClient(source) ? new Set([source]) : undefined,
@@ -62,7 +62,7 @@ export function clauseList(
   const predicate = value === undefined || (Array.isArray(value) && value.length === 0)
     ? null
     : Array.isArray(value)
-      ? listFn(field, value as ExprValue[])
+      ? listFn(field, value)
       : listFn(field, literal(value));
   const meta: ListMetadata = { type: 'list', match: listMatch };
   return {
