@@ -2,13 +2,13 @@ import { ParamRef } from '../Param.js';
 import { AreaBaseOptions, AreaXY, AreaYX } from './Area.js';
 import { DotBaseOptions, DotSymbol, DotXX, DotYY } from './Dot.js';
 import { LineBaseOptions, LineXY, LineYX } from './Line.js';
-import { MarkData, MarkOptions, TextStyles } from './Marks.js';
+import { MarkData, TextStyles } from './Marks.js';
 import { Grid2DOptions } from './Raster.js';
 import { TextBaseOptions, TextXX, TextYY } from './Text.js';
 
 // Density2D
 
-export interface Density2DOptions extends MarkOptions, DotBaseOptions, DotSymbol, TextStyles, Grid2DOptions {
+export interface Density2DOptions extends DotBaseOptions, DotSymbol, TextStyles, Grid2DOptions {
   /**
    * The basic mark type to use to render 2D density values.
    * Defaults to a dot mark; cell and text marks are also supported.
