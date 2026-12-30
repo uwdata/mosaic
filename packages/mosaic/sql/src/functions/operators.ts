@@ -16,15 +16,15 @@ import { nodeList } from '../util/function.js';
 import { literal } from './literal.js';
 import { TupleNode } from '../ast/tuple.js';
 
-function unaryOp(op: string, expr: unknown) {
+function unaryOp(op: string, expr: ExprValue) {
   return new UnaryOpNode(op, asNode(expr));
 }
 
-function unaryPostfixOp(op: string, expr: unknown) {
+function unaryPostfixOp(op: string, expr: ExprValue) {
   return new UnaryPostfixOpNode(op, asNode(expr));
 }
 
-function binaryOp(op: string, left: unknown, right: unknown) {
+function binaryOp(op: string, left: ExprValue, right: ExprValue) {
   return new BinaryOpNode(op, asNode(left), asNode(right));
 }
 
@@ -32,7 +32,7 @@ function binaryOp(op: string, left: unknown, right: unknown) {
  * Logical and (AND) operator.
  * @param clauses The input expressions.
  */
-export function and(...clauses: ExprVarArgs[]) {
+export function and(...clauses: readonly ExprVarArgs[]) {
   return new AndNode(nodeList(clauses));
 }
 
@@ -40,7 +40,7 @@ export function and(...clauses: ExprVarArgs[]) {
  * Logical or (OR) operator.
  * @param clauses The input expressions.
  */
-export function or(...clauses: ExprVarArgs[]) {
+export function or(...clauses: readonly ExprVarArgs[]) {
   return new OrNode(nodeList(clauses));
 }
 

@@ -7,7 +7,7 @@ import { ListNode } from '../ast/list.js';
  * Create a List containing the argument values.
  * @param values
  */
-export function list(values: ExprValue[]) {
+export function list(values: readonly ExprValue[]) {
   return new ListNode(argsList(values).map(asLiteral));
 }
 

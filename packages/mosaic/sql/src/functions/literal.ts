@@ -1,5 +1,6 @@
 import { LiteralNode } from '../ast/literal.js';
 import { VerbatimNode } from '../ast/verbatim.js';
+import type { LiteralValue } from '../types.js';
 import { Decimal } from '../util/decimal.js';
 
 /**
@@ -8,7 +9,8 @@ import { Decimal } from '../util/decimal.js';
  * Otherwise, the input value will be directly coerced to a string.
  * @param value The literal value.
  */
-export function literal(value: unknown) {
+export function literal(value: LiteralValue | unknown) {
+  // TODO @dangotbanned: Remove `unknown` after (https://github.com/uwdata/mosaic/pull/1483)
   return new LiteralNode(value);
 }
 

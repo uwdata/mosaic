@@ -1,7 +1,7 @@
 import { expect, describe, it } from 'vitest';
-import { type ExprNode, AggregateNode, FunctionNode, WindowFunctionNode, clickHouseCodeGenerator, coalesce, column, literal, nullif, sum } from '../src/index.js';
+import { type ExprNode, type LiteralValue, AggregateNode, FunctionNode, WindowFunctionNode, clickHouseCodeGenerator, coalesce, column, literal, nullif, sum } from '../src/index.js';
 
-const call = (name: string, ...args: unknown[]) =>
+const call = (name: string, ...args: LiteralValue[]) =>
   new FunctionNode(name, args.map(arg => typeof arg === 'string' ? column(arg) : literal(arg)));
 
 describe('function names', () => {

@@ -60,7 +60,7 @@ export function ntile(num_buckets: NumberValue) {
  * @param offset The row offset (default `1`).
  * @param defaultValue The default value (default `null`).
  */
-export function lag(expr: ExprValue, offset?: NumberValue, defaultValue?: unknown) {
+export function lag(expr: ExprValue, offset?: NumberValue, defaultValue?: ExprValue) {
   return winFn('lag', expr, offset, defaultValue);
 }
 
@@ -74,7 +74,7 @@ export function lag(expr: ExprValue, offset?: NumberValue, defaultValue?: unknow
  * @param offset The row offset (default `1`).
  * @param defaultValue The default value (default `null`).
  */
-export function lead(expr: ExprValue, offset?: NumberValue, defaultValue?: unknown) {
+export function lead(expr: ExprValue, offset?: NumberValue, defaultValue?: ExprValue) {
   return winFn('lead', expr, offset, defaultValue);
 }
 
