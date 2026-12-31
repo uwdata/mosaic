@@ -26,24 +26,7 @@ export interface RectCornerOptions {
   ry?: number | string | ParamRef;
 }
 
-/** Options for the rect mark. */
-export interface RectOptions extends MarkOptions, InsetOptions, RectCornerOptions, StackOptions {
-  /**
-   * The horizontal position (or length/width) channel, typically bound to the
-   * *x* scale.
-   *
-   * If an **interval** is specified, then **x1** and **x2** are derived from
-   * **x**, representing the lower and upper bound of the containing interval,
-   * respectively. For example, for a vertical bar chart of items sold by day:
-   *
-   * ```js
-   * Plot.rectY(sales, {x: "date", interval: "day", y2: "items"})
-   * ```
-   *
-   * If *x* represents ordinal values, use a bar or cell mark instead.
-   */
-  x?: ChannelValueIntervalSpec;
-
+interface RectBaseOptions extends MarkOptions, InsetOptions, RectCornerOptions, StackOptions {
   /**
    * The required primary (starting, often left) horizontal position channel,
    * typically bound to the *x* scale. Setting this option disables the rectX
@@ -61,22 +44,6 @@ export interface RectOptions extends MarkOptions, InsetOptions, RectCornerOption
    * If *x* represents ordinal values, use a bar or cell mark instead.
    */
   x2?: ChannelValueSpec;
-
-  /**
-   * The vertical position (or length/height) channel, typically bound to the
-   * *y* scale.
-   *
-   * If an **interval** is specified, then **y1** and **y2** are derived from
-   * **y**, representing the lower and upper bound of the containing interval,
-   * respectively. For example, for a horizontal bar chart of items sold by day:
-   *
-   * ```js
-   * Plot.rectX(sales, {y: "date", interval: "day", x2: "items"})
-   * ```
-   *
-   * If *y* represents ordinal values, use a bar or cell mark instead.
-   */
-  y?: ChannelValueIntervalSpec;
 
   /**
    * The required primary (starting, often bottom) vertical position channel,
@@ -110,8 +77,47 @@ export interface RectOptions extends MarkOptions, InsetOptions, RectCornerOption
   interval?: Interval | ParamRef;
 }
 
+interface RectYX {
+  /**
+   * The horizontal position (or length/width) channel, typically bound to the
+   * *x* scale.
+   *
+   * If an **interval** is specified, then **x1** and **x2** are derived from
+   * **x**, representing the lower and upper bound of the containing interval,
+   * respectively. For example, for a vertical bar chart of items sold by day:
+   *
+   * ```js
+   * Plot.rectY(sales, {x: "date", interval: "day", y2: "items"})
+   * ```
+   *
+   * If *x* represents ordinal values, use a bar or cell mark instead.
+   */
+  x?: ChannelValueIntervalSpec;
+}
+
+interface RectXY {
+  /**
+   * The vertical position (or length/height) channel, typically bound to the
+   * *y* scale.
+   *
+   * If an **interval** is specified, then **y1** and **y2** are derived from
+   * **y**, representing the lower and upper bound of the containing interval,
+   * respectively. For example, for a horizontal bar chart of items sold by day:
+   *
+   * ```js
+   * Plot.rectX(sales, {y: "date", interval: "day", x2: "items"})
+   * ```
+   *
+   * If *y* represents ordinal values, use a bar or cell mark instead.
+   */
+  y?: ChannelValueIntervalSpec;
+}
+
+/** Options for the rect mark. */
+export interface RectOptions extends RectBaseOptions, RectYX, RectXY { }
+
 /** Options for the rectX mark. */
-export interface RectXOptions extends RectOptions {
+export interface RectXOptions extends RectBaseOptions, RectXY {
   /**
    * The horizontal position (or length/width) channel, typically bound to the
    * *x* scale.
@@ -121,11 +127,11 @@ export interface RectXOptions extends RectOptions {
    * [*x₀*, *x₁*, *x₂*, …]. Otherwise, if only one of **x1** or **x2** is
    * specified, the other defaults to **x**, which defaults to zero.
    */
-  x?: ChannelValueSpec; // disallow x interval
+  x?: ChannelValueSpec;
 }
 
 /** Options for the rectY mark. */
-export interface RectYOptions extends RectOptions {
+export interface RectYOptions extends RectBaseOptions, RectYX {
   /**
    * The vertical position (or length/height) channel, typically bound to the
    * *y* scale.
@@ -135,7 +141,7 @@ export interface RectYOptions extends RectOptions {
    * [*y₀*, *y₁*, *y₂*, …]. Otherwise, if only one of **y1** or **y2** is
    * specified, the other defaults to **y**, which defaults to zero.
    */
-  y?: ChannelValueSpec; // disallow y interval
+  y?: ChannelValueSpec;
 }
 
 /** The rect mark. */
