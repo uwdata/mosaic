@@ -825,9 +825,6 @@ export interface TipOptions extends BaseOptions, TextStyles {
 
 export type Tip = boolean | TipPointer | TipOptions | ParamRef;
 
-/** How to interpolate between control points. */
-export type Curve = CurveName;
-
 interface CurveTension {
   /**
    * The tension option only has an effect on bundle, cardinal and Catmull–Rom
@@ -869,7 +866,7 @@ export interface CurveOptions extends CurveTension {
    * - *step-after* - a piecewise constant function where *y* changes after *x*
    * - *step-before* - a piecewise constant function where *x* changes after *y*
    */
-  curve?: Curve | ParamRef;
+  curve?: CurveName | ParamRef;
 }
 
 /** Options for marks that support possibly-projected curves. */
@@ -902,7 +899,7 @@ export interface CurveAutoOptions extends CurveTension {
    * The *auto* curve is typically used in conjunction with a spherical
    * projection to interpolate along geodesics.
    */
-  curve?: Curve | 'auto' | ParamRef;
+  curve?: CurveName | 'auto' | ParamRef;
 }
 
 /**
