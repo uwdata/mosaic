@@ -5,7 +5,7 @@
  */
 export type Fixed = 'Fixed';
 
-// For internal use.
+/** A named interval. */
 export type LiteralTimeInterval =
   | '3 months'
   | '10 years'
@@ -44,9 +44,7 @@ export type TimeIntervalName =
  * - a named time interval such as *day* (for date intervals)
  * - a number (for number intervals), defining intervals at integer multiples of *n*
  */
-export type Interval<T = any> = T extends Date ? LiteralTimeInterval
-  : T extends number ? number
-  : never;
+export type Interval = LiteralTimeInterval | number;
 
 /**
  * The built-in scale names; one of:
