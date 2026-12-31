@@ -4174,208 +4174,208 @@
           "$ref": "#/definitions/ColorSchemeCase"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "accent",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "category10",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "dark2",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "observable10",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "paired",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "pastel1",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "pastel2",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "set1",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "set2",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "set3",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "tableau10",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "brbg",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "prgn",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "piyg",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "puor",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "rdbu",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "rdgy",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "rdylbu",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "rdylgn",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "spectral",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "burd",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "buylrd",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "blues",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "greens",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "greys",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "oranges",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "purples",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "reds",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "turbo",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "viridis",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "magma",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "inferno",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "plasma",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "cividis",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "cubehelix",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "warm",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "cool",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "bugn",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "bupu",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "gnbu",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "orrd",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "pubu",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "pubugn",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "purd",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "rdpu",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "ylgn",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "ylgnbu",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "ylorbr",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "ylorrd",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "rainbow",
+          "type": "string"
         },
         {
-          "properties": {},
-          "type": "object"
+          "const": "sinebow",
+          "type": "string"
         }
       ],
       "description": "The built-in color schemes. For categorical data, one of:\n\n- *Accent* - eight colors\n- *Category10* - ten colors\n- *Dark2* - eight colors\n- *Observable10* (default) - ten colors\n- *Paired* - twelve paired colors\n- *Pastel1* - nine colors\n- *Pastel2* - eight colors\n- *Set1* - nine colors\n- *Set2* - eight colors\n- *Set3* - twelve colors\n- *Tableau10* - ten colors\n\nFor diverging data, one of:\n\n- *BrBG* - from brown to white to blue-green\n- *PRGn* - from purple to white to green\n- *PiYG* - from pink to white to yellow-green\n- *PuOr* - from purple to white to orange\n- *RdBu* (default) - from red to white to blue\n- *RdGy* - from red to white to gray\n- *RdYlBu* - from red to yellow to blue\n- *RdYlGn* - from red to yellow to green\n- *Spectral* - from red to blue, through the spectrum\n- *BuRd* - from blue to white to red\n- *BuYlRd* - from blue to yellow to red\n\nFor sequential data, one of:\n\n- *Blues* - from white to blue\n- *Greens* - from white to green\n- *Greys* - from white to gray\n- *Oranges* - from white to orange\n- *Purples* - from white to purple\n- *Reds* - from white to red\n- *Turbo* (default) - from blue to red, through the spectrum\n- *Viridis* - from blue to green to yellow\n- *Magma* - from purple to orange to yellow\n- *Inferno* - from purple to orange to yellow\n- *Plasma* - from purple to orange to yellow\n- *Cividis* - from blue to yellow\n- *Cubehelix* - from black to white, rotating hue\n- *Warm* - from purple to green, through warm hues\n- *Cool* - from green to to purple, through cool hues\n- *BuGn* - from light blue to dark green\n- *BuPu* - from light blue to dark purple\n- *GnBu* - from light green to dark blue\n- *OrRd* - from light orange to dark red\n- *PuBu* - from light purple to dark blue\n- *PuBuGn* - from light purple to blue to dark green\n- *PuRd* - from light purple to dark red\n- *RdPu* - from light red to dark purple\n- *YlGn* - from light yellow to dark green\n- *YlGnBu* - from light yellow to green to dark blue\n- *YlOrBr* - from light yellow to orange to dark brown\n- *YlOrRd* - from light yellow to orange to dark red\n\nFor cyclical data, one of:\n\n- *Rainbow* (default) - the less-angry rainbow color scheme\n- *Sinebow* - Bumgardner and Loyd’s “sinebow” scheme"
