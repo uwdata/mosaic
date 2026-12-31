@@ -903,30 +903,10 @@ export interface CurveAutoOptions extends CurveTension {
 }
 
 /**
- * A built-in stack offset method; one of:
- *
- * - *normalize* - rescale each stack to fill [0, 1]
- * - *center* - align the centers of all stacks
- * - *wiggle* - translate stacks to minimize apparent movement
- *
- * If a given stack has zero total value, the *normalize* offset will not adjust
- * the stack’s position. Both the *center* and *wiggle* offsets ensure that the
- * lowest element across stacks starts at zero for better default axes. The
- * *wiggle* offset is recommended for streamgraphs in conjunction with the
- * *inside-out* order. For more, see [Byron & Wattenberg][1].
- *
- * [1]: https://leebyron.com/streamgraph/
- */
-export type StackOffsetName =
-  | 'center'
-  | 'normalize'
-  | 'wiggle';
-
-/**
  * A stack offset method; one of:
  *
- * - *normalize* - rescale each stack to fill [0, 1]
  * - *center* - align the centers of all stacks
+ * - *normalize* - rescale each stack to fill [0, 1]
  * - *wiggle* - translate stacks to minimize apparent movement
  *
  * If a given stack has zero total value, the *normalize* offset will not adjust
@@ -937,7 +917,7 @@ export type StackOffsetName =
  *
  * [1]: https://leebyron.com/streamgraph/
  */
-export type StackOffset = StackOffsetName;
+export type StackOffsetName = 'center' | 'normalize' | 'wiggle';
 
 /**
  * The built-in stack order methods; one of:
@@ -977,7 +957,7 @@ export interface StackOptions {
    * baseline (**y** = 0 for stackY, and **x** = 0 for stackX). If the *wiggle*
    * offset is used, the default **order** changes to *inside-out*.
    */
-  offset?: StackOffset | null | ParamRef;
+  offset?: StackOffsetName | null | ParamRef;
 
   /**
    * The order in which stacks are layered; one of:
