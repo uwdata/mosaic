@@ -580,7 +580,6 @@
       "type": "object",
       "x-base-names": [
         "GridOptions",
-        "MarkOptions",
         "TextOptions",
         "AxisScaleOptions"
       ]
@@ -4800,20 +4799,12 @@
             }
           ],
           "description": "The curve (interpolation) method for connecting adjacent points. One of:\n\n- *basis* - a cubic basis spline (repeating the end points)\n- *basis-open* - an open cubic basis spline\n- *basis-closed* - a closed cubic basis spline\n- *bump-x* - a Bézier curve with horizontal tangents\n- *bump-y* - a Bézier curve with vertical tangents\n- *bundle* - a straightened cubic basis spline (suitable for lines only, not areas)\n- *cardinal* - a cubic cardinal spline (with one-sided differences at the ends)\n- *cardinal-open* - an open cubic cardinal spline\n- *cardinal-closed* - an closed cubic cardinal spline\n- *catmull-rom* - a cubic Catmull–Rom spline (with one-sided differences at the ends)\n- *catmull-rom-open* - an open cubic Catmull–Rom spline\n- *catmull-rom-closed* - a closed cubic Catmull–Rom spline\n- *linear* - a piecewise linear curve (*i.e.*, straight line segments)\n- *linear-closed* - a closed piecewise linear curve (*i.e.*, straight line segments)\n- *monotone-x* - a cubic spline that preserves monotonicity in *x*\n- *monotone-y* - a cubic spline that preserves monotonicity in *y*\n- *natural* - a natural cubic spline\n- *step* - a piecewise constant function where *y* changes at the midpoint of *x*\n- *step-after* - a piecewise constant function where *y* changes after *x*\n- *step-before* - a piecewise constant function where *x* changes after *y*\n- *auto* (default) - like *linear*, but use the (possibly spherical) projection, if any\n\nThe *auto* curve is typically used in conjunction with a spherical projection to interpolate along geodesics."
-        },
-        "tension": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "$ref": "#/definitions/ParamRef"
-            }
-          ],
-          "description": "The tension option only has an effect on bundle, cardinal and Catmull–Rom splines (*bundle*, *cardinal*, *cardinal-open*, *cardinal-closed*,\n*catmull-rom*, *catmull-rom-open*, and *catmull-rom-closed*). For bundle splines, it corresponds to [beta][1]; for cardinal splines, [tension][2]; for Catmull–Rom splines, [alpha][3].\n\n[1]: https://d3js.org/d3-shape/curve#curveBundle_beta [2]: https://d3js.org/d3-shape/curve#curveCardinal_tension [3]: https://d3js.org/d3-shape/curve#curveCatmullRom_alpha"
         }
       },
-      "type": "object"
+      "type": "object",
+      "x-base-names": [
+        "CurveTension"
+      ]
     },
     "CurveName": {
       "description": "The built-in curve implementations.",
@@ -4859,8 +4850,25 @@
       },
       "type": "object",
       "x-base-names": [
-        "CurveAutoOptions"
+        "CurveTension"
       ]
+    },
+    "CurveTension": {
+      "additionalProperties": false,
+      "properties": {
+        "tension": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/definitions/ParamRef"
+            }
+          ],
+          "description": "The tension option only has an effect on bundle, cardinal and Catmull–Rom splines (*bundle*, *cardinal*, *cardinal-open*, *cardinal-closed*,\n*catmull-rom*, *catmull-rom-open*, and *catmull-rom-closed*). For bundle splines, it corresponds to [beta][1]; for cardinal splines, [tension][2]; for Catmull–Rom splines, [alpha][3].\n\n[1]: https://d3js.org/d3-shape/curve#curveBundle_beta [2]: https://d3js.org/d3-shape/curve#curveCardinal_tension [3]: https://d3js.org/d3-shape/curve#curveCatmullRom_alpha"
+        }
+      },
+      "type": "object"
     },
     "Data": {
       "additionalProperties": {
@@ -5481,7 +5489,6 @@
       },
       "type": "object",
       "x-base-names": [
-        "MarkOptions",
         "DotBaseOptions",
         "DotSymbol",
         "TextStyles",
