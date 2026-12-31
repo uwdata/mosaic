@@ -3,15 +3,12 @@ import { FrameAnchor } from '../PlotTypes.js';
 import { ChannelValue, ChannelValueSpec, MarkData, MarkOptions } from './Marks.js';
 
 /**
- * The built-in vector shape implementations; one of:
+ * How to draw a vector; one of:
  *
  * - *arrow* - a straight line with an open arrowhead at the end (↑)
  * - *spike* - an isosceles triangle with a flat base (▲)
  */
 export type VectorShapeName = 'arrow' | 'spike';
-
-/** How to draw a vector: either a named shape or a custom implementation. */
-export type VectorShape = VectorShapeName;
 
 /** Options for the vector mark. */
 export interface VectorOptions extends MarkOptions {
@@ -47,7 +44,7 @@ export interface VectorOptions extends MarkOptions {
   rotate?: ChannelValue;
 
   /** The shape of the vector; a constant. Defaults to *arrow*. */
-  shape?: VectorShape | ParamRef;
+  shape?: VectorShapeName | ParamRef;
 
   /**
    * The vector’s position along its orientation relative to its anchor point; a

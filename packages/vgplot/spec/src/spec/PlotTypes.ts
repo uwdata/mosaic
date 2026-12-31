@@ -495,7 +495,7 @@ export type Reducer =
   | 'mode'
   | ReducerPercentile;
 
-/** The built-in curve implementations. */
+/** How to interpolate between control points.  */
 export type CurveName =
   | 'basis'
   | 'basis-closed'
