@@ -49,12 +49,12 @@ export class Orchestrator {
     const generator = new SchemaGenerator(program, parser, formatter, config, true);
 
     const state = new Map(this.jobs.map((job) => [job.path, this.runJob(job, generator)]));
-    // TODO @dangotbanned: try to integrate seenBases better
-    const schema = generator.formatDefinitions([
-      // TODO @dangotbanned: annotate nodes that only appear in bases
-      ...parser.seenBases.values(),
-      ...state.values().flatMap((ts) => ts),
-    ]);
+    const schema = generator.formatDefinitions(
+      state
+        .values()
+        .flatMap((ts) => ts)
+        .toArray(),
+    );
     generator.writeSchema(schema, this.output);
   }
 }

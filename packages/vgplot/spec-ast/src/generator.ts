@@ -10,10 +10,17 @@ import { toJSON } from './to-json.js';
 
 type RequireKeys = 'definitions' | '$schema';
 
+type DefinitionX = tsg.Definition & { 'x-base-names'?: string[] };
+
 type Schema = Required<Pick<tsg.Schema, RequireKeys>> & Omit<tsg.Schema, RequireKeys>;
 
 function normalizeComparisonId(type: tsg.BaseType): string {
   return type.getId().replaceAll('def-', '');
+}
+
+function mapAsPrivate(toReplace: Set<string>): (current: string) => string {
+  const remap = new Map(toReplace.values().map((old) => [old, `_${old}`]));
+  return (current: string) => remap.get(current) ?? current;
 }
 
 export class SchemaGenerator extends tsg.SchemaGenerator {
@@ -43,7 +50,7 @@ export class SchemaGenerator extends tsg.SchemaGenerator {
     return roots;
   }
 
-  protected getRootTypeDefinition(rootType: tsg.BaseType, rootNode?: tsg.ts.Node): tsg.Definition {
+  protected getRootTypeDefinition(rootType: tsg.BaseType, rootNode?: tsg.ts.Node): DefinitionX {
     try {
       return this.typeFormatter.getDefinition(rootType);
     } catch (error) {
@@ -62,8 +69,8 @@ export class SchemaGenerator extends tsg.SchemaGenerator {
    */
   private extendWithChildDefinitions(
     root: tsg.BaseType,
-    definitions: Map<string, tsg.Definition>,
-  ): Map<string, tsg.Definition> {
+    definitions: Map<string, DefinitionX>,
+  ): Map<string, DefinitionX> {
     const seen = new Set<string>();
     const ids = new Map<string, string>();
     const { typeFormatter: formatter } = this;
@@ -89,14 +96,45 @@ export class SchemaGenerator extends tsg.SchemaGenerator {
     return definitions;
   }
 
-  public formatDefinitions(
-    defs: tsg.BaseType[],
-    { removeUnreachable = true }: { removeUnreachable?: boolean } = {},
-  ): Schema {
-    const rootTypeDefinitions = defs.map((d) => this.getRootTypeDefinition(d));
-    const definitions = new Map<string, tsg.Definition>();
+  /**
+   * Traverse the types, converting them to a json schema with extensions.
+   *
+   * (Like upstream) we lift unique definitions are lifted from the children of `defs`. What's new
+   * is that we also have definitions originating from {@link ChainNodeParser.seenBases}
+   * (`x-base-names`). They are merged with some changes that are convenient to do here.
+   *
+   * ### Where's {@link tsg.removeUnreachable}?
+   *
+   * It was incompatible with `x-base-names`. Since the internals are private, it was removed.
+   *
+   * Prior to removal, it caught a single unreachable definition ([`ChannelDomainOptions`][1]).
+   * Intersections with `ts.TypeLiteralNode` objects are not covered by the extension in
+   * `IntersectionNodeParser.ts`.
+   *
+   * The result only adds 60 lines to the schema, but ideally we'd fix the duplication inside
+   * `ChannelDomain{Sort,ValueSpec}` instead of producing unreachable definitions in the first
+   * place.
+   *
+   * [1]: https://github.com/uwdata/mosaic/blob/c9b5fb1527330b303c6caedaaed4a519eb836256/packages/vgplot/spec/src/spec/marks/Marks.ts#L69-L118
+   */
+  public formatDefinitions(types: tsg.BaseType[]): Schema {
+    const definitions = new Map<string, DefinitionX>();
+    let privateBaseNames: Set<string>;
     try {
-      for (const d of defs) {
+      for (const d of types) {
+        this.extendWithChildDefinitions(d, definitions);
+      }
+      const { seenBases } = this.parser;
+      /**
+       * Definitions to rename to `_<Name>`, denoting private.
+       *
+       * - If they were already in the schema (e.g. `PlotAttributes` is a base of `Plot`) they need to
+       *   be left as-is.
+       * - Everything else is an implementation detail, so that can be baked into the definition name
+       *   and handled downstream without traversing to detect these cases.
+       */
+      privateBaseNames = new Set(seenBases.keys()).difference(definitions);
+      for (const d of seenBases.values()) {
         this.extendWithChildDefinitions(d, definitions);
       }
     } catch (error) {
@@ -106,30 +144,19 @@ export class SchemaGenerator extends tsg.SchemaGenerator {
         error,
       );
     }
-    /** Can't easily change to a Map as `src::Utils::removeUnreachable::addReachable` is private. */
-    const entries = Object.fromEntries(definitions);
-
-    if (removeUnreachable) {
-      /**
-       * TODO @dangotbanned: Get this down to having zero diffs when disabled and then remove.
-       *
-       * [`ChannelDomainOptions`][1] is unreachable, but it is used as an intersection with
-       * `ts.TypeLiteralNode` objects. Making [`ChannelDomainOptions`][1] reachable will reduce some
-       * duplication.
-       *
-       * [1]: https://github.com/uwdata/mosaic/blob/c9b5fb1527330b303c6caedaaed4a519eb836256/packages/vgplot/spec/src/spec/marks/Marks.ts#L69-L118
-       */
-      // oxlint-disable-next-line unicorn/no-array-reduce
-      const reachableDefinitions = rootTypeDefinitions.reduce<tsg.StringMap<tsg.Definition>>(
-        (acc, def) => Object.assign(acc, tsg.removeUnreachable(def, entries)),
-        {},
-      );
-      return this.finishSchema(reachableDefinitions);
-    }
+    const replace = mapAsPrivate(privateBaseNames);
+    const entries = Object.fromEntries(
+      definitions.entries().map(([name, d]) => {
+        if (d['x-base-names']) {
+          d['x-base-names'] = d['x-base-names'].map(replace);
+        }
+        return [replace(name), d];
+      }),
+    );
     return this.finishSchema(entries);
   }
 
-  public finishSchema(definitions: tsg.StringMap<tsg.Definition>): Schema {
+  public finishSchema(definitions: tsg.StringMap<DefinitionX>): Schema {
     const id = this.config?.schemaId ? { $id: this.config.schemaId } : {};
     console.log(`Finished schema with ${Object.keys(definitions).length} definitions`);
     return { ...id, $schema: 'http://json-schema.org/draft-07/schema#', definitions };
