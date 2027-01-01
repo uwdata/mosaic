@@ -39,12 +39,23 @@ export class SchemaGenerator extends tsg.SchemaGenerator {
     return roots;
   }
 
+  protected getRootTypeDefinition(rootType: tsg.BaseType, rootNode?: tsg.ts.Node): tsg.Definition {
+    try {
+      return this.typeFormatter.getDefinition(rootType);
+    } catch (error) {
+      throw tsg.UnhandledError.from(
+        'Unhandled error while creating Root Type Definition.',
+        rootNode,
+        error,
+      );
+    }
+  }
+
   public formatDefinitions(
     defs: tsg.BaseType[],
     { removeUnreachable = true }: { removeUnreachable?: boolean } = {},
   ): Schema {
-    // @ts-expect-error `ts.Node` is required here, but it is only passed to error messages and there it is optional
-    const rootTypeDefinitions = defs.map((d) => this.getRootTypeDefinition(d, undefined));
+    const rootTypeDefinitions = defs.map((d) => this.getRootTypeDefinition(d));
     const definitions: tsg.StringMap<tsg.Definition> = {};
     for (const d of defs) {
       try {
