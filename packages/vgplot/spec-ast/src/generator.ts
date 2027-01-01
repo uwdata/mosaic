@@ -12,6 +12,10 @@ type RequireKeys = 'definitions' | '$schema';
 
 type Schema = Required<Pick<tsg.Schema, RequireKeys>> & Omit<tsg.Schema, RequireKeys>;
 
+function normalizeComparisonId(type: tsg.BaseType): string {
+  return type.getId().replaceAll('def-', '');
+}
+
 export class SchemaGenerator extends tsg.SchemaGenerator {
   declare protected readonly config: tsg.Config;
   declare protected readonly nodeParser: ChainNodeParser;
@@ -50,7 +54,6 @@ export class SchemaGenerator extends tsg.SchemaGenerator {
       );
     }
   }
-
   protected appendRootChildDefinitions(
     rootType: tsg.BaseType,
     childDefinitions: tsg.StringMap<tsg.Definition>,
@@ -72,17 +75,10 @@ export class SchemaGenerator extends tsg.SchemaGenerator {
     for (const child of children) {
       const name = child.getName();
       const previousId = ids.get(name);
-      // Strip def- prefixes from IDs. DefinitionType.getId() returns "def-{innerType.getId()}"
-      // and for generic types, nested DefinitionTypes also add def- prefixes. Stripping all
-      // of them normalizes the comparison for types that may be wrapped differently.
-      const childId = child.getId().replaceAll('def-', '');
-
+      const childId = normalizeComparisonId(child);
       if (previousId && childId !== previousId) {
-        throw new tsg.MultipleDefinitionsError(
-          name,
-          child,
-          children.find((c) => c.getId().replaceAll('def-', '') === previousId),
-        );
+        const defB = children.find((c) => normalizeComparisonId(c) === previousId);
+        throw new tsg.MultipleDefinitionsError(name, child, defB);
       }
       ids.set(name, childId);
     }
