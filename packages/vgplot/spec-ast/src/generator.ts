@@ -51,6 +51,52 @@ export class SchemaGenerator extends tsg.SchemaGenerator {
     }
   }
 
+  protected appendRootChildDefinitions(
+    rootType: tsg.BaseType,
+    childDefinitions: tsg.StringMap<tsg.Definition>,
+  ): void {
+    const seen = new Set<string>();
+
+    const children = this.typeFormatter
+      .getChildren(rootType)
+      .filter((child): child is tsg.DefinitionType => child instanceof tsg.DefinitionType)
+      .filter((child) => {
+        if (!seen.has(child.getId())) {
+          seen.add(child.getId());
+          return true;
+        }
+        return false;
+      });
+
+    const ids = new Map<string, string>();
+    for (const child of children) {
+      const name = child.getName();
+      const previousId = ids.get(name);
+      // Strip def- prefixes from IDs. DefinitionType.getId() returns "def-{innerType.getId()}"
+      // and for generic types, nested DefinitionTypes also add def- prefixes. Stripping all
+      // of them normalizes the comparison for types that may be wrapped differently.
+      const childId = child.getId().replaceAll('def-', '');
+
+      if (previousId && childId !== previousId) {
+        throw new tsg.MultipleDefinitionsError(
+          name,
+          child,
+          children.find((c) => c.getId().replaceAll('def-', '') === previousId),
+        );
+      }
+      ids.set(name, childId);
+    }
+
+    // oxlint-disable-next-line unicorn/no-array-reduce
+    children.reduce((definitions, child) => {
+      const name = child.getName();
+      if (!(name in definitions)) {
+        definitions[name] = this.typeFormatter.getDefinition(child.getType());
+      }
+      return definitions;
+    }, childDefinitions);
+  }
+
   public formatDefinitions(
     defs: tsg.BaseType[],
     { removeUnreachable = true }: { removeUnreachable?: boolean } = {},
