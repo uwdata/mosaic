@@ -5,7 +5,7 @@ go 1.27.0
 require (
 	github.com/apache/arrow-go/v18 v18.9.0
 	github.com/duckdb/duckdb-go/v2 v2.20001.0
-	github.com/klauspost/compress v1.20.5
+	github.com/klauspost/compress v1.21.0
 	github.com/rs/cors v1.11.1
 	github.com/stretchr/testify v1.12.1
 )
