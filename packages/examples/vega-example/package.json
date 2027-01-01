@@ -16,7 +16,7 @@
     "@uwdata/mosaic-sql": "workspace:^",
     "@uwdata/vgplot": "workspace:^",
     "vega": "^6.4.0",
-    "vega-embed": "^7.3.0",
+    "vega-embed": "^8.0.2",
     "vega-lite": "^6.4.3"
   }
 }
