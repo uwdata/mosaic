@@ -14,20 +14,22 @@ export class AnnotatedNodeParser extends BaseParser {
    * - Non-JSDoc annotations are merged when the result would otherwise be
    *   `AnnotatedType<AnnotatedType>`
    */
+  // oxlint-disable-next-line max-statements
   public createType(
     node: tsg.ts.Node,
     context: tsg.Context,
     reference?: tsg.ReferenceType,
   ): tsg.BaseType {
+    const annotatedNode = this.getAnnotatedNode(node);
     // `undefined` case is very common, don't try to make this "simpler" by removing it
-    let annotations = this.annotationsReader.getAnnotations(this.getAnnotatedNode(node));
+    let annotations = this.annotationsReader.getAnnotations(annotatedNode);
     let baseType = this.childNodeParser.createType(node, context, reference);
 
     /**
-     * Don't return annotations for lib types such as Exclude.\
-     * Sourceless nodes may not have a fileName, just ignore them.
+     * Don't return annotations for lib types such as Exclude, but keep those of the members of lib
+     * types. Sourceless nodes may not have a fileName, just ignore them.
      */
-    if (this.isDefaultLibraryFile(node)) {
+    if (annotatedNode === node && this.isDefaultLibraryFile(node)) {
       // Special case for Exclude<T, U>: use the annotation of T.
       if (isTypeAliasDeclaration(node) && node.name.text === 'Exclude') {
         let t = context.getArgument('T');
