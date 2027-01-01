@@ -36,7 +36,7 @@
     "prepublishOnly": "tsc --build"
   },
   "dependencies": {
-    "@observablehq/plot": "0.6.17",
+    "@observablehq/plot": "0.6.19",
     "@uwdata/flechette": "catalog:",
     "@uwdata/mosaic-core": "workspace:^",
     "@uwdata/mosaic-sql": "workspace:^",
