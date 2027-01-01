@@ -54,39 +54,39 @@ export class SchemaGenerator extends tsg.SchemaGenerator {
       );
     }
   }
-  protected appendRootChildDefinitions(
-    rootType: tsg.BaseType,
-    childDefinitions: tsg.StringMap<tsg.Definition>,
-  ): void {
+
+  /**
+   * Similar to {@link tsg.SchemaGenerator.appendRootChildDefinitions}.
+   *
+   * But uses a single pass and a `Map` instead of an object.
+   */
+  private extendWithChildDefinitions(
+    root: tsg.BaseType,
+    definitions: Map<string, tsg.Definition>,
+  ): Map<string, tsg.Definition> {
     const seen = new Set<string>();
-
-    const children = this.typeFormatter
-      .getChildren(rootType)
-      .filter(
-        (t): t is tsg.DefinitionType =>
-          t instanceof tsg.DefinitionType && seen.size !== seen.add(t.getId()).size,
-      );
-
     const ids = new Map<string, string>();
-    for (const child of children) {
+    const { typeFormatter: formatter } = this;
+    for (const child of formatter.getChildren(root)) {
+      if (!(child instanceof tsg.DefinitionType && seen.size !== seen.add(child.getId()).size)) {
+        // oxlint-disable-next-line no-continue
+        continue;
+      }
       const name = child.getName();
       const previousId = ids.get(name);
       const childId = normalizeComparisonId(child);
+      ids.set(name, childId);
       if (previousId && childId !== previousId) {
-        const defB = children.find((c) => normalizeComparisonId(c) === previousId);
+        const defB = formatter
+          .getChildren(root)
+          .find((c) => normalizeComparisonId(c) === previousId);
         throw new tsg.MultipleDefinitionsError(name, child, defB);
       }
-      ids.set(name, childId);
-    }
-
-    // oxlint-disable-next-line unicorn/no-array-reduce
-    children.reduce((definitions, child) => {
-      const name = child.getName();
-      if (!(name in definitions)) {
-        definitions[name] = this.typeFormatter.getDefinition(child.getType());
+      if (!definitions.has(name)) {
+        definitions.set(name, formatter.getDefinition(child.getType()));
       }
-      return definitions;
-    }, childDefinitions);
+    }
+    return definitions;
   }
 
   public formatDefinitions(
@@ -94,18 +94,21 @@ export class SchemaGenerator extends tsg.SchemaGenerator {
     { removeUnreachable = true }: { removeUnreachable?: boolean } = {},
   ): Schema {
     const rootTypeDefinitions = defs.map((d) => this.getRootTypeDefinition(d));
-    const definitions: tsg.StringMap<tsg.Definition> = {};
-    for (const d of defs) {
-      try {
-        this.appendRootChildDefinitions(d, definitions);
-      } catch (error) {
-        throw tsg.UnhandledError.from(
-          'Unhandled error while appending Child Type Definition.',
-          undefined,
-          error,
-        );
+    const definitions = new Map<string, tsg.Definition>();
+    try {
+      for (const d of defs) {
+        this.extendWithChildDefinitions(d, definitions);
       }
+    } catch (error) {
+      throw tsg.UnhandledError.from(
+        'Unhandled error while appending Child Type Definition.',
+        undefined,
+        error,
+      );
     }
+    /** Can't easily change to a Map as `src::Utils::removeUnreachable::addReachable` is private. */
+    const entries = Object.fromEntries(definitions);
+
     if (removeUnreachable) {
       /**
        * TODO @dangotbanned: Get this down to having zero diffs when disabled and then remove.
@@ -118,12 +121,12 @@ export class SchemaGenerator extends tsg.SchemaGenerator {
        */
       // oxlint-disable-next-line unicorn/no-array-reduce
       const reachableDefinitions = rootTypeDefinitions.reduce<tsg.StringMap<tsg.Definition>>(
-        (acc, def) => Object.assign(acc, tsg.removeUnreachable(def, definitions)),
+        (acc, def) => Object.assign(acc, tsg.removeUnreachable(def, entries)),
         {},
       );
       return this.finishSchema(reachableDefinitions);
     }
-    return this.finishSchema(definitions);
+    return this.finishSchema(entries);
   }
 
   public finishSchema(definitions: tsg.StringMap<tsg.Definition>): Schema {
