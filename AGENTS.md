@@ -50,7 +50,7 @@ guide-level behavior or examples. If a SQL API should also be available through
 `packages/vgplot/vgplot/src/api.js`. Keep parallel JavaScript and Python vgplot
 docs aligned for shared APIs.
 
-Navigation is manual. Add new pages to `docs/.vitepress/config.js`, and add new
+Navigation is manual. Add new pages to `docs/.vitepress/config.ts`, and add new
 API pages to `docs/api/index.md` as well.
 
 `specs/yaml/*.yaml` is canonical for gallery examples; run `pnpm docs:examples`
