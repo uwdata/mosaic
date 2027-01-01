@@ -62,14 +62,10 @@ export class SchemaGenerator extends tsg.SchemaGenerator {
 
     const children = this.typeFormatter
       .getChildren(rootType)
-      .filter((child): child is tsg.DefinitionType => child instanceof tsg.DefinitionType)
-      .filter((child) => {
-        if (!seen.has(child.getId())) {
-          seen.add(child.getId());
-          return true;
-        }
-        return false;
-      });
+      .filter(
+        (t): t is tsg.DefinitionType =>
+          t instanceof tsg.DefinitionType && seen.size !== seen.add(t.getId()).size,
+      );
 
     const ids = new Map<string, string>();
     for (const child of children) {
